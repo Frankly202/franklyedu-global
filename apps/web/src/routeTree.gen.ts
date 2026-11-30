@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccommodationRouteImport } from './routes/accommodation'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ApplicationRouteImport } from './routes/application'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CountriesRouteImport } from './routes/countries'
@@ -26,6 +27,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as UniversitiesRouteImport } from './routes/universities'
+import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as ParticipantReferRouteImport } from './routes/participant_.refer'
 import { Route as RealEstateSlugRouteImport } from './routes/real-estate_.$slug'
 import { Route as ReferralsRecoveryRouteImport } from './routes/referrals_.recovery'
@@ -45,6 +47,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccommodationRoute = AccommodationRouteImport.update({
   id: '/accommodation',
   path: '/accommodation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApplicationRoute = ApplicationRouteImport.update({
@@ -117,6 +124,11 @@ const UniversitiesRoute = UniversitiesRouteImport.update({
   path: '/universities',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin_/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ParticipantReferRoute = ParticipantReferRouteImport.update({
   id: '/participant_/refer',
   path: '/participant/refer',
@@ -148,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accommodation': typeof AccommodationRoute
+  '/admin': typeof AdminRoute
   '/application': typeof ApplicationRoute
   '/contact': typeof ContactRoute
   '/countries': typeof CountriesRoute
@@ -162,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/login': typeof AdminLoginRoute
   '/participant/refer': typeof ParticipantReferRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/referrals/recovery': typeof ReferralsRecoveryRoute
@@ -172,6 +186,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accommodation': typeof AccommodationRoute
+  '/admin': typeof AdminRoute
   '/application': typeof ApplicationRoute
   '/contact': typeof ContactRoute
   '/countries': typeof CountriesRoute
@@ -186,6 +201,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/login': typeof AdminLoginRoute
   '/participant/refer': typeof ParticipantReferRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/referrals/recovery': typeof ReferralsRecoveryRoute
@@ -197,6 +213,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accommodation': typeof AccommodationRoute
+  '/admin': typeof AdminRoute
   '/application': typeof ApplicationRoute
   '/contact': typeof ContactRoute
   '/countries': typeof CountriesRoute
@@ -211,6 +228,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin_/login': typeof AdminLoginRoute
   '/participant_/refer': typeof ParticipantReferRoute
   '/real-estate_/$slug': typeof RealEstateSlugRoute
   '/referrals_/recovery': typeof ReferralsRecoveryRoute
@@ -223,6 +241,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/accommodation'
+    | '/admin'
     | '/application'
     | '/contact'
     | '/countries'
@@ -237,6 +256,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/login'
     | '/participant/refer'
     | '/real-estate/$slug'
     | '/referrals/recovery'
@@ -247,6 +267,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/accommodation'
+    | '/admin'
     | '/application'
     | '/contact'
     | '/countries'
@@ -261,6 +282,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/login'
     | '/participant/refer'
     | '/real-estate/$slug'
     | '/referrals/recovery'
@@ -271,6 +293,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/accommodation'
+    | '/admin'
     | '/application'
     | '/contact'
     | '/countries'
@@ -285,6 +308,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin_/login'
     | '/participant_/refer'
     | '/real-estate_/$slug'
     | '/referrals_/recovery'
@@ -296,6 +320,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccommodationRoute: typeof AccommodationRoute
+  AdminRoute: typeof AdminRoute
   ApplicationRoute: typeof ApplicationRoute
   ContactRoute: typeof ContactRoute
   CountriesRoute: typeof CountriesRoute
@@ -310,6 +335,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   StudentRoute: typeof StudentRoute
   UniversitiesRoute: typeof UniversitiesRoute
+  AdminLoginRoute: typeof AdminLoginRoute
   ParticipantReferRoute: typeof ParticipantReferRoute
   RealEstateSlugRoute: typeof RealEstateSlugRoute
   ReferralsRecoveryRoute: typeof ReferralsRecoveryRoute
@@ -338,6 +364,13 @@ declare module '@tanstack/react-router' {
       path: '/accommodation'
       fullPath: '/accommodation'
       preLoaderRoute: typeof AccommodationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/application': {
@@ -438,6 +471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UniversitiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/login': {
+      id: '/admin_/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/participant_/refer': {
       id: '/participant_/refer'
       path: '/participant/refer'
@@ -480,6 +520,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccommodationRoute: AccommodationRoute,
+  AdminRoute: AdminRoute,
   ApplicationRoute: ApplicationRoute,
   ContactRoute: ContactRoute,
   CountriesRoute: CountriesRoute,
@@ -494,6 +535,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   StudentRoute: StudentRoute,
   UniversitiesRoute: UniversitiesRoute,
+  AdminLoginRoute: AdminLoginRoute,
   ParticipantReferRoute: ParticipantReferRoute,
   RealEstateSlugRoute: RealEstateSlugRoute,
   ReferralsRecoveryRoute: ReferralsRecoveryRoute,

@@ -35,10 +35,42 @@ export interface ReferralTranslation {
     verified: string;
     totalReferrals: string;
     enrolledReferrals: string;
+    dashboard: {
+      verificationUnavailable: string;
+      metricUnavailable: string;
+      pendingReferrals: string;
+      rejectedReferrals: string;
+      earnedRewards: string;
+      pendingRewards: string;
+      activityTitle: string;
+      activityUnavailable: string;
+      activityType: string;
+      referralRecorded: string;
+      rewardCreated: string;
+      rewardReviewed: string;
+      rewardPaid: string;
+      rewardResultsNotice: string;
+      rewardResultsEmpty: string;
+      referralResultsNotice: string;
+      referralResultsEmpty: string;
+      currentStatus: string;
+      securityTitle: string;
+      securityDescription: string;
+      processTitle: string;
+      processSteps: string[];
+      opportunities: string;
+      partnership: string;
+      support: string;
+      future: string;
+    };
     empty: string;
     unavailable: string;
+    retry: string;
     referralLinkTitle: string;
     referralLinkDescription: string;
+    copyLink: string;
+    linkCopied: string;
+    linkCopyFailed: string;
     referralCodeLabel: string;
     referralLinkNotice: string;
     myReferralsTitle: string;
@@ -46,6 +78,12 @@ export interface ReferralTranslation {
     referralReferenceLabel: string;
     referralStatusLabel: string;
     referralDateLabel: string;
+    referralAdmissionConfirmationLabel: string;
+    referralRegistrationConfirmationLabel: string;
+    manualConfirmationStatuses: {
+      unconfirmed: string;
+      confirmed: string;
+    };
     referralStatuses: {
       submitted: string;
       contacted: string;
@@ -58,6 +96,14 @@ export interface ReferralTranslation {
     myRewardsDescription: string;
     myRewardsEmpty: string;
     rewardDecisionLabel: string;
+    rewardApprovalLabel: string;
+    rewardApprovalStatuses: {
+      pending: string;
+      approved: string;
+      rejected: string;
+      legacy_unknown: string;
+      unavailable: string;
+    };
     rewardAmountLabel: string;
     rewardCreatedDateLabel: string;
     rewardReviewedDateLabel: string;
@@ -112,8 +158,31 @@ export interface ReferralTranslation {
     update: string;
   };
   registration: {
-    preview: string;
+    description: string;
+    email: string;
+    password: string;
     confirmPassword: string;
+    noticeHeading: string;
+    consentHeading: string;
+    consentLabel: string;
+    readMore: string;
+    closeNotice: string;
+    passwordRequirements: string;
+    passwordTooShort: string;
+    passwordTooLong: string;
+    passwordMeetsRequirements: string;
+    passwordMismatch: string;
+    passwordsMatch: string;
+    consentRequired: string;
+    loadingPolicy: string;
+    policyUnavailable: string;
+    policyChanged: string;
+    validationError: string;
+    unavailable: string;
+    confirmationRequired: string;
+    submit: string;
+    submitting: string;
+    continue: string;
   };
   landing: {
     eyebrow: string;
@@ -144,6 +213,7 @@ export interface ReferralTranslation {
     invalidCredentials: string;
     unavailable: string;
     signOut: string;
+    signingOut: string;
   };
 }
 
@@ -153,8 +223,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       eyebrow: "Student Referral Programme",
       title: "Explore a more connected study journey",
       description:
-        "Learn about our programme for introducing students to study options. Participation is not open yet.",
-      status: "Programme details are being finalized",
+        "Learn about the programme and create a participant account after reviewing the active privacy notice.",
+      status: "Participant registration is available",
       cta: "Explore the programme",
       pause: "Pause announcement",
       resume: "Resume announcement",
@@ -175,13 +245,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
             "Contact FranklyEdu for clarification. Please do not send prospective students’ personal details.",
         },
         {
-          title: "Wait for approved participation steps",
+          title: "Create a participant account",
           description:
-            "Registration and referral submissions will remain unavailable until the programme terms and collection notice are approved.",
+            "Review the active localized privacy notice and consent before creating an account. Referral submission availability is shown in the protected area.",
         },
       ],
       benefitTitle: "What is confirmed about the reward",
-      benefitAmount: "€170 fixed amount in the programme roadmap",
+      benefitAmount: "Initial programme reference: €170; approved terms apply",
       benefitDetails:
         "Enrolment and reward qualification are separate decisions. An authorized administrator must confirm each; this page does not qualify or promise a reward.",
       benefitNotice:
@@ -196,17 +266,17 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         {
           question: "How do I refer a student?",
           answer:
-            "Referral submissions are not open. Do not send student details through this website or by email; the collection notice and submission process must be approved first.",
+            "Create a participant account and use the protected referral area only when its approved notice and consent are available. Do not send student details by email.",
         },
         {
           question: "Is the €170 reward guaranteed?",
           answer:
-            "No. The roadmap states a fixed €170 amount, but that is not a guarantee of payment. An authorized administrator must separately confirm enrolment and reward qualification under approved terms.",
+            "No. €170 is the initial programme reference, not a guarantee of payment. The applicable amount and qualification depend on approved terms; an authorized administrator must separately confirm enrolment and reward qualification.",
         },
         {
           question: "When will registration open?",
           answer:
-            "There is no approved launch date. Registration will remain disabled until programme and privacy approvals are complete.",
+            "Participant registration is available when an approved localized privacy notice is active. Registration remains disabled for any language without one.",
         },
         {
           question: "Can I still ask about studying abroad?",
@@ -216,8 +286,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       ],
       ctaTitle: "Interested in taking part?",
       ctaDescription:
-        "Read the current status or contact our team with a general question. Registration and referral submissions are not available yet.",
-      ctaJoin: "Check participation status",
+        "Create an account to access your participant dashboard. Referral submission availability is shown after you sign in.",
+      ctaJoin: "Create a participant account",
       ctaContact: "Ask a general question",
       ctaLogin: "Log in",
       noCollectionNote:
@@ -225,16 +295,58 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
     },
     participant: {
       title: "Participant dashboard",
-      subtitle: "A private overview from records linked to your verified account.",
+      subtitle: "A private overview of the records linked to your account.",
       loading: "Loading your participant overview…",
       accountStatus: "Account access",
       verified: "Verified",
       totalReferrals: "Referrals recorded",
       enrolledReferrals: "Enrolled",
+      dashboard: {
+        verificationUnavailable: "Member verification status unavailable",
+        metricUnavailable: "Unavailable",
+        pendingReferrals: "Pending referrals",
+        rejectedReferrals: "Rejected or duplicate",
+        earnedRewards: "Earned rewards",
+        pendingRewards: "Pending rewards",
+        activityTitle: "Recent activity",
+        activityUnavailable:
+          "Recent events from the available referral and reward records are shown here. The complete activity history is not available yet.",
+        activityType: "Activity",
+        referralRecorded: "Referral recorded",
+        rewardCreated: "Reward record created",
+        rewardReviewed: "Reward decision reviewed",
+        rewardPaid: "Reward payment",
+        rewardResultsNotice:
+          "The records returned here may not include your complete reward history.",
+        rewardResultsEmpty:
+          "No reward records were returned. The complete reward history is unavailable.",
+        referralResultsNotice: "The referrals returned may not include all your records.",
+        referralResultsEmpty:
+          "No referral records were returned. The referral list may be incomplete.",
+        currentStatus: "Current status",
+        securityTitle: "Secure & transparent",
+        securityDescription:
+          "Your dashboard shows records linked to your account. Referral and reward decisions are reviewed separately.",
+        processTitle: "Referral process",
+        processSteps: [
+          "Submit a referral when submissions are available.",
+          "FranklyEdu reviews the referral and registration.",
+          "Reward eligibility is assessed under the programme terms.",
+          "An approved reward is recorded separately from payment.",
+        ],
+        opportunities: "Global opportunities",
+        partnership: "FranklyEdu support",
+        support: "Contact our team",
+        future: "A better future",
+      },
       empty: "No referrals are recorded for this account yet.",
       unavailable: "The participant account is temporarily unavailable. Please try again later.",
+      retry: "Try again",
       referralLinkTitle: "My referral link",
-      referralLinkDescription: "Your unique programme link is generated for your verified account.",
+      referralLinkDescription: "Your unique programme link is generated for your account.",
+      copyLink: "Copy link",
+      linkCopied: "Referral link copied.",
+      linkCopyFailed: "Could not copy the link. Select and copy it above.",
       referralCodeLabel: "Your referral code",
       referralLinkNotice:
         "The public link opens programme information. Check this protected area for current submission availability.",
@@ -243,6 +355,12 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       referralReferenceLabel: "Reference",
       referralStatusLabel: "Status",
       referralDateLabel: "Recorded",
+      referralAdmissionConfirmationLabel: "University admission confirmation",
+      referralRegistrationConfirmationLabel: "Successful registration confirmation",
+      manualConfirmationStatuses: {
+        unconfirmed: "Not confirmed",
+        confirmed: "Confirmed",
+      },
       referralStatuses: {
         submitted: "Submitted",
         contacted: "Contacted",
@@ -256,6 +374,14 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         "This view shows persisted qualification and payment records only. You cannot change decisions or payment status here.",
       myRewardsEmpty: "There are no reward qualification records for your account.",
       rewardDecisionLabel: "Decision",
+      rewardApprovalLabel: "Approval",
+      rewardApprovalStatuses: {
+        pending: "Awaiting approval",
+        approved: "Approved",
+        rejected: "Rejected",
+        legacy_unknown: "Historical approval unknown",
+        unavailable: "Approval status unavailable",
+      },
       rewardAmountLabel: "Qualified reward amount",
       rewardCreatedDateLabel: "Record created",
       rewardReviewedDateLabel: "Decision reviewed",
@@ -305,7 +431,7 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
     recovery: {
       title: "Recover your account",
       resetTitle: "Reset your password",
-      description: "Recover access to an existing account. Registration remains unavailable.",
+      description: "Recover access to an existing account.",
       disabled: "Password recovery is not available on this page yet.",
       sent: "If recovery is available for this account, instructions will be sent. Check your email.",
       success: "Your password has been updated. Log in with your new password.",
@@ -317,18 +443,44 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       update: "Update password",
     },
     registration: {
-      preview:
-        "Registration is currently closed while programme rules and the collection notice await final approval. This page does not collect participant or student information.",
+      description:
+        "Create an account to access your private participant dashboard. Review the current privacy notice and consent before continuing.",
+      email: "Email address",
+      password: "Password",
       confirmPassword: "Confirm password",
+      noticeHeading: "Privacy notice",
+      consentHeading: "Consent",
+      consentLabel: "I agree to the privacy notice and consent.",
+      readMore: "Read more",
+      closeNotice: "Close privacy notice",
+      passwordRequirements: "Use at least 6 characters and no more than 72 UTF-8 bytes.",
+      passwordTooShort: "Use at least 6 characters.",
+      passwordTooLong: "Use no more than 72 UTF-8 bytes.",
+      passwordMeetsRequirements: "Password meets the minimum length requirement.",
+      passwordMismatch: "Passwords do not match.",
+      passwordsMatch: "Passwords match.",
+      consentRequired: "Accept the privacy notice and consent before continuing.",
+      loadingPolicy: "Loading the current approved privacy notice…",
+      policyUnavailable:
+        "Registration is unavailable because no approved privacy notice is active for this language.",
+      policyChanged:
+        "The privacy notice changed. Reload this page and review the current notice before continuing.",
+      validationError: "Check your details, matching passwords, and required consent.",
+      unavailable: "Registration could not be completed. Please try again later.",
+      confirmationRequired:
+        "Your request was received. If email confirmation is required, complete it and log in; otherwise, log in to continue.",
+      submit: "Create account",
+      submitting: "Creating account…",
+      continue: "Accept and continue",
     },
     landing: {
       eyebrow: "FranklyEdu Global",
       title: "Student Referral Programme",
       subtitle:
         "A clear overview of what is confirmed, what is still pending, and how to stay informed.",
-      statusTitle: "Registration is not available yet",
+      statusTitle: "Participant registration is available",
       status:
-        "Programme rules and the collection notice are awaiting final approval. No participant or student information is collected on this page.",
+        "Create an account after reviewing the active localized privacy notice and consent. Registration is disabled for any language without an approved notice.",
       privacyStatus:
         "Please contact FranklyEdu if you have questions while the programme information is being finalized.",
       join: "Join the programme",
@@ -336,15 +488,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       contact: "Contact FranklyEdu",
     },
     authUnavailable: {
-      signupTitle: "Registration is not available yet",
+      signupTitle: "Create a participant account",
       loginTitle: "Login",
-      description:
-        "Registration and student-information collection remain unavailable while programme rules and the collection notice await final approval.",
+      description: "Manage your FranklyEdu referral programme account.",
       returnToProgramme: "Return to the referral programme",
     },
     authForm: {
-      description:
-        "Sign in with an existing programme account. Registration and student-information collection are not available.",
+      description: "Sign in to access your participant dashboard.",
       email: "Email address",
       password: "Password",
       showPassword: "Show password",
@@ -355,6 +505,7 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       invalidCredentials: "Unable to log in. Check your details or try again later.",
       unavailable: "Login is temporarily unavailable. Please try again later.",
       signOut: "Log out",
+      signingOut: "Logging out…",
     },
   },
   tr: {
@@ -362,8 +513,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       eyebrow: "Öğrenci Tavsiye Programı",
       title: "Daha bağlantılı bir eğitim yolculuğunu keşfedin",
       description:
-        "Öğrencileri eğitim seçenekleriyle buluşturmaya yönelik programımızı inceleyin. Katılım henüz açık değil.",
-      status: "Program ayrıntıları tamamlanıyor",
+        "Programı inceleyin ve etkin gizlilik bildirimini okuduktan sonra katılımcı hesabı oluşturun.",
+      status: "Katılımcı kaydı kullanılabilir",
       cta: "Programı inceleyin",
       pause: "Duyuruyu duraklat",
       resume: "Duyuruyu sürdür",
@@ -383,13 +534,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
             "Açıklama için FranklyEdu ile iletişime geçin. Lütfen potansiyel öğrencilerin kişisel bilgilerini göndermeyin.",
         },
         {
-          title: "Onaylı katılım adımlarını bekleyin",
+          title: "Katılımcı hesabı oluşturun",
           description:
-            "Program şartları ve veri toplama bildirimi onaylanana kadar kayıt ve tavsiye gönderimi kapalı kalacaktır.",
+            "Hesap oluşturmadan önce yerelleştirilmiş etkin gizlilik bildirimini ve onayı inceleyin. Tavsiye gönderiminin kullanılabilirliği korumalı alanda gösterilir.",
         },
       ],
       benefitTitle: "Ödül hakkında doğrulanmış bilgi",
-      benefitAmount: "Program yol haritasında sabit 170 € tutar",
+      benefitAmount: "Başlangıç program referansı: 170 €; onaylı şartlar geçerlidir",
       benefitDetails:
         "Kayıt ve ödül uygunluğu ayrı kararlardır. Her biri yetkili bir yönetici tarafından doğrulanmalıdır; bu sayfa ödül onayı veya vaadi vermez.",
       benefitNotice:
@@ -404,17 +555,17 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         {
           question: "Bir öğrenciyi nasıl tavsiye edebilirim?",
           answer:
-            "Tavsiye gönderimleri açık değil. Veri toplama bildirimi ve gönderim süreci önce onaylanmalıdır; lütfen öğrenci bilgilerini bu site veya e-posta yoluyla göndermeyin.",
+            "Katılımcı hesabı oluşturun ve yalnızca korumalı alanda onaylı bildirim ve onay mevcut olduğunda tavsiye gönderin. Öğrenci bilgilerini e-postayla göndermeyin.",
         },
         {
           question: "170 € ödül garanti mi?",
           answer:
-            "Hayır. Yol haritasında sabit 170 € tutar belirtilmiştir; bu ödeme garantisi değildir. Onaylı şartlara göre kayıt ve ödül uygunluğunu yetkili bir yönetici ayrı ayrı doğrulamalıdır.",
+            "Hayır. 170 € başlangıç program referansıdır, ödeme garantisi değildir. Geçerli tutar ve uygunluk onaylı şartlara bağlıdır; yetkili bir yönetici kayıt ve ödül uygunluğunu ayrı ayrı doğrulamalıdır.",
         },
         {
           question: "Kayıt ne zaman açılacak?",
           answer:
-            "Onaylanmış bir açılış tarihi yoktur. Program ve gizlilik onayları tamamlanana kadar kayıt kapalı kalacaktır.",
+            "Onaylı yerelleştirilmiş gizlilik bildirimi etkin olduğunda katılımcı kaydı kullanılabilir. Etkin bildirim bulunmayan dillerde kayıt kapalı kalır.",
         },
         {
           question: "Yurt dışında eğitim hakkında yine de bilgi alabilir miyim?",
@@ -424,8 +575,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       ],
       ctaTitle: "Katılmakla ilgileniyor musunuz?",
       ctaDescription:
-        "Mevcut durumu inceleyin veya ekibimize genel bir soru sorun. Kayıt ve tavsiye gönderimleri henüz kullanılamıyor.",
-      ctaJoin: "Katılım durumunu kontrol edin",
+        "Katılımcı panelinize erişmek için hesap oluşturun. Tavsiye gönderiminin kullanılabilirliği giriş yaptıktan sonra gösterilir.",
+      ctaJoin: "Katılımcı hesabı oluşturun",
       ctaContact: "Genel bir soru sorun",
       ctaLogin: "Giriş yap",
       noCollectionNote:
@@ -433,18 +584,56 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
     },
     participant: {
       title: "Katılımcı paneli",
-      subtitle: "Doğrulanmış hesabınızla ilişkilendirilmiş kayıtlara özel genel bakış.",
+      subtitle: "Hesabınızla ilişkilendirilmiş kayıtlara özel genel bakış.",
       loading: "Katılımcı genel bakışınız yükleniyor…",
       accountStatus: "Hesap erişimi",
       verified: "Doğrulandı",
       totalReferrals: "Kaydedilen tavsiyeler",
       enrolledReferrals: "Kayıt olanlar",
+      dashboard: {
+        verificationUnavailable: "Üye doğrulama durumu kullanılamıyor",
+        metricUnavailable: "Kullanılamıyor",
+        pendingReferrals: "Bekleyen tavsiyeler",
+        rejectedReferrals: "Reddedilen veya yinelenen",
+        earnedRewards: "Kazanılan ödüller",
+        pendingRewards: "Bekleyen ödüller",
+        activityTitle: "Son etkinlikler",
+        activityUnavailable:
+          "Mevcut tavsiye ve ödül kayıtlarındaki son olaylar burada gösterilir. Tam etkinlik geçmişi henüz kullanılamıyor.",
+        activityType: "Etkinlik",
+        referralRecorded: "Tavsiye kaydedildi",
+        rewardCreated: "Ödül kaydı oluşturuldu",
+        rewardReviewed: "Ödül kararı incelendi",
+        rewardPaid: "Ödül ödemesi",
+        rewardResultsNotice: "Burada gösterilen kayıtlar ödül geçmişinizin tamamını içermeyebilir.",
+        rewardResultsEmpty: "Ödül kaydı alınmadı. Ödül geçmişinin tamamı kullanılamıyor.",
+        referralResultsNotice: "Gösterilen tavsiyeler tüm kayıtlarınızı içermeyebilir.",
+        referralResultsEmpty: "Tavsiye kaydı alınmadı. Tavsiye listesi eksik olabilir.",
+        currentStatus: "Güncel durum",
+        securityTitle: "Güvenli ve şeffaf",
+        securityDescription:
+          "Paneliniz hesabınıza bağlı kayıtları gösterir. Tavsiye ve ödül kararları ayrı ayrı incelenir.",
+        processTitle: "Tavsiye süreci",
+        processSteps: [
+          "Gönderimler açık olduğunda tavsiyenizi gönderin.",
+          "FranklyEdu tavsiyeyi ve kaydı inceler.",
+          "Ödül uygunluğu program koşullarına göre değerlendirilir.",
+          "Onaylanan ödül, ödemeden ayrı olarak kaydedilir.",
+        ],
+        opportunities: "Küresel fırsatlar",
+        partnership: "FranklyEdu desteği",
+        support: "Ekibimizle iletişime geçin",
+        future: "Daha iyi bir gelecek",
+      },
       empty: "Bu hesap için henüz tavsiye kaydı yok.",
       unavailable:
         "Katılımcı hesabı geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+      retry: "Tekrar deneyin",
       referralLinkTitle: "Tavsiye bağlantım",
-      referralLinkDescription:
-        "Benzersiz program bağlantınız doğrulanmış hesabınız için oluşturulmuştur.",
+      referralLinkDescription: "Benzersiz program bağlantınız hesabınız için oluşturulmuştur.",
+      copyLink: "Bağlantıyı kopyala",
+      linkCopied: "Tavsiye bağlantısı kopyalandı.",
+      linkCopyFailed: "Bağlantı kopyalanamadı. Yukarıdan seçip kopyalayın.",
       referralCodeLabel: "Tavsiye kodunuz",
       referralLinkNotice:
         "Herkese açık bağlantı program bilgilerini açar. Gönderim durumunu bu korumalı alandan kontrol edin.",
@@ -453,6 +642,12 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       referralReferenceLabel: "Referans",
       referralStatusLabel: "Durum",
       referralDateLabel: "Kayıt tarihi",
+      referralAdmissionConfirmationLabel: "Üniversite kabul onayı",
+      referralRegistrationConfirmationLabel: "Başarılı kayıt onayı",
+      manualConfirmationStatuses: {
+        unconfirmed: "Henüz onaylanmadı",
+        confirmed: "Onaylandı",
+      },
       referralStatuses: {
         submitted: "Gönderildi",
         contacted: "İletişime geçildi",
@@ -466,6 +661,14 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         "Bu görünüm yalnızca kaydedilmiş yeterlilik ve ödeme kayıtlarını gösterir. Buradan kararları veya ödeme durumunu değiştiremezsiniz.",
       myRewardsEmpty: "Hesabınız için ödül yeterlilik kaydı bulunmuyor.",
       rewardDecisionLabel: "Karar",
+      rewardApprovalLabel: "Onay",
+      rewardApprovalStatuses: {
+        pending: "Onay bekliyor",
+        approved: "Onaylandı",
+        rejected: "Reddedildi",
+        legacy_unknown: "Geçmiş onay durumu bilinmiyor",
+        unavailable: "Onay durumu kullanılamıyor",
+      },
       rewardAmountLabel: "Yeterli bulunan ödül tutarı",
       rewardCreatedDateLabel: "Kayıt oluşturuldu",
       rewardReviewedDateLabel: "Karar incelendi",
@@ -527,18 +730,44 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       update: "Şifreyi güncelle",
     },
     registration: {
-      preview:
-        "Program kuralları ve veri toplama bildirimi son onayı beklerken kayıt şu anda kapalıdır. Bu sayfada katılımcı veya öğrenci bilgisi toplanmaz.",
+      description:
+        "Özel katılımcı panelinize erişmek için hesap oluşturun. Devam etmeden önce güncel gizlilik bildirimini ve onayı inceleyin.",
+      email: "E-posta adresi",
+      password: "Şifre",
       confirmPassword: "Şifreyi doğrula",
+      noticeHeading: "Gizlilik bildirimi",
+      consentHeading: "Onay",
+      consentLabel: "Gizlilik bildirimini ve onayı kabul ediyorum.",
+      readMore: "Daha fazla oku",
+      closeNotice: "Gizlilik bildirimini kapat",
+      passwordRequirements: "En az 6 karakter ve en fazla 72 UTF-8 bayt kullanın.",
+      passwordTooShort: "En az 6 karakter kullanın.",
+      passwordTooLong: "En fazla 72 UTF-8 bayt kullanın.",
+      passwordMeetsRequirements: "Şifre en az uzunluk gereksinimini karşılıyor.",
+      passwordMismatch: "Şifreler eşleşmiyor.",
+      passwordsMatch: "Şifreler eşleşiyor.",
+      consentRequired: "Devam etmeden önce gizlilik bildirimini ve onayı kabul edin.",
+      loadingPolicy: "Güncel onaylı gizlilik bildirimi yükleniyor…",
+      policyUnavailable:
+        "Bu dil için onaylanmış etkin bir gizlilik bildirimi bulunmadığından kayıt kullanılamıyor.",
+      policyChanged:
+        "Gizlilik bildirimi değişti. Devam etmeden önce bu sayfayı yenileyip güncel bildirimi inceleyin.",
+      validationError: "Bilgilerinizi, eşleşen şifreleri ve gerekli onayı kontrol edin.",
+      unavailable: "Kayıt tamamlanamadı. Lütfen daha sonra tekrar deneyin.",
+      confirmationRequired:
+        "İsteğiniz alındı. E-posta onayı gerekiyorsa tamamlayıp giriş yapın; gerekmiyorsa devam etmek için giriş yapın.",
+      submit: "Hesap oluştur",
+      submitting: "Hesap oluşturuluyor…",
+      continue: "Kabul et ve devam et",
     },
     landing: {
       eyebrow: "FranklyEdu Global",
       title: "Öğrenci Tavsiye Programı",
       subtitle:
         "Doğrulanan bilgileri, bekleyen konuları ve programdan nasıl haberdar olabileceğinizi keşfedin.",
-      statusTitle: "Kayıt henüz kullanılamıyor",
+      statusTitle: "Katılımcı kaydı kullanılabilir",
       status:
-        "Program kuralları ve veri toplama bildirimi son onayı bekliyor. Bu sayfada katılımcı veya öğrenci bilgisi toplanmaz.",
+        "Etkin yerelleştirilmiş gizlilik bildirimini ve onayı inceledikten sonra hesap oluşturun. Onaylı bildirimin bulunmadığı dillerde kayıt kapalıdır.",
       privacyStatus:
         "Program bilgileri tamamlanırken sorularınız için lütfen FranklyEdu ile iletişime geçin.",
       join: "Programa katıl",
@@ -546,15 +775,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       contact: "FranklyEdu ile iletişim",
     },
     authUnavailable: {
-      signupTitle: "Kayıt henüz kullanılamıyor",
+      signupTitle: "Katılımcı hesabı oluşturun",
       loginTitle: "Giriş yap",
-      description:
-        "Program kuralları ve veri toplama bildirimi son onayı beklerken kayıt ve öğrenci bilgisi toplama kullanılamaz.",
+      description: "FranklyEdu tavsiye programı hesabınızı yönetin.",
       returnToProgramme: "Tavsiye programına dön",
     },
     authForm: {
-      description:
-        "Mevcut bir program hesabıyla giriş yapın. Kayıt ve öğrenci bilgisi toplama kullanılamaz.",
+      description: "Katılımcı panelinize erişmek için giriş yapın.",
       email: "E-posta adresi",
       password: "Şifre",
       showPassword: "Şifreyi göster",
@@ -565,6 +792,7 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       invalidCredentials: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.",
       unavailable: "Giriş geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
       signOut: "Çıkış yap",
+      signingOut: "Çıkış yapılıyor…",
     },
   },
   fr: {
@@ -572,8 +800,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       eyebrow: "Programme de recommandation d’étudiants",
       title: "Découvrez un parcours d’études plus connecté",
       description:
-        "Découvrez notre programme pour mettre les étudiants en relation avec des possibilités d’études. La participation n’est pas encore ouverte.",
-      status: "Les détails du programme sont en cours de finalisation",
+        "Découvrez le programme et créez un compte participant après avoir consulté l’avis de confidentialité en vigueur.",
+      status: "Les inscriptions des participants sont ouvertes",
       cta: "Découvrir le programme",
       pause: "Mettre l’annonce en pause",
       resume: "Reprendre l’annonce",
@@ -594,13 +822,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
             "Contactez FranklyEdu pour obtenir des précisions. N’envoyez pas les renseignements personnels d’étudiants potentiels.",
         },
         {
-          title: "Attendre les étapes approuvées",
+          title: "Créer un compte participant",
           description:
-            "L’inscription et les recommandations resteront indisponibles tant que les conditions du programme et la notice de collecte ne seront pas approuvées.",
+            "Consultez l’avis de confidentialité localisé et le consentement en vigueur avant de créer un compte. La disponibilité des recommandations est indiquée dans l’espace sécurisé.",
         },
       ],
       benefitTitle: "Ce qui est confirmé au sujet de la récompense",
-      benefitAmount: "Montant fixe de 170 € indiqué dans la feuille de route",
+      benefitAmount: "Référence initiale du programme : 170 € ; conditions approuvées applicables",
       benefitDetails:
         "L’inscription et l’admissibilité à la récompense sont deux décisions distinctes. Un administrateur autorisé doit confirmer chacune ; cette page ne valide ni ne promet de récompense.",
       benefitNotice:
@@ -615,17 +843,17 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         {
           question: "Comment recommander un étudiant ?",
           answer:
-            "Les recommandations ne sont pas ouvertes. La notice de collecte et le processus doivent d’abord être approuvés ; n’envoyez pas de renseignements sur un étudiant par ce site ou par e-mail.",
+            "Créez un compte participant et utilisez l’espace sécurisé uniquement lorsque l’avis et le consentement approuvés y sont disponibles. N’envoyez pas de renseignements sur un étudiant par e-mail.",
         },
         {
           question: "La récompense de 170 € est-elle garantie ?",
           answer:
-            "Non. La feuille de route indique un montant fixe de 170 €, mais cela ne garantit pas un paiement. Un administrateur autorisé doit confirmer séparément l’inscription et l’admissibilité à la récompense selon les conditions approuvées.",
+            "Non. 170 € est la référence initiale du programme, sans garantie de paiement. Le montant applicable et l’admissibilité dépendent des conditions approuvées ; un administrateur autorisé doit confirmer séparément l’inscription et l’admissibilité.",
         },
         {
           question: "Quand les inscriptions ouvriront-elles ?",
           answer:
-            "Aucune date de lancement n’a été approuvée. Les inscriptions resteront désactivées jusqu’à la fin des approbations du programme et de la confidentialité.",
+            "L’inscription est disponible lorsqu’un avis de confidentialité localisé et approuvé est actif. Elle reste désactivée pour toute langue sans avis approuvé.",
         },
         {
           question: "Puis-je quand même poser une question sur les études à l’étranger ?",
@@ -635,8 +863,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       ],
       ctaTitle: "Vous souhaitez participer ?",
       ctaDescription:
-        "Consultez le statut actuel ou posez une question générale à notre équipe. L’inscription et l’envoi de recommandations ne sont pas encore disponibles.",
-      ctaJoin: "Vérifier le statut de participation",
+        "Créez un compte pour accéder à votre tableau de bord participant. La disponibilité des recommandations est indiquée après connexion.",
+      ctaJoin: "Créer un compte participant",
       ctaContact: "Poser une question générale",
       ctaLogin: "Se connecter",
       noCollectionNote:
@@ -644,18 +872,60 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
     },
     participant: {
       title: "Tableau de bord participant",
-      subtitle: "Un aperçu privé des enregistrements associés à votre compte vérifié.",
+      subtitle: "Un aperçu privé des enregistrements associés à votre compte.",
       loading: "Chargement de votre aperçu participant…",
       accountStatus: "Accès au compte",
       verified: "Vérifié",
       totalReferrals: "Recommandations enregistrées",
       enrolledReferrals: "Inscrits",
+      dashboard: {
+        verificationUnavailable: "Statut de vérification du membre indisponible",
+        metricUnavailable: "Indisponible",
+        pendingReferrals: "Recommandations en attente",
+        rejectedReferrals: "Rejetées ou en double",
+        earnedRewards: "Récompenses acquises",
+        pendingRewards: "Récompenses en attente",
+        activityTitle: "Activité récente",
+        activityUnavailable:
+          "Les événements récents des recommandations et récompenses disponibles sont affichés ici. L’historique complet n’est pas encore disponible.",
+        activityType: "Activité",
+        referralRecorded: "Recommandation enregistrée",
+        rewardCreated: "Dossier de récompense créé",
+        rewardReviewed: "Décision sur la récompense examinée",
+        rewardPaid: "Paiement de la récompense",
+        rewardResultsNotice:
+          "Les résultats affichés peuvent ne pas inclure tout votre historique de récompenses.",
+        rewardResultsEmpty:
+          "Aucun dossier de récompense n’a été renvoyé. L’historique complet est indisponible.",
+        referralResultsNotice:
+          "Les recommandations affichées peuvent ne pas inclure tous vos dossiers.",
+        referralResultsEmpty:
+          "Aucune recommandation n’a été renvoyée. La liste peut être incomplète.",
+        currentStatus: "Statut actuel",
+        securityTitle: "Sécurité et transparence",
+        securityDescription:
+          "Votre tableau de bord affiche les données liées à votre compte. Les décisions sur les recommandations et les récompenses sont examinées séparément.",
+        processTitle: "Processus de recommandation",
+        processSteps: [
+          "Envoyez une recommandation lorsque les envois sont disponibles.",
+          "FranklyEdu examine la recommandation et l’inscription.",
+          "L’admissibilité à la récompense est évaluée selon les conditions du programme.",
+          "Une récompense approuvée est enregistrée séparément du paiement.",
+        ],
+        opportunities: "Perspectives internationales",
+        partnership: "Accompagnement FranklyEdu",
+        support: "Contacter notre équipe",
+        future: "Un avenir meilleur",
+      },
       empty: "Aucune recommandation n’est encore enregistrée pour ce compte.",
       unavailable:
         "Le compte participant est temporairement indisponible. Veuillez réessayer plus tard.",
+      retry: "Réessayer",
       referralLinkTitle: "Mon lien de recommandation",
-      referralLinkDescription:
-        "Votre lien unique vers le programme est généré pour votre compte vérifié.",
+      referralLinkDescription: "Votre lien unique vers le programme est généré pour votre compte.",
+      copyLink: "Copier le lien",
+      linkCopied: "Lien de recommandation copié.",
+      linkCopyFailed: "Impossible de copier le lien. Sélectionnez-le et copiez-le ci-dessus.",
       referralCodeLabel: "Votre code de recommandation",
       referralLinkNotice:
         "Le lien public ouvre les informations du programme. Consultez cet espace sécurisé pour vérifier si les envois sont disponibles.",
@@ -664,6 +934,12 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       referralReferenceLabel: "Référence",
       referralStatusLabel: "Statut",
       referralDateLabel: "Enregistrée le",
+      referralAdmissionConfirmationLabel: "Confirmation de l’admission universitaire",
+      referralRegistrationConfirmationLabel: "Confirmation de l’inscription réussie",
+      manualConfirmationStatuses: {
+        unconfirmed: "Non confirmé",
+        confirmed: "Confirmé",
+      },
       referralStatuses: {
         submitted: "Soumise",
         contacted: "Contacté",
@@ -678,6 +954,14 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       myRewardsEmpty:
         "Aucune décision d’admissibilité à une récompense n’est enregistrée pour votre compte.",
       rewardDecisionLabel: "Décision",
+      rewardApprovalLabel: "Approbation",
+      rewardApprovalStatuses: {
+        pending: "En attente d’approbation",
+        approved: "Approuvée",
+        rejected: "Rejetée",
+        legacy_unknown: "Approbation historique inconnue",
+        unavailable: "Statut d’approbation indisponible",
+      },
       rewardAmountLabel: "Montant de la récompense admissible",
       rewardCreatedDateLabel: "Enregistrement créé",
       rewardReviewedDateLabel: "Décision examinée",
@@ -743,18 +1027,45 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       update: "Modifier le mot de passe",
     },
     registration: {
-      preview:
-        "Les inscriptions sont actuellement fermées dans l’attente de l’approbation finale du règlement du programme et de la notice de collecte. Cette page ne recueille aucune information sur les participants ni sur les étudiants.",
+      description:
+        "Créez un compte pour accéder à votre tableau de bord participant privé. Consultez l’avis de confidentialité et le consentement en vigueur avant de continuer.",
+      email: "Adresse e-mail",
+      password: "Mot de passe",
       confirmPassword: "Confirmer le mot de passe",
+      noticeHeading: "Avis de confidentialité",
+      consentHeading: "Consentement",
+      consentLabel: "J’accepte l’avis de confidentialité et le consentement.",
+      readMore: "Lire la suite",
+      closeNotice: "Fermer l’avis de confidentialité",
+      passwordRequirements: "Utilisez au moins 6 caractères et au plus 72 octets UTF-8.",
+      passwordTooShort: "Utilisez au moins 6 caractères.",
+      passwordTooLong: "Utilisez au plus 72 octets UTF-8.",
+      passwordMeetsRequirements: "Le mot de passe respecte la longueur minimale.",
+      passwordMismatch: "Les mots de passe ne correspondent pas.",
+      passwordsMatch: "Les mots de passe correspondent.",
+      consentRequired: "Acceptez l’avis de confidentialité et le consentement pour continuer.",
+      loadingPolicy: "Chargement de l’avis de confidentialité approuvé en vigueur…",
+      policyUnavailable:
+        "L’inscription est indisponible car aucun avis de confidentialité approuvé n’est actif dans cette langue.",
+      policyChanged:
+        "L’avis de confidentialité a changé. Rechargez cette page et consultez l’avis en vigueur avant de continuer.",
+      validationError:
+        "Vérifiez vos informations, la concordance des mots de passe et le consentement obligatoire.",
+      unavailable: "L’inscription n’a pas abouti. Veuillez réessayer plus tard.",
+      confirmationRequired:
+        "Votre demande a été reçue. Si une confirmation par e-mail est requise, terminez-la puis connectez-vous ; sinon, connectez-vous pour continuer.",
+      submit: "Créer un compte",
+      submitting: "Création du compte…",
+      continue: "Accepter et continuer",
     },
     landing: {
       eyebrow: "FranklyEdu Global",
       title: "Programme de recommandation d’étudiants",
       subtitle:
         "Découvrez clairement ce qui est confirmé, ce qui reste en attente et comment rester informé.",
-      statusTitle: "Les inscriptions ne sont pas encore ouvertes",
+      statusTitle: "Les inscriptions des participants sont ouvertes",
       status:
-        "Le règlement du programme et la notice de collecte attendent leur approbation finale. Aucune information sur les participants ou les étudiants n’est recueillie sur cette page.",
+        "Créez un compte après avoir consulté l’avis de confidentialité localisé et le consentement en vigueur. L’inscription est désactivée pour toute langue sans avis approuvé.",
       privacyStatus:
         "Veuillez contacter FranklyEdu si vous avez des questions pendant la finalisation des informations du programme.",
       join: "Rejoindre le programme",
@@ -762,15 +1073,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       contact: "Contacter FranklyEdu",
     },
     authUnavailable: {
-      signupTitle: "Les inscriptions ne sont pas encore ouvertes",
+      signupTitle: "Créer un compte participant",
       loginTitle: "Connexion",
-      description:
-        "Les inscriptions et la collecte d’informations sur les étudiants restent indisponibles pendant l’approbation du règlement et de la notice de collecte.",
+      description: "Gérez votre compte du programme de recommandation FranklyEdu.",
       returnToProgramme: "Retour au programme de recommandation",
     },
     authForm: {
-      description:
-        "Connectez-vous avec un compte existant du programme. Les inscriptions et la collecte d’informations sur les étudiants ne sont pas disponibles.",
+      description: "Connectez-vous pour accéder à votre tableau de bord participant.",
       email: "Adresse e-mail",
       password: "Mot de passe",
       showPassword: "Afficher le mot de passe",
@@ -781,6 +1090,7 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       invalidCredentials: "Connexion impossible. Vérifiez vos informations ou réessayez plus tard.",
       unavailable: "La connexion est temporairement indisponible. Veuillez réessayer plus tard.",
       signOut: "Se déconnecter",
+      signingOut: "Déconnexion…",
     },
   },
   sw: {
@@ -788,8 +1098,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       eyebrow: "Mpango wa Rufaa wa Wanafunzi",
       title: "Gundua safari ya masomo yenye muunganiko zaidi",
       description:
-        "Fahamu kuhusu mpango wetu wa kuwaunganisha wanafunzi na chaguo za masomo. Ushiriki bado haujafunguliwa.",
-      status: "Maelezo ya mpango yanakamilishwa",
+        "Fahamu kuhusu mpango na ufungue akaunti ya mshiriki baada ya kusoma notisi ya sasa ya faragha.",
+      status: "Usajili wa washiriki unapatikana",
       cta: "Fahamu kuhusu mpango",
       pause: "Sitisha tangazo",
       resume: "Endelea na tangazo",
@@ -809,13 +1119,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
             "Wasiliana na FranklyEdu kwa ufafanuzi. Tafadhali usitume taarifa binafsi za wanafunzi watarajiwa.",
         },
         {
-          title: "Subiri hatua zilizoidhinishwa",
+          title: "Fungua akaunti ya mshiriki",
           description:
-            "Usajili na uwasilishaji wa rufaa vitaendelea kutopatikana hadi masharti ya mpango na notisi ya ukusanyaji yaidhinishwe.",
+            "Kagua notisi ya faragha iliyotafsiriwa na ridhaa inayotumika kabla ya kufungua akaunti. Uwepo wa uwasilishaji wa rufaa utaonyeshwa katika eneo lililolindwa.",
         },
       ],
       benefitTitle: "Yaliyothibitishwa kuhusu zawadi",
-      benefitAmount: "Kiasi kisichobadilika cha €170 katika ramani ya mpango",
+      benefitAmount: "Kiasi cha mwanzo cha programu: €170; masharti yaliyoidhinishwa yanatumika",
       benefitDetails:
         "Uandikishaji na kustahiki zawadi ni maamuzi tofauti. Msimamizi aliyeidhinishwa lazima athibitishe kila moja; ukurasa huu hauidhinishi wala kuahidi zawadi.",
       benefitNotice:
@@ -830,17 +1140,17 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         {
           question: "Ninawezaje kumrejelea mwanafunzi?",
           answer:
-            "Uwasilishaji wa rufaa haujafunguliwa. Notisi ya ukusanyaji na utaratibu lazima viidhinishwe kwanza; usitume taarifa za mwanafunzi kupitia tovuti hii au barua pepe.",
+            "Fungua akaunti ya mshiriki na utumie eneo lililolindwa tu wakati notisi na ridhaa iliyoidhinishwa inapatikana. Usitume taarifa za mwanafunzi kwa barua pepe.",
         },
         {
           question: "Je, zawadi ya €170 imehakikishwa?",
           answer:
-            "Hapana. Ramani ya mpango inataja kiasi kisichobadilika cha €170, lakini hiki si ahadi ya malipo. Msimamizi aliyeidhinishwa lazima athibitishe kando uandikishaji na kustahiki zawadi chini ya masharti yaliyoidhinishwa.",
+            "Hapana. €170 ni kiasi cha mwanzo cha programu, si ahadi ya malipo. Kiasi kinachotumika na kustahiki hutegemea masharti yaliyoidhinishwa; msimamizi aliyeidhinishwa lazima athibitishe kando uandikishaji na kustahiki zawadi.",
         },
         {
           question: "Usajili utafunguliwa lini?",
           answer:
-            "Hakuna tarehe ya uzinduzi iliyoidhinishwa. Usajili utaendelea kuzimwa hadi idhini za mpango na faragha zikamilike.",
+            "Usajili unapatikana wakati notisi ya faragha iliyoidhinishwa na kutafsiriwa inatumika. Usajili hubaki umezimwa kwa lugha isiyo na notisi iliyoidhinishwa.",
         },
         {
           question: "Bado ninaweza kuuliza kuhusu kusoma nje ya nchi?",
@@ -850,8 +1160,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       ],
       ctaTitle: "Ungependa kushiriki?",
       ctaDescription:
-        "Angalia hali ya sasa au uliza timu yetu swali la jumla. Usajili na uwasilishaji wa rufaa bado haupatikani.",
-      ctaJoin: "Angalia hali ya ushiriki",
+        "Fungua akaunti ili ufikie dashibodi yako ya mshiriki. Uwepo wa uwasilishaji wa rufaa utaonyeshwa baada ya kuingia.",
+      ctaJoin: "Fungua akaunti ya mshiriki",
       ctaContact: "Uliza swali la jumla",
       ctaLogin: "Ingia",
       noCollectionNote:
@@ -859,18 +1169,58 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
     },
     participant: {
       title: "Dashibodi ya mshiriki",
-      subtitle:
-        "Muhtasari wa faragha kutoka kwenye rekodi zinazohusishwa na akaunti yako iliyothibitishwa.",
+      subtitle: "Muhtasari wa faragha kutoka kwenye rekodi zinazohusishwa na akaunti yako.",
       loading: "Inapakia muhtasari wa mshiriki…",
       accountStatus: "Ufikiaji wa akaunti",
       verified: "Imethibitishwa",
       totalReferrals: "Rufaa zilizorekodiwa",
       enrolledReferrals: "Waliojiandikisha",
+      dashboard: {
+        verificationUnavailable: "Hali ya uthibitisho wa mwanachama haipatikani",
+        metricUnavailable: "Haipatikani",
+        pendingReferrals: "Rufaa zinazosubiri",
+        rejectedReferrals: "Zilizokataliwa au zilizojirudia",
+        earnedRewards: "Zawadi zilizopatikana",
+        pendingRewards: "Zawadi zinazosubiri",
+        activityTitle: "Shughuli za hivi karibuni",
+        activityUnavailable:
+          "Matukio ya hivi karibuni kutoka kwenye rekodi za rufaa na zawadi zinazopatikana yanaonyeshwa hapa. Historia kamili bado haipatikani.",
+        activityType: "Shughuli",
+        referralRecorded: "Rufaa imerekodiwa",
+        rewardCreated: "Rekodi ya zawadi imeundwa",
+        rewardReviewed: "Uamuzi wa zawadi umekaguliwa",
+        rewardPaid: "Malipo ya zawadi",
+        rewardResultsNotice:
+          "Rekodi zilizoonyeshwa huenda zisijumuishe historia yako yote ya zawadi.",
+        rewardResultsEmpty: "Hakuna rekodi za zawadi zilizorejeshwa. Historia kamili haipatikani.",
+        referralResultsNotice: "Rufaa zilizorejeshwa huenda zisijumuishe rekodi zako zote.",
+        referralResultsEmpty:
+          "Hakuna rekodi za rufaa zilizorejeshwa. Orodha inaweza kuwa haijakamilika.",
+        currentStatus: "Hali ya sasa",
+        securityTitle: "Usalama na uwazi",
+        securityDescription:
+          "Dashibodi yako inaonyesha rekodi zinazohusishwa na akaunti yako. Maamuzi ya rufaa na zawadi hukaguliwa tofauti.",
+        processTitle: "Mchakato wa rufaa",
+        processSteps: [
+          "Tuma rufaa wakati uwasilishaji unapatikana.",
+          "FranklyEdu hukagua rufaa na uandikishaji.",
+          "Ustahiki wa zawadi hupimwa kwa masharti ya mpango.",
+          "Zawadi iliyoidhinishwa hurekodiwa tofauti na malipo.",
+        ],
+        opportunities: "Fursa za kimataifa",
+        partnership: "Msaada wa FranklyEdu",
+        support: "Wasiliana na timu yetu",
+        future: "Mustakabali bora",
+      },
       empty: "Hakuna rufaa zilizorekodiwa kwa akaunti hii bado.",
       unavailable: "Akaunti ya mshiriki haipatikani kwa sasa. Tafadhali jaribu tena baadaye.",
+      retry: "Jaribu tena",
       referralLinkTitle: "Kiungo changu cha rufaa",
       referralLinkDescription:
-        "Kiungo chako cha kipekee cha programu kimetengenezwa kwa akaunti yako iliyothibitishwa.",
+        "Kiungo chako cha kipekee cha programu kimetengenezwa kwa akaunti yako.",
+      copyLink: "Nakili kiungo",
+      linkCopied: "Kiungo cha rufaa kimenakiliwa.",
+      linkCopyFailed: "Kiungo hakijanakiliwa. Chagua na ukinakili hapo juu.",
       referralCodeLabel: "Msimbo wako wa rufaa",
       referralLinkNotice:
         "Kiungo cha umma kinafungua taarifa za mpango. Angalia eneo hili lililolindwa ili kujua kama uwasilishaji unapatikana.",
@@ -879,6 +1229,12 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       referralReferenceLabel: "Rejeleo",
       referralStatusLabel: "Hali",
       referralDateLabel: "Tarehe iliyorekodiwa",
+      referralAdmissionConfirmationLabel: "Uthibitisho wa udahili wa chuo kikuu",
+      referralRegistrationConfirmationLabel: "Uthibitisho wa usajili uliofanikiwa",
+      manualConfirmationStatuses: {
+        unconfirmed: "Haijathibitishwa",
+        confirmed: "Imethibitishwa",
+      },
       referralStatuses: {
         submitted: "Imewasilishwa",
         contacted: "Mawasiliano yamefanywa",
@@ -892,6 +1248,14 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         "Mwonekano huu unaonyesha rekodi zilizohifadhiwa za ustahiki na malipo pekee. Huwezi kubadilisha maamuzi au hali ya malipo hapa.",
       myRewardsEmpty: "Hakuna rekodi za ustahiki wa zawadi kwenye akaunti yako.",
       rewardDecisionLabel: "Uamuzi",
+      rewardApprovalLabel: "Idhini",
+      rewardApprovalStatuses: {
+        pending: "Inasubiri idhini",
+        approved: "Imeidhinishwa",
+        rejected: "Imekataliwa",
+        legacy_unknown: "Idhini ya awali haijulikani",
+        unavailable: "Hali ya idhini haipatikani",
+      },
       rewardAmountLabel: "Kiasi cha zawadi iliyostahili",
       rewardCreatedDateLabel: "Rekodi imeundwa",
       rewardReviewedDateLabel: "Uamuzi umekaguliwa",
@@ -942,7 +1306,7 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
     recovery: {
       title: "Rejesha akaunti yako",
       resetTitle: "Weka upya nenosiri",
-      description: "Rejesha ufikiaji wa akaunti iliyopo. Usajili bado haupatikani.",
+      description: "Rejesha ufikiaji wa akaunti iliyopo.",
       disabled: "Urejeshaji wa nenosiri bado haupatikani kwenye ukurasa huu.",
       sent: "Ikiwa urejeshaji unapatikana kwa akaunti hii, maelekezo yatatumwa. Angalia barua pepe yako.",
       success: "Nenosiri lako limebadilishwa. Ingia kwa nenosiri jipya.",
@@ -955,18 +1319,44 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       update: "Badilisha nenosiri",
     },
     registration: {
-      preview:
-        "Usajili umefungwa kwa sasa huku kanuni za mpango na notisi ya ukusanyaji zikisubiri idhini ya mwisho. Ukurasa huu haukusanyi taarifa za washiriki au wanafunzi.",
+      description:
+        "Fungua akaunti ili ufikie dashibodi yako ya faragha ya mshiriki. Kagua notisi ya sasa ya faragha na ridhaa kabla ya kuendelea.",
+      email: "Anwani ya barua pepe",
+      password: "Nenosiri",
       confirmPassword: "Thibitisha nenosiri",
+      noticeHeading: "Notisi ya faragha",
+      consentHeading: "Ridhaa",
+      consentLabel: "Ninakubali notisi ya faragha na ridhaa.",
+      readMore: "Soma zaidi",
+      closeNotice: "Funga notisi ya faragha",
+      passwordRequirements: "Tumia angalau herufi 6 na si zaidi ya baiti 72 za UTF-8.",
+      passwordTooShort: "Tumia angalau herufi 6.",
+      passwordTooLong: "Tumia si zaidi ya baiti 72 za UTF-8.",
+      passwordMeetsRequirements: "Nenosiri linatimiza urefu wa chini unaohitajika.",
+      passwordMismatch: "Manenosiri hayalingani.",
+      passwordsMatch: "Manenosiri yanalingana.",
+      consentRequired: "Kubali notisi ya faragha na ridhaa kabla ya kuendelea.",
+      loadingPolicy: "Inapakia notisi ya sasa ya faragha iliyoidhinishwa…",
+      policyUnavailable:
+        "Usajili haupatikani kwa sababu hakuna notisi ya faragha iliyoidhinishwa kwa lugha hii.",
+      policyChanged:
+        "Notisi ya faragha imebadilika. Pakia upya ukurasa huu na usome notisi ya sasa kabla ya kuendelea.",
+      validationError: "Kagua maelezo yako, manenosiri yanayolingana na ridhaa inayohitajika.",
+      unavailable: "Usajili haujakamilika. Tafadhali jaribu tena baadaye.",
+      confirmationRequired:
+        "Ombi lako limepokelewa. Ikiwa uthibitishaji wa barua pepe unahitajika, ukamilishe kisha uingie; la sivyo, ingia ili kuendelea.",
+      submit: "Fungua akaunti",
+      submitting: "Inafungua akaunti…",
+      continue: "Kubali na uendelee",
     },
     landing: {
       eyebrow: "FranklyEdu Global",
       title: "Mpango wa Rufaa wa Wanafunzi",
       subtitle:
         "Pata muhtasari wazi wa yaliyothibitishwa, yanayosubiri na jinsi ya kupata taarifa mpya.",
-      statusTitle: "Usajili bado haupatikani",
+      statusTitle: "Usajili wa washiriki unapatikana",
       status:
-        "Kanuni za mpango na notisi ya ukusanyaji taarifa zinasubiri idhini ya mwisho. Hakuna taarifa za mshiriki au mwanafunzi zinazokusanywa kwenye ukurasa huu.",
+        "Fungua akaunti baada ya kusoma notisi ya faragha iliyotafsiriwa na ridhaa inayotumika. Usajili umezimwa kwa lugha isiyo na notisi iliyoidhinishwa.",
       privacyStatus:
         "Tafadhali wasiliana na FranklyEdu ukiwa na maswali wakati taarifa za mpango zinakamilishwa.",
       join: "Jiunge na mpango",
@@ -974,15 +1364,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       contact: "Wasiliana na FranklyEdu",
     },
     authUnavailable: {
-      signupTitle: "Usajili bado haupatikani",
+      signupTitle: "Fungua akaunti ya mshiriki",
       loginTitle: "Ingia",
-      description:
-        "Usajili na ukusanyaji wa taarifa za wanafunzi bado haupatikani wakati kanuni za mpango na notisi ya ukusanyaji zinasubiri idhini ya mwisho.",
+      description: "Dhibiti akaunti yako ya mpango wa rufaa wa FranklyEdu.",
       returnToProgramme: "Rudi kwenye mpango wa rufaa",
     },
     authForm: {
-      description:
-        "Ingia kwa kutumia akaunti iliyopo ya mpango. Usajili na ukusanyaji wa taarifa za wanafunzi haupatikani.",
+      description: "Ingia ili ufikie dashibodi yako ya mshiriki.",
       email: "Anwani ya barua pepe",
       password: "Nenosiri",
       showPassword: "Onyesha nenosiri",
@@ -993,6 +1381,7 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       invalidCredentials: "Imeshindwa kuingia. Kagua maelezo yako au ujaribu tena baadaye.",
       unavailable: "Kuingia hakupatikani kwa muda. Tafadhali jaribu tena baadaye.",
       signOut: "Toka",
+      signingOut: "Inatoka…",
     },
   },
 };

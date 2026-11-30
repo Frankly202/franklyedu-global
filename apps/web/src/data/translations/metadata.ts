@@ -63,7 +63,7 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     "/referrals": {
       title: "Student Referral Programme | Frankedu Global",
       description:
-        "Information about the FranklyEdu Global Student Referral Programme; registration is not yet available.",
+        "Information about the FranklyEdu Global Student Referral Programme and participant registration.",
     },
     "/student": {
       title: "Student Dashboard",
@@ -72,12 +72,11 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     "/login": {
       title: "Referral Programme Login",
       description:
-        "Sign in with an existing account for the FranklyEdu Global Student Referral Programme. Registration remains unavailable.",
+        "Sign in to your FranklyEdu Global Student Referral Programme participant account.",
     },
     "/signup": {
       title: "Referral Programme Registration",
-      description:
-        "Registration for the FranklyEdu Global Student Referral Programme is not yet available.",
+      description: "Create a FranklyEdu Global Student Referral Programme participant account.",
     },
     "/referrals/recovery": {
       title: "Recover a Referral Programme Account | Frankedu Global",
@@ -156,7 +155,7 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     },
     "/referrals": {
       title: "Öğrenci Tavsiye Programı | Frankedu Global",
-      description: "FranklyEdu Global Öğrenci Tavsiye Programı bilgileri; kayıt henüz açık değil.",
+      description: "FranklyEdu Global Öğrenci Tavsiye Programı ve katılımcı kaydı hakkında bilgi.",
     },
     "/student": {
       title: "Öğrenci Paneli",
@@ -164,12 +163,11 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     },
     "/login": {
       title: "Tavsiye Programı Girişi",
-      description:
-        "FranklyEdu Global Öğrenci Tavsiye Programı için mevcut hesabınızla giriş yapın. Yeni kayıtlar hâlâ kullanılamıyor.",
+      description: "FranklyEdu Global Öğrenci Tavsiye Programı katılımcı hesabınıza giriş yapın.",
     },
     "/signup": {
       title: "Tavsiye Programı Kaydı",
-      description: "FranklyEdu Global Öğrenci Tavsiye Programı kaydı henüz kullanılamıyor.",
+      description: "FranklyEdu Global Öğrenci Tavsiye Programı katılımcı hesabı oluşturun.",
     },
     "/referrals/recovery": {
       title: "Tavsiye Programı Hesabını Kurtarın | Frankedu Global",
@@ -251,7 +249,7 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     "/referrals": {
       title: "Programme de recommandation d’étudiants | Frankedu Global",
       description:
-        "Informations sur le programme de recommandation d’étudiants FranklyEdu Global ; les inscriptions ne sont pas encore ouvertes.",
+        "Informations sur le programme de recommandation d’étudiants et l’inscription des participants FranklyEdu Global.",
     },
     "/student": {
       title: "Espace étudiant",
@@ -260,12 +258,12 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     "/login": {
       title: "Connexion au programme de recommandation",
       description:
-        "Connectez-vous avec un compte existant au programme de recommandation FranklyEdu Global. Les inscriptions restent indisponibles.",
+        "Connectez-vous à votre compte participant du programme de recommandation FranklyEdu Global.",
     },
     "/signup": {
       title: "Inscription au programme de recommandation",
       description:
-        "L’inscription au programme de recommandation d’étudiants FranklyEdu Global n’est pas encore disponible.",
+        "Créez un compte participant au programme de recommandation d’étudiants FranklyEdu Global.",
     },
     "/referrals/recovery": {
       title: "Récupérer un compte de recommandation | Frankedu Global",
@@ -358,11 +356,12 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
     "/login": {
       title: "Kuingia kwenye mpango wa rufaa",
       description:
-        "Ingia kwa kutumia akaunti iliyopo ya Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global. Usajili bado haupatikani.",
+        "Ingia katika akaunti yako ya mshiriki ya Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global.",
     },
     "/signup": {
       title: "Usajili wa mpango wa rufaa",
-      description: "Usajili wa Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global bado haupatikani.",
+      description:
+        "Fungua akaunti ya mshiriki ya Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global.",
     },
     "/referrals/recovery": {
       title: "Rejesha akaunti ya mpango wa rufaa | Frankedu Global",

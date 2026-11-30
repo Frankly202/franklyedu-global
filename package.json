@@ -17,7 +17,7 @@
     "typecheck:web": "bun run --cwd apps/web typecheck",
     "typecheck:api": "bun run --cwd apps/api typecheck",
     "typecheck": "bun run typecheck:web && bun run typecheck:api",
-    "test:web": "bun run --cwd apps/web test:smoke",
+    "test:web": "bun run --cwd apps/web test:smoke && bun run --cwd apps/web test:admin-smoke && bun run --cwd apps/web test:admin-auth-smoke",
     "test:api": "bun run --cwd apps/api test",
     "test": "bun run test:web && bun run test:api",
     "format:web": "bun run --cwd apps/web format"
