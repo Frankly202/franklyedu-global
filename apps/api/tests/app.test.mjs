@@ -4,6 +4,10 @@ import { createServer } from "node:http";
 import test from "node:test";
 
 import { createApiApp } from "../dist/src/app.js";
+import {
+  ParticipantRegistrationRequiredError,
+  ParticipantRegistrationPolicyChangedError,
+} from "../dist/src/participant.js";
 
 const origin = "https://franklyedu.com";
 const verifiedUserId = "1d1ebd10-3f1e-4ab1-929f-44432f6600e1";
@@ -160,6 +164,280 @@ test("session endpoint requires a verified bearer token and ignores client actor
   });
 });
 
+test("admin session contract requires a dedicated session resolver and fails closed by default", async () => {
+  await withServer({}, async (baseUrl) => {
+    const missing = await fetch(`${baseUrl}/admin/session`);
+    assert.equal(missing.status, 401);
+    assert.equal(missing.headers.get("cache-control"), "no-store");
+
+    const unavailable = await fetch(`${baseUrl}/admin/session`, {
+      headers: { authorization: "Bearer verified-token" },
+    });
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(await unavailable.json(), {
+      error: "Administrator authorization is unavailable.",
+    });
+  });
+});
+
+test("participant sessions cannot cross into admin APIs, while participant routes remain intact", async () => {
+  const participantId = "2d1ebd10-3f1e-4ab1-929f-44432f6600e2";
+  const dualCapabilityId = "3d1ebd10-3f1e-4ab1-929f-44432f6600e3";
+  const verifyCalls = [];
+  const bootstrapCalls = [];
+  const resolveCalls = [];
+
+  await withServer(
+    {
+      verifyAccessToken: async (token) => {
+        verifyCalls.push(token);
+        return (
+          {
+            "participant-access-token": participantId,
+            "dual-participant-access-token": dualCapabilityId,
+            "dual-admin-user-token": dualCapabilityId,
+          }[token] ?? null
+        );
+      },
+      resolveAdminSession: async (credential) => {
+        resolveCalls.push(credential);
+        if (credential !== "dedicated-admin-session") return null;
+        return {
+          actorId: dualCapabilityId,
+          userAccessToken: "dual-admin-user-token",
+          capabilities: ["referrals.list.read"],
+        };
+      },
+      bootstrapParticipant: async (token, actorId) => {
+        bootstrapCalls.push({ token, actorId });
+      },
+    },
+    async (baseUrl) => {
+      for (const token of [
+        "participant-access-token",
+        "dual-participant-access-token",
+        "revoked-admin-session",
+        "expired-admin-session",
+      ]) {
+        const denied = await fetch(`${baseUrl}/admin/session`, {
+          headers: {
+            authorization: `Bearer ${token}`,
+            "x-user-id": dualCapabilityId,
+            "x-admin-capabilities": "referrals.list.read",
+          },
+        });
+        assert.equal(denied.status, 403);
+        assert.deepEqual(await denied.json(), {
+          error: "Administrator access is unavailable.",
+        });
+      }
+
+      const dedicated = await fetch(`${baseUrl}/admin/session`, {
+        headers: {
+          authorization: "Bearer dedicated-admin-session",
+          "x-user-id": participantId,
+          "x-admin-capabilities": "administrators.access.manage",
+        },
+      });
+      assert.equal(dedicated.status, 200);
+      assert.equal(dedicated.headers.get("cache-control"), "no-store");
+      assert.deepEqual(await dedicated.json(), {
+        status: "authorized",
+        capabilities: ["referrals.list.read"],
+      });
+      assert.equal(resolveCalls.length, 5);
+      assert.deepEqual(verifyCalls, ["dual-admin-user-token"]);
+
+      const participantRoute = await fetch(`${baseUrl}/participant/bootstrap`, {
+        method: "POST",
+        headers: { authorization: "Bearer participant-access-token" },
+      });
+      assert.equal(participantRoute.status, 200);
+      assert.deepEqual(bootstrapCalls, [
+        { token: "participant-access-token", actorId: participantId },
+      ]);
+    },
+  );
+});
+
+test("admin session rejects mismatched actors and malformed capability contexts", async () => {
+  const spoofedActorId = "4d1ebd10-3f1e-4ab1-929f-44432f6600e4";
+  await withServer(
+    {
+      verifyAccessToken: async (token) =>
+        token === "verified-admin-user-token" ? verifiedUserId : null,
+      resolveAdminSession: async (credential) => {
+        if (credential === "mismatched-actor") {
+          return {
+            actorId: spoofedActorId,
+            userAccessToken: "verified-admin-user-token",
+            capabilities: ["referrals.list.read"],
+          };
+        }
+        return {
+          actorId: verifiedUserId,
+          userAccessToken: "verified-admin-user-token",
+          capabilities: ["unlisted.permission"],
+        };
+      },
+    },
+    async (baseUrl) => {
+      for (const credential of ["mismatched-actor", "unknown-capability"]) {
+        const response = await fetch(`${baseUrl}/admin/session`, {
+          headers: { authorization: `Bearer ${credential}` },
+        });
+        assert.equal(response.status, 403);
+        assert.deepEqual(await response.json(), {
+          error: "Administrator access is unavailable.",
+        });
+      }
+    },
+  );
+});
+
+test("admin authorization errors are generic and logs never contain session tokens", async () => {
+  const entries = [];
+  await withServer(
+    {
+      resolveAdminSession: async () => {
+        throw new Error("sensitive resolver failure for admin-session-secret");
+      },
+      log: (entry) => entries.push(entry),
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/admin/session`, {
+        headers: { authorization: "Bearer verified-token" },
+      });
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), {
+        error: "Administrator authorization is unavailable.",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      const serialized = JSON.stringify(entries);
+      assert.equal(serialized.includes("verified-token"), false);
+      assert.equal(serialized.includes("sensitive resolver failure"), false);
+      assert.ok(
+        entries.some((entry) => entry.event === "admin_authorization_error"),
+      );
+    },
+  );
+});
+
+test("admin authorization rechecks revocation, capabilities, and JWT validity on every request", async () => {
+  let currentContext = {
+    actorId: verifiedUserId,
+    userAccessToken: "synthetic-user-jwt",
+    capabilities: ["referrals.list.read"],
+  };
+  let jwtState = "valid";
+  let resolverCalls = 0;
+  await withServer(
+    {
+      resolveAdminSession: async () => {
+        resolverCalls++;
+        return currentContext;
+      },
+      verifyAccessToken: async () => {
+        if (jwtState === "outage") throw new Error("private provider details");
+        return jwtState === "valid" ? verifiedUserId : null;
+      },
+    },
+    async (baseUrl) => {
+      const request = () =>
+        fetch(`${baseUrl}/admin/session`, {
+          headers: { authorization: "Bearer synthetic-admin-session" },
+        });
+      assert.deepEqual(await (await request()).json(), {
+        status: "authorized",
+        capabilities: ["referrals.list.read"],
+      });
+      currentContext = {
+        ...currentContext,
+        capabilities: ["audit.history.read"],
+      };
+      assert.deepEqual(await (await request()).json(), {
+        status: "authorized",
+        capabilities: ["audit.history.read"],
+      });
+      jwtState = "expired";
+      assert.equal((await request()).status, 403);
+      jwtState = "outage";
+      const unavailable = await request();
+      assert.equal(unavailable.status, 503);
+      assert.equal(unavailable.headers.get("cache-control"), "no-store");
+      assert.deepEqual(await unavailable.json(), {
+        error: "Administrator authorization is unavailable.",
+      });
+      jwtState = "valid";
+      currentContext = null;
+      assert.equal((await request()).status, 403);
+      assert.equal(resolverCalls, 5);
+    },
+  );
+});
+
+test("cookies and client role claims alone cannot authorize admin requests", async () => {
+  let resolverCalls = 0;
+  await withServer(
+    {
+      resolveAdminSession: async () => {
+        resolverCalls++;
+        assert.fail(
+          "Requests without a valid bearer must not resolve a session.",
+        );
+      },
+    },
+    async (baseUrl) => {
+      for (const authorization of [
+        undefined,
+        "Basic synthetic",
+        "Bearer",
+        "Bearer one,two",
+        "Bearer one two",
+        `Bearer ${"x".repeat(8193)}`,
+      ]) {
+        const headers = {
+          cookie:
+            "franklyedu-admin-auth=forged; franklyedu-referral-auth=synthetic",
+          "x-user-id": verifiedUserId,
+          "x-admin-capabilities": "administrators.access.manage",
+          ...(authorization ? { authorization } : {}),
+        };
+        const denied = await fetch(`${baseUrl}/admin/session?role=admin`, {
+          headers,
+        });
+        assert.equal(denied.status, 401);
+        assert.equal(denied.headers.get("cache-control"), "no-store");
+      }
+      assert.equal(resolverCalls, 0);
+    },
+  );
+});
+
+test("throttled admin authorization remains no-store and does not resolve a session", async () => {
+  let calls = 0;
+  await withServer(
+    {
+      authSessionRateLimit: { limit: 1, windowMs: 60_000 },
+      resolveAdminSession: async () => {
+        calls++;
+        return null;
+      },
+    },
+    async (baseUrl) => {
+      const request = () =>
+        fetch(`${baseUrl}/admin/session`, {
+          headers: { authorization: "Bearer synthetic-admin-session" },
+        });
+      assert.equal((await request()).status, 403);
+      const limited = await request();
+      assert.equal(limited.status, 429);
+      assert.equal(limited.headers.get("cache-control"), "no-store");
+      assert.equal(calls, 1);
+    },
+  );
+});
+
 test("participant bootstrap requires a verified token and derives identity server-side", async () => {
   const calls = [];
   await withServer(
@@ -217,6 +495,168 @@ test("participant bootstrap failures return a generic server error", async () =>
       assert.equal(response.status, 503);
       assert.deepEqual(await response.json(), {
         error: "Participant service is unavailable.",
+      });
+    },
+  );
+});
+
+test("registration policy is public, localized, and unavailable without active copy", async () => {
+  const requestedLocales = [];
+  await withServer(
+    {
+      getParticipantRegistrationPolicy: async (locale) => {
+        requestedLocales.push(locale);
+        return locale === "fr"
+          ? {
+              policyVersion: "approved-v1",
+              noticeText: "approved notice",
+              consentText: "approved consent",
+            }
+          : null;
+      },
+    },
+    async (baseUrl) => {
+      const available = await fetch(
+        `${baseUrl}/participant/registration-policy?locale=fr`,
+      );
+      assert.equal(available.status, 200);
+      assert.equal(available.headers.get("cache-control"), "no-store");
+      assert.deepEqual(await available.json(), {
+        available: true,
+        policyVersion: "approved-v1",
+        noticeText: "approved notice",
+        consentText: "approved consent",
+      });
+      const unavailable = await fetch(
+        `${baseUrl}/participant/registration-policy?locale=sw`,
+      );
+      assert.equal(unavailable.status, 200);
+      assert.deepEqual(await unavailable.json(), { available: false });
+      assert.equal(
+        (await fetch(`${baseUrl}/participant/registration-policy?locale=de`))
+          .status,
+        400,
+      );
+      assert.deepEqual(requestedLocales, ["fr", "sw"]);
+    },
+  );
+});
+
+test("registration consent requires a verified user and exact accepted policy input", async () => {
+  const recorded = [];
+  await withServer(
+    {
+      registerParticipantConsent: async (token, consent) => {
+        recorded.push({ token, consent });
+      },
+    },
+    async (baseUrl) => {
+      const missing = await fetch(
+        `${baseUrl}/participant/registration-consent`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            locale: "en",
+            policyVersion: "approved-v1",
+            consentAccepted: true,
+          }),
+        },
+      );
+      assert.equal(missing.status, 401);
+      const invalid = await fetch(
+        `${baseUrl}/participant/registration-consent`,
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer verified-token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            locale: "en",
+            policyVersion: "approved-v1",
+            consentAccepted: false,
+          }),
+        },
+      );
+      assert.equal(invalid.status, 400);
+      assert.equal(recorded.length, 0);
+      const accepted = await fetch(
+        `${baseUrl}/participant/registration-consent`,
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer verified-token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            locale: "fr",
+            policyVersion: "approved-v1",
+            consentAccepted: true,
+          }),
+        },
+      );
+      assert.equal(accepted.status, 200);
+      assert.equal(accepted.headers.get("cache-control"), "no-store");
+      assert.deepEqual(await accepted.json(), { status: "ready" });
+      assert.deepEqual(recorded, [
+        {
+          token: "verified-token",
+          consent: {
+            locale: "fr",
+            policyVersion: "approved-v1",
+            consentAccepted: true,
+          },
+        },
+      ]);
+    },
+  );
+});
+
+test("registration consent asks the user to review a changed policy", async () => {
+  await withServer(
+    {
+      registerParticipantConsent: async () => {
+        throw new ParticipantRegistrationPolicyChangedError();
+      },
+    },
+    async (baseUrl) => {
+      const response = await fetch(
+        `${baseUrl}/participant/registration-consent`,
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer verified-token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            locale: "en",
+            policyVersion: "stale-v1",
+            consentAccepted: true,
+          }),
+        },
+      );
+      assert.equal(response.status, 409);
+      assert.deepEqual(await response.json(), { error: "policy_changed" });
+    },
+  );
+});
+
+test("participant bootstrap reports registration consent as a distinct protected state", async () => {
+  await withServer(
+    {
+      bootstrapParticipant: async () => {
+        throw new ParticipantRegistrationRequiredError();
+      },
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/participant/bootstrap`, {
+        method: "POST",
+        headers: { authorization: "Bearer verified-token" },
+      });
+      assert.equal(response.status, 409);
+      assert.deepEqual(await response.json(), {
+        error: "registration_required",
       });
     },
   );
@@ -378,6 +818,8 @@ test("participant referrals require a verified actor and return only read-only r
           {
             reference: "FE-0123456789ABCDEF01234567",
             status: "application_in_progress",
+            admissionConfirmationStatus: "confirmed",
+            registrationConfirmationStatus: "unconfirmed",
             createdAt: "2026-11-12T10:30:00.000Z",
           },
         ];
@@ -409,6 +851,8 @@ test("participant referrals require a verified actor and return only read-only r
           {
             reference: "FE-0123456789ABCDEF01234567",
             status: "application_in_progress",
+            admissionConfirmationStatus: "confirmed",
+            registrationConfirmationStatus: "unconfirmed",
             createdAt: "2026-11-12T10:30:00.000Z",
           },
         ],

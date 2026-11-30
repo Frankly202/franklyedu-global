@@ -53,3 +53,31 @@ test("configuration requires the public Supabase key for user-scoped RLS request
     /Missing required configuration: SUPABASE_ANON_KEY/,
   );
 });
+
+test("configuration rejects privileged keys in the public-key setting", () => {
+  const legacyKey = (role) =>
+    `header.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.signature`;
+  for (const key of [
+    baseEnvironment.SUPABASE_SERVICE_ROLE_KEY,
+    "sb_secret_fixture_only",
+    legacyKey("service_role"),
+    "header.invalid-json.signature",
+  ]) {
+    assert.throws(
+      () => loadConfig({ ...baseEnvironment, SUPABASE_ANON_KEY: key }),
+      /SUPABASE_ANON_KEY/,
+    );
+  }
+  assert.equal(
+    loadConfig({ ...baseEnvironment, SUPABASE_ANON_KEY: legacyKey("anon") })
+      .supabaseAnonKey,
+    legacyKey("anon"),
+  );
+  assert.equal(
+    loadConfig({
+      ...baseEnvironment,
+      SUPABASE_ANON_KEY: "sb_publishable_fixture_only",
+    }).supabaseAnonKey,
+    "sb_publishable_fixture_only",
+  );
+});

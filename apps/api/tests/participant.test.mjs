@@ -10,7 +10,12 @@ import {
   createParticipantRewards,
   createParticipantReferralSubmissionPolicy,
   createParticipantReferralSubmission,
+  createParticipantRegistrationPolicy,
+  createParticipantRegistrationConsent,
   ParticipantReferralSubmissionError,
+  ParticipantRegistrationRequiredError,
+  ParticipantRegistrationPolicyChangedError,
+  parseParticipantRegistrationConsent,
   parseParticipantReferralSubmission,
 } from "../dist/src/participant.js";
 
@@ -23,6 +28,148 @@ const validSubmission = {
   consentAccepted: true,
   idempotencyKey: "00000000-0000-4000-8000-000000000304",
 };
+const validRegistrationConsent = {
+  locale: "en",
+  policyVersion: "referral-privacy-v1.0",
+  consentAccepted: true,
+};
+
+test("registration consent validation rejects missing consent and client-controlled identity", () => {
+  assert.deepEqual(
+    parseParticipantRegistrationConsent(validRegistrationConsent),
+    validRegistrationConsent,
+  );
+  for (const invalid of [
+    { ...validRegistrationConsent, consentAccepted: false },
+    { ...validRegistrationConsent, role: "admin" },
+    { ...validRegistrationConsent, locale: "de" },
+    { ...validRegistrationConsent, policyVersion: " " },
+    { ...validRegistrationConsent, policyVersion: "x".repeat(81) },
+    null,
+  ]) {
+    assert.equal(parseParticipantRegistrationConsent(invalid), null);
+  }
+});
+
+test("registration policy uses only the public localized policy RPC", async () => {
+  const requests = [];
+  const provider = createServer((req, res) => {
+    requests.push({
+      method: req.method,
+      url: req.url,
+      authorization: req.headers.authorization,
+      apikey: req.headers.apikey,
+    });
+    res.setHeader("content-type", "application/json");
+    res.end(
+      JSON.stringify([
+        {
+          policy_version: validRegistrationConsent.policyVersion,
+          notice_text: "approved notice",
+          consent_text: "approved consent",
+        },
+      ]),
+    );
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  const address = provider.address();
+  assert.ok(address && typeof address !== "string");
+  try {
+    const policy = await createParticipantRegistrationPolicy(
+      `http://127.0.0.1:${address.port}`,
+      "public-anon-placeholder",
+    )("en");
+    assert.deepEqual(policy, {
+      policyVersion: validRegistrationConsent.policyVersion,
+      noticeText: "approved notice",
+      consentText: "approved consent",
+    });
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].method, "POST");
+    assert.equal(
+      requests[0].url,
+      "/rest/v1/rpc/get_active_referral_registration_policy",
+    );
+    assert.equal(requests[0].authorization, "Bearer public-anon-placeholder");
+    assert.equal(requests[0].apikey, "public-anon-placeholder");
+  } finally {
+    provider.close();
+    await once(provider, "close");
+  }
+});
+
+test("registration consent uses the verified user JWT and active policy version", async () => {
+  const requests = [];
+  const provider = createServer((req, res) => {
+    requests.push({
+      method: req.method,
+      url: req.url,
+      authorization: req.headers.authorization,
+      apikey: req.headers.apikey,
+      body: "",
+    });
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => {
+      requests.at(-1).body += chunk;
+    });
+    req.on("end", () => {
+      res.setHeader("content-type", "application/json");
+      res.end("true");
+    });
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  const address = provider.address();
+  assert.ok(address && typeof address !== "string");
+  try {
+    await createParticipantRegistrationConsent(
+      `http://127.0.0.1:${address.port}`,
+      "public-anon-placeholder",
+    )("verified-user-token", validRegistrationConsent);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].method, "POST");
+    assert.equal(requests[0].url, "/rest/v1/rpc/register_referral_participant");
+    assert.equal(requests[0].authorization, "Bearer verified-user-token");
+    assert.equal(requests[0].apikey, "public-anon-placeholder");
+    assert.deepEqual(JSON.parse(requests[0].body), {
+      p_locale: "en",
+      p_policy_version: validRegistrationConsent.policyVersion,
+      p_consent_accepted: true,
+    });
+  } finally {
+    provider.close();
+    await once(provider, "close");
+  }
+});
+
+test("registration consent reports stale policy versions without hiding the condition", async () => {
+  const provider = createServer((_req, res) => {
+    res.statusCode = 400;
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ code: "P1202", message: "private details" }));
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  const address = provider.address();
+  assert.ok(address && typeof address !== "string");
+  try {
+    await assert.rejects(
+      createParticipantRegistrationConsent(
+        `http://127.0.0.1:${address.port}`,
+        "public-anon-placeholder",
+      )("verified-user-token", validRegistrationConsent),
+      (error) => {
+        assert.ok(error instanceof ParticipantRegistrationPolicyChangedError);
+        assert.equal(error.message.includes("private details"), false);
+        return true;
+      },
+    );
+  } finally {
+    provider.close();
+    await once(provider, "close");
+  }
+});
 
 test("referral submission validation normalizes fields and rejects client-controlled identity", () => {
   assert.deepEqual(parseParticipantReferralSubmission(validSubmission), {
@@ -34,13 +181,21 @@ test("referral submission validation normalizes fields and rejects client-contro
     consentAccepted: true,
     idempotencyKey: validSubmission.idempotencyKey,
   });
-  assert.equal(
-    parseParticipantReferralSubmission({
-      ...validSubmission,
-      participantId: "attacker-controlled",
-    }),
-    null,
-  );
+  for (const [field, value] of [
+    ["participantId", "attacker-controlled"],
+    ["referrerId", "attacker-controlled"],
+    ["referralCode", "attacker-controlled"],
+    ["attributedReferralCode", "attacker-controlled"],
+  ]) {
+    assert.equal(
+      parseParticipantReferralSubmission({
+        ...validSubmission,
+        [field]: value,
+      }),
+      null,
+      `${field} cannot be client-controlled`,
+    );
+  }
   assert.equal(
     parseParticipantReferralSubmission({
       ...validSubmission,
@@ -311,6 +466,35 @@ test("user-scoped bootstrap fails closed when RLS does not return the verified p
   }
 });
 
+test("user-scoped bootstrap identifies an account that still needs registration consent", async () => {
+  const provider = createServer((_req, res) => {
+    res.statusCode = 400;
+    res.setHeader("content-type", "application/json");
+    res.end(
+      JSON.stringify({
+        code: "P1201",
+        message: "Participant registration consent is required.",
+      }),
+    );
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  const address = provider.address();
+  assert.ok(address && typeof address !== "string");
+  try {
+    await assert.rejects(
+      createParticipantBootstrap(
+        `http://127.0.0.1:${address.port}`,
+        "public-anon-placeholder",
+      )("verified-user-token", "1d1ebd10-3f1e-4ab1-929f-44432f6600e1"),
+      (error) => error instanceof ParticipantRegistrationRequiredError,
+    );
+  } finally {
+    provider.close();
+    await once(provider, "close");
+  }
+});
+
 test("participant overview uses owner filters and returns persisted counts only", async () => {
   const expectedUserId = "1d1ebd10-3f1e-4ab1-929f-44432f6600e1";
   const requests = [];
@@ -453,6 +637,7 @@ test("participant referral code fails closed when ownership or code validation f
       res.setHeader("content-type", "application/json");
       res.end(body);
     });
+
     provider.listen(0, "127.0.0.1");
     await once(provider, "listening");
     const address = provider.address();
@@ -472,7 +657,66 @@ test("participant referral code fails closed when ownership or code validation f
   }
 });
 
-test("participant referrals select only reference, status, and date for the verified owner", async () => {
+test("concurrent participant reads keep JWTs isolated and deny a different owner", async () => {
+  const owners = {
+    "fixture-token-one": {
+      id: "00000000-0000-4000-8000-000000000101",
+      code: "11111111111111111111111111111111",
+    },
+    "fixture-token-two": {
+      id: "00000000-0000-4000-8000-000000000102",
+      code: "22222222222222222222222222222222",
+    },
+  };
+  const requests = [];
+  const provider = createServer((req, res) => {
+    const token = req.headers.authorization?.replace(/^Bearer /, "");
+    const owner = owners[token];
+    const url = new URL(req.url ?? "/", "http://localhost");
+    requests.push({ token, key: req.headers.apikey });
+    res.setHeader("content-type", "application/json");
+    setTimeout(
+      () => {
+        res.end(
+          JSON.stringify(
+            owner && url.searchParams.get("user_id") === `eq.${owner.id}`
+              ? [{ referral_code: owner.code }]
+              : [],
+          ),
+        );
+      },
+      token === "fixture-token-one" ? 10 : 0,
+    );
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  const address = provider.address();
+  assert.ok(address && typeof address !== "string");
+  try {
+    const getCode = createParticipantReferralCode(
+      `http://127.0.0.1:${address.port}`,
+      "public-anon-placeholder",
+    );
+    const [first, second] = await Promise.all([
+      getCode("fixture-token-one", owners["fixture-token-one"].id),
+      getCode("fixture-token-two", owners["fixture-token-two"].id),
+    ]);
+    assert.equal(first.referralCode, owners["fixture-token-one"].code);
+    assert.equal(second.referralCode, owners["fixture-token-two"].code);
+    await assert.rejects(
+      getCode("fixture-token-one", owners["fixture-token-two"].id),
+      /Participant ownership verification failed/,
+    );
+    assert.ok(
+      requests.every((request) => request.key === "public-anon-placeholder"),
+    );
+  } finally {
+    provider.close();
+    await once(provider, "close");
+  }
+});
+
+test("manual confirmation fields are local opt-in and legacy participant reads stay compatible", async () => {
   const expectedUserId = "1d1ebd10-3f1e-4ab1-929f-44432f6600e1";
   const requests = [];
   const provider = createServer((req, res) => {
@@ -492,6 +736,8 @@ test("participant referrals select only reference, status, and date for the veri
         {
           reference: "FE-0123456789ABCDEF01234567",
           admission_status: "application_in_progress",
+          admission_confirmation_status: "confirmed",
+          registration_confirmation_status: "unconfirmed",
           created_at: "2026-11-12T10:30:00.000Z",
           referred_student_name: "Must not leave the database adapter",
           referred_student_email: "private@example.test",
@@ -507,15 +753,29 @@ test("participant referrals select only reference, status, and date for the veri
     const result = await createParticipantReferrals(
       `http://127.0.0.1:${address.port}`,
       "public-anon-placeholder",
+      true,
     )("provider-verified-token", expectedUserId);
     assert.deepEqual(result, [
+      {
+        reference: "FE-0123456789ABCDEF01234567",
+        status: "application_in_progress",
+        admissionConfirmationStatus: "confirmed",
+        registrationConfirmationStatus: "unconfirmed",
+        createdAt: "2026-11-12T10:30:00.000Z",
+      },
+    ]);
+    const legacyResult = await createParticipantReferrals(
+      `http://127.0.0.1:${address.port}`,
+      "public-anon-placeholder",
+    )("provider-verified-token", expectedUserId);
+    assert.deepEqual(legacyResult, [
       {
         reference: "FE-0123456789ABCDEF01234567",
         status: "application_in_progress",
         createdAt: "2026-11-12T10:30:00.000Z",
       },
     ]);
-    assert.equal(requests.length, 2);
+    assert.equal(requests.length, 4);
     for (const request of requests) {
       assert.equal(request.method, "GET");
       assert.equal(request.authorization, "Bearer provider-verified-token");
@@ -527,13 +787,17 @@ test("participant referrals select only reference, status, and date for the veri
     );
     assert.match(
       requests[1].url ?? "",
-      /select=reference%2Cadmission_status%2Ccreated_at/,
+      /select=reference%2Cadmission_status%2Cadmission_confirmation_status%2Cregistration_confirmation_status%2Ccreated_at/,
     );
     assert.match(
       requests[1].url ?? "",
       new RegExp(`referrer_id=eq\\.${expectedUserId}`),
     );
     assert.match(requests[1].url ?? "", /order=created_at\.desc/);
+    assert.match(
+      requests[3].url ?? "",
+      /select=reference%2Cadmission_status%2Ccreated_at/,
+    );
   } finally {
     provider.close();
     await once(provider, "close");
@@ -560,6 +824,22 @@ test("participant referrals fail closed for missing owners and invalid record va
       ]),
       error: /record is invalid/,
     },
+    {
+      participant: JSON.stringify([
+        { user_id: "1d1ebd10-3f1e-4ab1-929f-44432f6600e1" },
+      ]),
+      referrals: JSON.stringify([
+        {
+          reference: "FE-0123456789ABCDEF01234567",
+          admission_status: "submitted",
+          admission_confirmation_status: "completed",
+          registration_confirmation_status: "unconfirmed",
+          created_at: "2026-11-12T10:30:00.000Z",
+        },
+      ]),
+      error: /record is invalid/,
+      includeManualConfirmations: true,
+    },
   ];
   for (const testCase of cases) {
     const provider = createServer((req, res) => {
@@ -579,6 +859,7 @@ test("participant referrals fail closed for missing owners and invalid record va
         createParticipantReferrals(
           `http://127.0.0.1:${address.port}`,
           "public-anon-placeholder",
+          testCase.includeManualConfirmations,
         )("provider-verified-token", "1d1ebd10-3f1e-4ab1-929f-44432f6600e1"),
         testCase.error,
       );
@@ -632,6 +913,7 @@ test("participant rewards return only persisted owner-qualified data with the us
             id: pendingQualification,
             referral_id: pendingReferral,
             decision: "pending",
+            approval_status: "pending",
             reward_amount: 170,
             currency: "EUR",
             created_at: "2026-11-10T09:00:00.000Z",
@@ -642,6 +924,7 @@ test("participant rewards return only persisted owner-qualified data with the us
             id: paidQualification,
             referral_id: paidReferral,
             decision: "qualified",
+            approval_status: "legacy_unknown",
             reward_amount: 170,
             currency: "EUR",
             created_at: "2026-11-11T09:00:00.000Z",
@@ -722,6 +1005,15 @@ test("participant rewards return only persisted owner-qualified data with the us
       /select=qualification_id%2Camount%2Ccurrency%2Cpaid_at/,
     );
     assert.match(requests[3].url ?? "", /qualification_id=in\./);
+    const extended = await createParticipantRewards(
+      `http://127.0.0.1:${address.port}`,
+      "public-anon-placeholder",
+      true,
+    )("provider-verified-token", expectedUserId);
+    assert.equal(extended[0].approvalStatus, "pending");
+    assert.equal(extended[1].approvalStatus, "legacy_unknown");
+    assert.equal(extended[1].payment.amount, 170);
+    assert.match(requests[6].url ?? "", /approval_status/);
   } finally {
     provider.close();
     await once(provider, "close");

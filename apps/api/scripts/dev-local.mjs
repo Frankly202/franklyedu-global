@@ -86,17 +86,21 @@ function startApi() {
   const localConfig = getLocalSupabaseConfig();
   console.info("Starting the API with local Supabase.");
 
-  const api = spawn(process.execPath, ["dist/src/server.js"], {
-    cwd: apiRoot,
-    env: {
-      ...process.env,
-      ...localConfig,
-      NODE_ENV: "development",
-      WEB_ORIGINS: "http://localhost:5173",
+  const api = spawn(
+    process.execPath,
+    ["--env-file-if-exists=.env.local", "dist/src/server.js"],
+    {
+      cwd: apiRoot,
+      env: {
+        ...process.env,
+        ...localConfig,
+        NODE_ENV: "development",
+        WEB_ORIGINS: "http://localhost:5173",
+      },
+      stdio: "inherit",
+      windowsHide: true,
     },
-    stdio: "inherit",
-    windowsHide: true,
-  });
+  );
 
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => api.kill(signal));

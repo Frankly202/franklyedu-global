@@ -2,9 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 
 export function createAccessTokenVerifier(
   supabaseUrl: string,
-  supabaseKey: string,
+  anonKey: string,
 ) {
-  const client = createClient(supabaseUrl, supabaseKey, {
+  const client = createClient(supabaseUrl, anonKey, {
     auth: {
       autoRefreshToken: false,
       detectSessionInUrl: false,

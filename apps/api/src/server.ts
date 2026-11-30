@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
 import { createApiApp } from "./app.js";
+import { createSupabaseAdminSessionResolver } from "./admin-session.js";
+import { createLocalAdminRead } from "./admin-local-read.js";
 import { createAccessTokenVerifier } from "./auth.js";
 import {
   createParticipantBootstrap,
@@ -10,6 +12,8 @@ import {
   createParticipantRewards,
   createParticipantReferralSubmissionPolicy,
   createParticipantReferralSubmission,
+  createParticipantRegistrationPolicy,
+  createParticipantRegistrationConsent,
 } from "./participant.js";
 import { loadConfig } from "./config.js";
 
@@ -27,6 +31,12 @@ try {
     config.supabaseServiceRoleKey,
     supabaseOptions,
   );
+  const supabaseUrl = config.supabaseUrl.href.replace(/\/$/, "");
+  const verifyAccessToken = createAccessTokenVerifier(
+    supabaseUrl,
+    config.supabaseAnonKey,
+  );
+  const localAdminRead = createLocalAdminRead(config);
 
   const app = createApiApp({
     allowedOrigins: config.allowedOrigins,
@@ -37,10 +47,32 @@ try {
       if (error) return false;
       return data === true;
     },
-    verifyAccessToken: createAccessTokenVerifier(
-      config.supabaseUrl.href.replace(/\/$/, ""),
-      config.supabaseServiceRoleKey,
+    verifyAccessToken,
+    resolveAdminSession: createSupabaseAdminSessionResolver(
+      supabaseUrl,
+      config.supabaseAnonKey,
+      verifyAccessToken,
+      process.env,
+      Boolean(localAdminRead?.settings),
+      Boolean(localAdminRead?.duplicates),
+      Boolean(localAdminRead?.referralReview),
+      Boolean(localAdminRead?.admissionVerification),
+      Boolean(localAdminRead?.rewards),
+      Boolean(localAdminRead?.privacyRequests),
     ),
+    ...(localAdminRead
+      ? {
+          adminReadServices: localAdminRead.services,
+          adminReadCursors: localAdminRead.cursors,
+          adminSettingsUpdate: localAdminRead.settings,
+          adminDuplicateOperations: localAdminRead.duplicates,
+          adminReferralReviewOperations: localAdminRead.referralReview,
+          adminAdmissionVerificationOperations:
+            localAdminRead.admissionVerification,
+          adminRewardOperations: localAdminRead.rewards,
+          adminPrivacyRequestOperations: localAdminRead.privacyRequests,
+        }
+      : {}),
     bootstrapParticipant: createParticipantBootstrap(
       config.supabaseUrl.href.replace(/\/$/, ""),
       config.supabaseAnonKey,
@@ -56,16 +88,26 @@ try {
     getParticipantReferrals: createParticipantReferrals(
       config.supabaseUrl.href.replace(/\/$/, ""),
       config.supabaseAnonKey,
+      Boolean(localAdminRead?.admissionVerification),
     ),
     getParticipantRewards: createParticipantRewards(
       config.supabaseUrl.href.replace(/\/$/, ""),
       config.supabaseAnonKey,
+      Boolean(localAdminRead?.rewards),
     ),
     getParticipantReferralSubmissionPolicy:
       createParticipantReferralSubmissionPolicy(
         config.supabaseUrl.href.replace(/\/$/, ""),
         config.supabaseAnonKey,
       ),
+    getParticipantRegistrationPolicy: createParticipantRegistrationPolicy(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    registerParticipantConsent: createParticipantRegistrationConsent(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
     submitParticipantReferral: createParticipantReferralSubmission(
       config.supabaseUrl.href.replace(/\/$/, ""),
       config.supabaseAnonKey,
