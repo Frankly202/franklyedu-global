@@ -2,7 +2,7 @@ create extension if not exists pgtap with schema extensions;
 
 begin;
 
-select extensions.plan(34);
+select extensions.plan(37);
 
 select extensions.ok(
   not has_table_privilege('service_role', 'public.referral_audit_events', 'SELECT'),
@@ -162,9 +162,34 @@ select extensions.is(
 );
 
 set local role service_role;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000102', true);
+select extensions.throws_ok(
+  $$update public.participant_consents
+    set withdrawn_at = now()
+    where participant_id = '00000000-0000-4000-8000-000000000101'$$,
+  '42501',
+  'Consent actor must match the authenticated participant.',
+  'a different authenticated user cannot withdraw the participant consent'
+);
+select extensions.is(
+  (select count(*)::integer from public.participant_consents
+   where participant_id = '00000000-0000-4000-8000-000000000101'
+     and withdrawn_at is null),
+  1,
+  'a denied withdrawal leaves consent unchanged'
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000101', true);
 update public.participant_consents
 set withdrawn_at = now()
 where participant_id = '00000000-0000-4000-8000-000000000101';
+select extensions.throws_ok(
+  $$update public.participant_consents
+    set withdrawn_at = withdrawn_at + interval '1 second'
+    where participant_id = '00000000-0000-4000-8000-000000000101'$$,
+  '42501',
+  'Consent records may only be withdrawn once by their participant.',
+  'a participant cannot rewrite or repeat a recorded withdrawal'
+);
 reset role;
 select extensions.is(
   (select count(*)::integer from public.referral_audit_events
@@ -252,93 +277,73 @@ select extensions.throws_ok(
         reviewed_at = now()
     where referral_id = '00000000-0000-4000-8000-000000000104'$$,
   '42501',
-  'An authenticated administrator is required.',
-  'a reviewer cannot attribute a duplicate decision to another administrator'
+  null,
+  'the general service role cannot bypass the restricted duplicate-decision boundary'
 );
+reset role;
 
-set local role service_role;
-update public.referral_duplicate_review_flags
-set review_status = 'confirmed_duplicate',
-    reviewed_by = '00000000-0000-4000-8000-000000000102',
-    reviewed_at = now()
-where referral_id = '00000000-0000-4000-8000-000000000104';
-reset role;
-select extensions.is(
-  (select actor_user_id::text from public.referral_audit_events
-   where event_type = 'duplicate.reviewed'
-     and entity_type = 'duplicate_review'),
-  '00000000-0000-4000-8000-000000000102',
-  'duplicate review is attributed to the authenticated administrator'
-);
-set local role service_role;
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000102', true);
-select extensions.throws_ok(
-  $$update public.referral_duplicate_review_flags
-    set reviewed_at = reviewed_at + interval '1 minute'
-    where referral_id = '00000000-0000-4000-8000-000000000104'$$,
-  '42501',
-  'Duplicate flags may only receive one authenticated administrator review.',
-  'review actor and time cannot be rewritten after review'
-);
-reset role;
 select extensions.is(
   (select count(*)::integer from public.referral_audit_events
    where event_type = 'duplicate.reviewed'
      and entity_type = 'duplicate_review'),
-  1,
-  'rejected reviewer edits do not create extra audit events'
+  0,
+  'a rejected direct service-role update creates no duplicate-review audit event'
 );
-
-set local role service_role;
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000102', true);
-update public.referrals
-set admission_status = 'enrolled'
-where id = '00000000-0000-4000-8000-000000000104';
-insert into public.referral_reward_qualifications (
-  referral_id, decision, reviewed_by, reviewed_at
-)
-values (
-  '00000000-0000-4000-8000-000000000104',
-  'qualified',
-  '00000000-0000-4000-8000-000000000102',
-  now()
+select extensions.ok(
+  has_function_privilege(
+    'referral_admin_duplicate_api',
+    'public.referral_admin_duplicate_decide(bigint,text,text,text,bigint,boolean)',
+    'EXECUTE'
+  ) and not has_function_privilege(
+    'service_role',
+    'public.referral_admin_duplicate_decide(bigint,text,text,text,bigint,boolean)',
+    'EXECUTE'
+  ),
+  'duplicate review is exposed only through its restricted admin RPC'
 );
-reset role;
-select extensions.is(
-  (select actor_user_id::text from public.referral_audit_events
-   where event_type = 'reward.qualification_decided'
-     and entity_type = 'reward_qualification'),
-  '00000000-0000-4000-8000-000000000102',
-  'reward qualification is audited with the authenticated administrator'
+select extensions.ok(
+  not has_table_privilege(
+    'referral_admin_duplicate_api',
+    'public.referral_duplicate_review_flags',
+    'UPDATE'
+  ),
+  'the duplicate admin role cannot mutate review records directly'
 );
-
-set local role service_role;
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000102', true);
-select extensions.throws_ok(
-  $$insert into public.referral_reward_payments (
-      qualification_id, paid_at, recorded_by
-    )
-    select id, now(), '00000000-0000-4000-8000-000000000103'
-    from public.referral_reward_qualifications
-    where referral_id = '00000000-0000-4000-8000-000000000104'$$,
-  '23514',
-  'Payment records require an authorized administrator.',
-  'a payment actor must match the authenticated administrator'
+select extensions.ok(
+  has_function_privilege(
+    'referral_admin_reward_api',
+    'public.referral_admin_reward_decide(uuid,text,text,text)',
+    'EXECUTE'
+  ) and not has_function_privilege(
+    'service_role',
+    'public.referral_admin_reward_decide(uuid,text,text,text)',
+    'EXECUTE'
+  ),
+  'reward decisions are exposed only through their restricted admin RPC'
 );
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000102', true);
-insert into public.referral_reward_payments (
-  qualification_id, paid_at, recorded_by
-)
-select id, now(), '00000000-0000-4000-8000-000000000102'
-from public.referral_reward_qualifications
-where referral_id = '00000000-0000-4000-8000-000000000104';
-reset role;
-select extensions.is(
-  (select actor_user_id::text from public.referral_audit_events
-   where event_type = 'reward.payment_recorded'
-     and entity_type = 'reward_payment'),
-  '00000000-0000-4000-8000-000000000102',
-  'payment recording is audited with the authenticated administrator'
+select extensions.ok(
+  has_function_privilege(
+    'referral_admin_reward_api',
+    'public.referral_admin_reward_history(uuid)',
+    'EXECUTE'
+  ) and not has_function_privilege(
+    'service_role',
+    'public.referral_admin_reward_history(uuid)',
+    'EXECUTE'
+  ),
+  'reward audit history is exposed only through its restricted admin RPC'
+);
+select extensions.ok(
+  not has_table_privilege(
+    'referral_admin_reward_api',
+    'public.referral_reward_qualifications',
+    'SELECT,INSERT,UPDATE,DELETE'
+  ) and not has_table_privilege(
+    'referral_admin_reward_api',
+    'public.referral_reward_decision_history',
+    'SELECT,INSERT,UPDATE,DELETE'
+  ),
+  'the reward admin role cannot read or mutate decision tables directly'
 );
 
 set local role service_role;

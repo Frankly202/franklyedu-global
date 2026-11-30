@@ -11,6 +11,10 @@ max_rows = 100
 port = 55432
 shadow_port = 55430
 
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
 [auth]
 enabled = true
 site_url = "http://localhost:5173"

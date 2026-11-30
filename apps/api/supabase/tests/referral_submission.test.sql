@@ -2,7 +2,7 @@ create extension if not exists pgtap with schema extensions;
 
 begin;
 
-select extensions.plan(27);
+select extensions.plan(34);
 
 select extensions.has_table(
   'public',
@@ -58,6 +58,34 @@ select extensions.ok(
   ),
   'only authenticated users can call the atomic submission function'
 );
+select extensions.is(
+  (select count(*)::integer
+   from public.referral_submission_policies
+   where policy_version = 'referral-privacy-v1.0'
+     and is_active),
+  4,
+  'the shared approved policy version is active in all four supported locales'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.referral_submission_policies
+   where policy_version = 'referral-privacy-v1.0'
+     and is_active
+     and length(trim(notice_text)) > 0
+     and length(trim(consent_text)) > 0
+     and notice_text not like '%[%'
+     and consent_text not like '%[%'),
+  4,
+  'active localized policies have complete copy without unresolved placeholders'
+);
+select extensions.is(
+  (select count(distinct locale)::integer
+   from public.referral_submission_policies
+   where policy_version = 'referral-privacy-v1.0'
+     and is_active),
+  4,
+  'each supported locale has an active policy rather than inheriting another locale'
+);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at)
 values
@@ -68,16 +96,28 @@ values
   ('00000000-0000-4000-8000-000000000201'),
   ('00000000-0000-4000-8000-000000000202');
 
+update public.referral_submission_policies
+set is_active = false
+where is_active;
+
 insert into public.referral_submission_policies (
   locale, policy_version, notice_text, consent_text, is_active
 )
-values (
-  'en',
-  'test-fixture-only',
-  'Synthetic test fixture only. It is not approved notice wording.',
-  'Synthetic test fixture only. It is not approved consent wording.',
-  true
-);
+values
+  (
+    'en',
+    'test-fixture-only',
+    'Synthetic test fixture only. It is not approved notice wording.',
+    'Synthetic test fixture only. It is not approved consent wording.',
+    true
+  ),
+  (
+    'tr',
+    'inactive-fixture-only',
+    'Synthetic inactive test fixture only.',
+    'Synthetic inactive test fixture only.',
+    false
+  );
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000201', true);
 select extensions.is(
@@ -90,7 +130,7 @@ select extensions.is(
   (select count(*)::integer
    from public.get_active_referral_submission_policy('tr')),
   0,
-  'a missing localized policy remains unavailable'
+  'a missing or inactive localized policy remains unavailable'
 );
 
 select extensions.throws_ok(
@@ -136,6 +176,41 @@ select public.submit_participant_referral(
   'test-fixture-only',
   true,
   '00000000-0000-4000-8000-000000000304'
+);
+
+select extensions.throws_ok(
+  $$update public.referral_participants
+    set referral_code = (
+      select referral_code from public.referral_participants
+      where user_id = '00000000-0000-4000-8000-000000000201'
+    )
+    where user_id = '00000000-0000-4000-8000-000000000202'$$,
+  '23505',
+  null,
+  'referral codes are unique across participants'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.referrals referral
+   join public.referral_participants participant
+     on participant.user_id = referral.referrer_id
+    and participant.referral_code = referral.attributed_referral_code
+   where referral.referrer_id = '00000000-0000-4000-8000-000000000201'),
+  1,
+  'the stored attribution is bound to the authenticated referrer code'
+);
+select extensions.throws_ok(
+  $$insert into public.referrals (
+      referrer_id, attributed_referral_code, referred_student_name, referred_student_email
+    )
+    select owner.user_id, other.referral_code, 'Mismatched Attribution', 'mismatch@example.test'
+    from public.referral_participants owner
+    cross join public.referral_participants other
+    where owner.user_id = '00000000-0000-4000-8000-000000000201'
+      and other.user_id = '00000000-0000-4000-8000-000000000202'$$,
+  '23503',
+  null,
+  'a referral code cannot be attributed to a different participant'
 );
 
 select extensions.is(
@@ -216,6 +291,14 @@ select public.submit_participant_referral(
   'test-fixture-only',
   true,
   '00000000-0000-4000-8000-000000000304'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.referrals
+   where referred_student_email_normalized = 'student@example.test'
+     and admission_status = 'submitted'),
+  2,
+  'a duplicate signal preserves both referral submissions without choosing a winner'
 );
 select extensions.is(
   (select count(*)::integer

@@ -2,7 +2,7 @@ create extension if not exists pgtap with schema extensions;
 
 begin;
 
-select extensions.plan(18);
+select extensions.plan(19);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at)
 values
@@ -33,14 +33,19 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000801', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
 select extensions.is(
-  public.bootstrap_referral_participant(),
+  public.register_referral_participant('en', 'referral-privacy-v1.0', true),
   true,
-  'first authenticated call creates the participant'
+  'registration creates the participant after approved consent'
 );
 select extensions.is(
   public.bootstrap_referral_participant(),
   false,
-  'repeat call is idempotent'
+  'bootstrap does not recreate a registered participant'
+);
+select extensions.is(
+  public.bootstrap_referral_participant(),
+  false,
+  'repeat bootstrap remains idempotent'
 );
 reset role;
 
@@ -48,7 +53,7 @@ select extensions.is(
   (select role::text from public.referral_participants
    where user_id = '00000000-0000-4000-8000-000000000801'),
   'participant',
-  'bootstrap can only assign participant role'
+  'registration can only assign participant role'
 );
 select extensions.is(
   (select count(*)::integer from public.referral_participants
@@ -62,14 +67,15 @@ select extensions.is(
      and event_type = 'participant.account_bootstrapped'
      and entity_id = '00000000-0000-4000-8000-000000000801'),
   1,
-  'bootstrap and audit event are committed together once'
+  'participant creation is audited exactly once'
 );
 select extensions.is(
-  (select changes from public.referral_audit_events
-   where event_type = 'participant.account_bootstrapped'
+  (select count(*)::integer from public.referral_audit_events
+   where actor_user_id = '00000000-0000-4000-8000-000000000801'
+     and event_type = 'participant.consent_recorded'
      and entity_id = '00000000-0000-4000-8000-000000000801'),
-  '{"role":"participant"}'::jsonb,
-  'audit event records minimal non-sensitive change context'
+  1,
+  'participant consent is audited exactly once'
 );
 
 set local role authenticated;
@@ -86,14 +92,14 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000803
 select extensions.is(
   public.bootstrap_referral_participant(),
   false,
-  'bootstrap does not recreate an existing account'
+  'bootstrap does not recreate an existing administrator account'
 );
 reset role;
 select extensions.is(
   (select role::text from public.referral_participants
    where user_id = '00000000-0000-4000-8000-000000000803'),
   'admin',
-  'repeat bootstrap never downgrades an existing administrator'
+  'bootstrap never downgrades an existing administrator'
 );
 
 set local role authenticated;
@@ -115,27 +121,23 @@ select extensions.throws_ok(
   'permission denied for table referral_participants',
   'authenticated users cannot directly insert participant rows'
 );
+savepoint participant_registration_rollback;
+select public.register_referral_participant('en', 'referral-privacy-v1.0', true);
+rollback to savepoint participant_registration_rollback;
 reset role;
-
-savepoint participant_bootstrap_rollback;
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000802', true);
-select public.bootstrap_referral_participant();
-rollback to savepoint participant_bootstrap_rollback;
-reset role;
-select extensions.ok(true, 'surrounding transaction rollback completes after bootstrap');
+select extensions.ok(true, 'surrounding transaction rollback completes after registration');
 select extensions.is(
   (select count(*)::integer from public.referral_participants
    where user_id = '00000000-0000-4000-8000-000000000802'),
   0,
-  'rolled-back bootstrap leaves no participant row'
+  'rolled-back registration leaves no participant row'
 );
 select extensions.is(
   (select count(*)::integer from public.referral_audit_events
    where entity_id = '00000000-0000-4000-8000-000000000802'
-     and event_type = 'participant.account_bootstrapped'),
+     and event_type in ('participant.account_bootstrapped', 'participant.consent_recorded')),
   0,
-  'rolled-back bootstrap leaves no audit event'
+  'rolled-back registration leaves no audit events'
 );
 
 rollback;

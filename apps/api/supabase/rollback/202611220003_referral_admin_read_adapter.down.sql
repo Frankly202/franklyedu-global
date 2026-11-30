@@ -1,0 +1,16 @@
+begin;
+
+drop index public.referral_audit_admin_occurred_id_idx;
+drop index public.referral_reward_admin_created_id_idx;
+drop index public.referral_duplicate_admin_flagged_id_idx;
+drop index public.referrals_admin_created_id_idx;
+drop trigger referral_audit_pagination_key_immutable on public.referral_audit_events;
+drop trigger referral_reward_pagination_key_immutable on public.referral_reward_qualifications;
+drop trigger referral_duplicate_pagination_key_immutable on public.referral_duplicate_review_flags;
+drop trigger referral_pagination_key_immutable on public.referrals;
+drop function public.prevent_referral_pagination_key_change();
+drop function public.referral_admin_bootstrap_attribution(bigint);
+revoke referral_admin_read from referral_admin_read_api;
+drop role referral_admin_read_api;
+
+commit;
