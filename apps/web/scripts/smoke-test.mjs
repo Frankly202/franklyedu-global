@@ -2155,55 +2155,58 @@ async function runSmokeTests() {
         `${route} must not render an account form or preview dashboard.`,
       );
     }
-    console.log("Checking referral pages are localized and do not collect data...");
+    console.log("Checking localized referral information and consent-gated signup...");
     const referralPageCopy = {
       en: {
         language: "English",
-        join: "Check participation status",
+        join: "Create a participant account",
         login: "Log in",
         title: {
           "/referrals": "Student Referral Programme",
           "/login": "Login",
-          "/signup": "Registration is not available yet",
+          "/signup": "Create a participant account",
         },
-        status: "Programme rules and the collection notice are awaiting final approval.",
+        status:
+          "Create an account after reviewing the active localized privacy notice and consent. Registration is disabled for any language without an approved notice.",
         marqueeTitle: "Explore a more connected study journey",
       },
       tr: {
         language: "Türkçe",
-        join: "Katılım durumunu kontrol edin",
+        join: "Katılımcı hesabı oluşturun",
         login: "Giriş yap",
         title: {
           "/referrals": "Öğrenci Tavsiye Programı",
           "/login": "Giriş yap",
-          "/signup": "Kayıt henüz kullanılamıyor",
+          "/signup": "Katılımcı hesabı oluşturun",
         },
-        status: "Program kuralları ve veri toplama bildirimi son onayı bekliyor.",
+        status:
+          "Etkin yerelleştirilmiş gizlilik bildirimini ve onayı inceledikten sonra hesap oluşturun. Onaylı bildirimin bulunmadığı dillerde kayıt kapalıdır.",
         marqueeTitle: "Daha bağlantılı bir eğitim yolculuğunu keşfedin",
       },
       fr: {
         language: "Français",
-        join: "Vérifier le statut de participation",
+        join: "Créer un compte participant",
         login: "Se connecter",
         title: {
           "/referrals": "Programme de recommandation d’étudiants",
           "/login": "Connexion",
-          "/signup": "Les inscriptions ne sont pas encore ouvertes",
+          "/signup": "Créer un compte participant",
         },
         status:
-          "Le règlement du programme et la notice de collecte attendent leur approbation finale.",
+          "Créez un compte après avoir consulté l’avis de confidentialité localisé et le consentement en vigueur. L’inscription est désactivée pour toute langue sans avis approuvé.",
         marqueeTitle: "Découvrez un parcours d’études plus connecté",
       },
       sw: {
         language: "Kiswahili",
-        join: "Angalia hali ya ushiriki",
+        join: "Fungua akaunti ya mshiriki",
         login: "Ingia",
         title: {
           "/referrals": "Mpango wa Rufaa wa Wanafunzi",
           "/login": "Ingia",
-          "/signup": "Usajili bado haupatikani",
+          "/signup": "Fungua akaunti ya mshiriki",
         },
-        status: "Kanuni za mpango na notisi ya ukusanyaji taarifa zinasubiri idhini ya mwisho.",
+        status:
+          "Fungua akaunti baada ya kusoma notisi ya faragha iliyotafsiriwa na ridhaa inayotumika. Usajili umezimwa kwa lugha isiyo na notisi iliyoidhinishwa.",
         marqueeTitle: "Gundua safari ya masomo yenye muunganiko zaidi",
       },
     };
@@ -2220,8 +2223,24 @@ async function runSmokeTests() {
           assert.equal(await page.locator('main input[type="password"]').count(), 1);
           assert.equal(await page.locator("main input[name]").count(), 2);
         } else if (route === "/signup") {
-          assert.equal(await page.locator("main form, main input").count(), 0);
-          assert.equal(await page.locator("[data-referral-registration-closed]").count(), 1);
+          const hasRegistrationForm =
+            (await page.locator("main form[data-referral-registration]").count()) === 1;
+          if (hasRegistrationForm) {
+            assert.equal(await page.locator("main input[name='email']").count(), 1);
+            assert.equal(await page.locator("main input[name='password']").count(), 1);
+            assert.equal(await page.locator("main input[name='confirmPassword']").count(), 1);
+            assert.equal(await page.locator("main input[name='consentAccepted']").count(), 1);
+          } else {
+            assert.equal(await page.locator("main form, main input").count(), 0);
+            assert.equal(
+              await page
+                .locator(
+                  "[data-referral-registration-unavailable], [data-referral-registration-closed]",
+                )
+                .count(),
+              1,
+            );
+          }
           assert.ok(await page.getByRole("link", { name: copy.login }).isVisible());
           assert.ok(
             await page
@@ -2313,10 +2332,10 @@ async function runSmokeTests() {
             .then((text) =>
               text.includes(
                 {
-                  en: "Programme details are being finalized",
-                  tr: "Program ayrıntıları tamamlanıyor",
-                  fr: "Les détails du programme sont en cours de finalisation",
-                  sw: "Maelezo ya mpango yanakamilishwa",
+                  en: "Participant registration is available",
+                  tr: "Katılımcı kaydı kullanılabilir",
+                  fr: "Les inscriptions des participants sont ouvertes",
+                  sw: "Usajili wa washiriki unapatikana",
                 }[locale],
               ),
             ),
@@ -2522,11 +2541,18 @@ async function runSmokeTests() {
           assert.equal(await email.evaluate((field) => field.validity.typeMismatch), true);
         } else if (route === "/referrals") {
           assert.ok(
-            await page.getByRole("link", { name: "Check participation status" }).isVisible(),
+            await page.getByRole("link", { name: "Create a participant account" }).isVisible(),
           );
           assert.ok(await page.getByRole("link", { name: "Log in" }).isVisible());
         } else {
-          assert.equal(await page.locator("main form, main input").count(), 0);
+          const hasRegistrationForm =
+            (await page.locator("main form[data-referral-registration]").count()) === 1;
+          if (hasRegistrationForm) {
+            assert.equal(await page.locator("main input[name='email']").count(), 1);
+            assert.equal(await page.locator("main input[name='password']").count(), 1);
+          } else {
+            assert.equal(await page.locator("main form, main input").count(), 0);
+          }
           assert.ok(
             await page.getByRole("link", { name: "Return to the referral programme" }).isVisible(),
           );
@@ -2944,6 +2970,10 @@ async function runSmokeTests() {
         const response = await gotoReady(page, `${baseUrl}${route}`);
         await checkPageHeroBackground(page, route, locale);
         assert.ok(response && response.status() < 400, `${locale} route ${route} failed.`);
+        await page.waitForFunction(
+          (expected) => document.documentElement.lang === expected,
+          locale,
+        );
         assert.equal(
           await page.locator("html").getAttribute("lang"),
           locale,
@@ -4543,6 +4573,40 @@ async function runSmokeTests() {
     );
 
     console.log("✓ Listing-specific WhatsApp enquiry and contact email fallback");
+
+    await gotoReady(page, `${baseUrl}/`);
+    const footerGroups = page.locator("[data-footer-group]");
+    for (const width of [375, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await footerGroups.count(), 4);
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+        `The public footer must not overflow at ${width}px.`,
+      );
+      const bounds = await footerGroups.evaluateAll((groups) =>
+        groups.map((group) => {
+          const { x, y, width: groupWidth } = group.getBoundingClientRect();
+          return { x, y, right: x + groupWidth };
+        }),
+      );
+      assert.ok(bounds.every((group) => group.x >= 0 && group.right <= width));
+      const sameRow = (first, second) => Math.abs(first.y - second.y) < 2;
+      assert.ok(sameRow(bounds[0], bounds[1]));
+      assert.ok(bounds[0].x < bounds[1].x);
+      if (width < 1280) {
+        assert.ok(bounds[2].y > bounds[0].y);
+        assert.ok(sameRow(bounds[2], bounds[3]));
+        assert.ok(bounds[2].x < bounds[3].x);
+      } else {
+        assert.ok(sameRow(bounds[0], bounds[2]));
+        assert.ok(sameRow(bounds[2], bounds[3]));
+      }
+    }
+    console.log(
+      "✓ Two-column mobile footer groups at 375, 390, and 768px; desktop layout at 1440px",
+    );
 
     assert.deepEqual(
       browserErrors,

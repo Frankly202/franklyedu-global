@@ -8,7 +8,7 @@ export const Route = createFileRoute("/login")({
   head: () =>
     pageMeta(
       "Referral Programme Login",
-      "Sign in with an existing account for the FranklyEdu Global Student Referral Programme. Registration remains unavailable.",
+      "Sign in to your FranklyEdu Global Student Referral Programme participant account.",
       { path: "/login", noindex: true },
     ),
   component: LoginPage,

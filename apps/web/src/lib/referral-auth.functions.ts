@@ -6,6 +6,7 @@ import {
 import {
   validateReferralLoginCredentials,
   validateReferralRegistration,
+  validateReferralRegistrationConsent,
 } from "./referral-auth-validation";
 import { validateRecoveryEmail } from "./referral-recovery-validation";
 import {
@@ -31,7 +32,8 @@ function reportAuthFailure(
 export const getReferralAuthState = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const { loadReferralAuthState } = await import("./referral-auth.server");
-    return await loadReferralAuthState();
+    const state = await loadReferralAuthState();
+    return state === "registration-required" ? "unavailable" : state;
   } catch (error) {
     reportAuthFailure("load_auth_state", error);
     return "unavailable" as const;
@@ -47,6 +49,18 @@ export const getParticipantFoundation = createServerFn({ method: "POST" }).handl
     return "unavailable" as const;
   }
 });
+
+export const getParticipantRegistrationPolicy = createServerFn({ method: "POST" })
+  .validator(validateReferralSubmissionLocale)
+  .handler(async ({ data }) => {
+    try {
+      const { loadParticipantRegistrationPolicy } = await import("./referral-auth.server");
+      return await loadParticipantRegistrationPolicy(data);
+    } catch (error) {
+      reportAuthFailure("registration_policy", error, "api");
+      return "unavailable" as const;
+    }
+  });
 
 export const getParticipantDashboard = createServerFn({ method: "POST" }).handler(async () => {
   try {
@@ -104,12 +118,28 @@ export const logOutReferral = createServerFn({ method: "POST" }).handler(async (
   }
 });
 
-// The preview cannot submit; direct requests are validated but never create an account.
 export const registerReferralAccount = createServerFn({ method: "POST" })
   .validator(validateReferralRegistration)
-  .handler(async () => {
-    const { rejectDeferredReferralAccountAction } = await import("./referral-auth.server");
-    return rejectDeferredReferralAccountAction("registration");
+  .handler(async ({ data }) => {
+    try {
+      const { registerReferralUser } = await import("./referral-auth.server");
+      return await registerReferralUser(data);
+    } catch (error) {
+      reportAuthFailure("registration_handler", error);
+      return "unavailable" as const;
+    }
+  });
+
+export const acceptReferralRegistrationConsent = createServerFn({ method: "POST" })
+  .validator(validateReferralRegistrationConsent)
+  .handler(async ({ data }) => {
+    try {
+      const { acceptReferralRegistrationConsent: accept } = await import("./referral-auth.server");
+      return await accept(data);
+    } catch (error) {
+      reportAuthFailure("registration_consent_handler", error);
+      return "unavailable" as const;
+    }
   });
 
 export const requestReferralAccountRecovery = createServerFn({ method: "POST" })

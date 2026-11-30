@@ -1,13 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReferralRegistration } from "@/components/site/ReferralRegistration";
 import { pageMeta } from "@/lib/seo";
+import { getReferralAuthState } from "@/lib/referral-auth.functions";
 
 export const Route = createFileRoute("/signup")({
+  loader: () => getReferralAuthState(),
   head: () =>
     pageMeta(
       "Referral Programme Registration",
-      "Registration for the FranklyEdu Global Student Referral Programme is not yet available.",
+      "Create a FranklyEdu Global Student Referral Programme participant account.",
       { path: "/signup", noindex: true },
     ),
-  component: ReferralRegistration,
+  component: SignupPage,
 });
+
+function SignupPage() {
+  const initialAuthState = Route.useLoaderData();
+  return <ReferralRegistration initialAuthState={initialAuthState} />;
+}

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useTranslations } from "@/data/translations";
@@ -10,6 +10,7 @@ type ReferralAuthState = "signed-in" | "signed-out" | "unavailable";
 
 export function ReferralLogin({ initialState }: { initialState: ReferralAuthState }) {
   const { common, referral } = useTranslations();
+  const navigate = useNavigate();
   const [authState, setAuthState] = useState(initialState);
   const [message, setMessage] = useState<"invalid" | "unavailable" | null>(
     initialState === "unavailable" ? "unavailable" : null,
@@ -33,6 +34,7 @@ export function ReferralLogin({ initialState }: { initialState: ReferralAuthStat
       });
       if (result === "signed-in") {
         setAuthState("signed-in");
+        await navigate({ to: "/participant", replace: true });
       } else {
         setMessage(result === "signed-out" ? "invalid" : "unavailable");
       }
@@ -166,6 +168,12 @@ export function ReferralLogin({ initialState }: { initialState: ReferralAuthStat
               </p>
             )}
             <div className="mt-6 grid gap-2 border-t border-border pt-5 text-sm font-semibold">
+              <Link
+                to="/signup"
+                className="inline-flex min-h-11 items-center text-navy underline underline-offset-4"
+              >
+                {common.nav.signup}
+              </Link>
               <Link
                 to="/referrals/recovery"
                 className="inline-flex min-h-11 items-center text-navy underline underline-offset-4"

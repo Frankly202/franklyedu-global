@@ -10,9 +10,11 @@ import {
 } from "./referral-auth-errors";
 import {
   validateReferralLoginCredentials,
+  validateReferralRegistrationConsent,
   validateReferralRegistration,
 } from "./referral-auth-validation";
 import { createReferralLoginLimit } from "./referral-login-limit";
+import { parseParticipantReferrals, parseParticipantRewards } from "./referral-auth.server";
 
 test("login attempts are bounded independently of credentials and reset after one minute", () => {
   const allow = createReferralLoginLimit();
@@ -28,6 +30,81 @@ test("refresh rejection excludes provider outages, throttling, and transport fai
   for (const status of [400, 401, 403]) assert.equal(isRejectedReferralSession({ status }), true);
   for (const status of [429, 500, 503, undefined])
     assert.equal(isRejectedReferralSession({ status }), false);
+});
+
+test("participant referrals accept legacy responses and validate opted-in confirmation fields", () => {
+  const reference = "FE-0123456789ABCDEF01234567";
+  const legacy = {
+    referrals: [
+      {
+        reference,
+        status: "application_in_progress",
+        createdAt: "2026-11-12T10:30:00.000Z",
+      },
+    ],
+  };
+  assert.deepEqual(parseParticipantReferrals(legacy), [
+    {
+      reference,
+      status: "application_in_progress",
+      createdAt: "2026-11-12T10:30:00.000Z",
+    },
+  ]);
+  assert.deepEqual(
+    parseParticipantReferrals({
+      referrals: [
+        {
+          ...legacy.referrals[0],
+          admissionConfirmationStatus: "confirmed",
+          registrationConfirmationStatus: "unconfirmed",
+        },
+      ],
+    }),
+    [
+      {
+        ...legacy.referrals[0],
+        admissionConfirmationStatus: "confirmed",
+        registrationConfirmationStatus: "unconfirmed",
+      },
+    ],
+  );
+  assert.equal(
+    parseParticipantReferrals({
+      referrals: [
+        {
+          ...legacy.referrals[0],
+          admissionConfirmationStatus: "confirmed",
+        },
+      ],
+    }),
+    null,
+  );
+});
+
+test("participant reward responses preserve approval state and reject inconsistent payments", () => {
+  const reward = {
+    reference: "FE-0123456789ABCDEF01234567",
+    decision: "qualified",
+    amount: 170,
+    currency: "EUR",
+    createdAt: "2026-11-12T10:30:00.000Z",
+    reviewedAt: "2026-11-13T10:30:00.000Z",
+    payment: { amount: 170, currency: "EUR", paidAt: "2026-11-14T10:30:00.000Z" },
+  };
+  assert.equal(parseParticipantRewards({ rewards: [reward] })?.[0]?.approvalStatus, undefined);
+  assert.equal(
+    parseParticipantRewards({ rewards: [{ ...reward, approvalStatus: "legacy_unknown" }] })?.[0]
+      ?.approvalStatus,
+    "legacy_unknown",
+  );
+  assert.equal(
+    parseParticipantRewards({ rewards: [{ ...reward, approvalStatus: "rejected" }] }),
+    null,
+  );
+  assert.equal(
+    parseParticipantRewards({ rewards: [{ ...reward, approvalStatus: "invented" }] }),
+    null,
+  );
 });
 
 describe("referral authentication cookie options", () => {
@@ -61,16 +138,25 @@ describe("referral login validation", () => {
       email: " preview@example.invalid ",
       password: "abcdef",
       confirmPassword: "abcdef",
+      locale: "en",
+      policyVersion: "approved-v1",
+      consentAccepted: true,
     };
     assert.deepEqual(validateReferralRegistration(valid), {
       email: "preview@example.invalid",
       password: "abcdef",
+      locale: "en",
+      policyVersion: "approved-v1",
+      consentAccepted: true,
     });
     for (const data of [
       null,
       {},
       { ...valid, password: "short", confirmPassword: "short" },
       { ...valid, confirmPassword: "different" },
+      { ...valid, consentAccepted: false },
+      { ...valid, locale: "de" },
+      { ...valid, policyVersion: " " },
       { ...valid, role: "admin" },
       { ...valid, userId: "untrusted" },
       { ...valid, password: "x".repeat(73), confirmPassword: "x".repeat(73) },
@@ -78,6 +164,25 @@ describe("referral login validation", () => {
       { ...valid, email: "invalid" },
     ])
       assert.throws(() => validateReferralRegistration(data));
+  });
+
+  test("registration consent requires an approved locale, policy version, and explicit acceptance", () => {
+    const valid = {
+      locale: "fr",
+      policyVersion: "approved-v1",
+      consentAccepted: true,
+    };
+    assert.deepEqual(validateReferralRegistrationConsent(valid), valid);
+    for (const data of [
+      { ...valid, consentAccepted: false },
+      { ...valid, locale: "de" },
+      { ...valid, policyVersion: "" },
+      { ...valid, admin: true },
+      {},
+      null,
+    ]) {
+      assert.throws(() => validateReferralRegistrationConsent(data));
+    }
   });
   test("trims email while preserving the password", () => {
     assert.deepEqual(

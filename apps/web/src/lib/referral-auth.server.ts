@@ -1,6 +1,9 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import type { ReferralLoginCredentials } from "./referral-auth-validation";
+import type {
+  ReferralLoginCredentials,
+  ReferralRegistrationInput,
+} from "./referral-auth-validation";
 import { getReferralCookieOptions } from "./referral-auth-cookies";
 import { createReferralLoginLimit } from "./referral-login-limit";
 import {
@@ -16,6 +19,25 @@ import {
 } from "./referral-auth-errors";
 
 type ReferralAuthState = "signed-in" | "signed-out" | "unavailable";
+export interface ParticipantRegistrationPolicy {
+  policyVersion: string;
+  noticeText: string;
+  consentText: string;
+}
+export type ParticipantRegistrationPolicyState =
+  | {
+      status: "available";
+      policy: ParticipantRegistrationPolicy;
+    }
+  | { status: "closed" }
+  | "unavailable";
+export type ParticipantRegistrationActionResult =
+  | "signed-in"
+  | "confirmation-required"
+  | "consent-required"
+  | "policy-changed"
+  | "invalid"
+  | "unavailable";
 export interface ParticipantOverview {
   accountStatus: "verified";
   totalReferrals: number;
@@ -35,6 +57,7 @@ export type ParticipantReferralSubmissionPolicyState =
   | { status: "available"; policy: ParticipantReferralSubmissionPolicy }
   | { status: "closed" }
   | "signed-out"
+  | "registration-required"
   | "unavailable";
 export interface ParticipantReferralSubmissionResult {
   reference: string;
@@ -59,12 +82,16 @@ export type ParticipantDashboardReferralStatus =
 export interface ParticipantDashboardReferral {
   reference: string;
   status: ParticipantDashboardReferralStatus;
+  admissionConfirmationStatus?: ParticipantManualConfirmationStatus;
+  registrationConfirmationStatus?: ParticipantManualConfirmationStatus;
   createdAt: string;
 }
+export type ParticipantManualConfirmationStatus = "unconfirmed" | "confirmed";
 export type ParticipantDashboardRewardDecision = "pending" | "qualified" | "ineligible";
 export interface ParticipantDashboardReward {
   reference: string;
   decision: ParticipantDashboardRewardDecision;
+  approvalStatus?: "pending" | "approved" | "rejected" | "legacy_unknown";
   amount: number;
   currency: string;
   createdAt: string;
@@ -272,9 +299,187 @@ export async function logInReferralUser(
   }
 }
 
+async function submitParticipantRegistrationConsent(
+  accessToken: string,
+  consent: Pick<ReferralRegistrationInput, "locale" | "policyVersion" | "consentAccepted">,
+): Promise<ParticipantRegistrationActionResult> {
+  const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
+  if (!apiOriginValue) {
+    throw new ReferralAuthConfigurationError(
+      "missing_configuration",
+      "Missing server configuration: VITE_API_ORIGIN",
+    );
+  }
+  const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+  const response = await fetch(`${apiOrigin}/participant/registration-consent`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(consent),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (response.status === 401) return "invalid";
+  if (response.status === 409) return "policy-changed";
+  if (!response.ok)
+    throw new ReferralAuthServiceError("Participant registration consent failed.", response.status);
+  const payload: unknown = await response.json();
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("status" in payload) ||
+    payload.status !== "ready"
+  ) {
+    throw new ReferralAuthServiceError(
+      "Participant registration consent response was invalid.",
+      response.status,
+    );
+  }
+  return "signed-in";
+}
+
+export async function registerReferralUser(
+  input: ReferralRegistrationInput,
+): Promise<ParticipantRegistrationActionResult> {
+  markPrivateResponse();
+  if (!allowLoginAttempt()) {
+    console.info(JSON.stringify({ event: "referral_registration_throttled", scope: "process" }));
+    return "unavailable";
+  }
+  const supabase = createReferralSupabaseClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
+  });
+  if (error) {
+    reportAuthFailure("sign_up", error, "supabase");
+    return "unavailable";
+  }
+  if (!data.session || !data.user) return "confirmation-required";
+
+  try {
+    const verifiedUserId = await verifyAccessTokenWithApi(data.session.access_token);
+    if (verifiedUserId !== data.user.id) {
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError)
+        reportAuthFailure("clear_unverified_registration", signOutError, "supabase");
+      return "invalid";
+    }
+    try {
+      return await submitParticipantRegistrationConsent(data.session.access_token, {
+        locale: input.locale,
+        policyVersion: input.policyVersion,
+        consentAccepted: true,
+      });
+    } catch (consentError) {
+      reportAuthFailure("registration_consent", consentError, "api");
+      return "consent-required";
+    }
+  } catch (registrationError) {
+    reportAuthFailure("registration_consent", registrationError, "api");
+    return "consent-required";
+  }
+}
+
+export async function acceptReferralRegistrationConsent(
+  consent: Pick<ReferralRegistrationInput, "locale" | "policyVersion" | "consentAccepted">,
+): Promise<ParticipantRegistrationActionResult> {
+  markPrivateResponse();
+  const supabase = createReferralSupabaseClient();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) {
+    reportAuthFailure("registration_session", error, "supabase");
+    return "unavailable";
+  }
+  if (!data.session) return "invalid";
+
+  try {
+    const verifiedUserId = await verifyAccessTokenWithApi(data.session.access_token);
+    if (verifiedUserId !== data.session.user.id) return "invalid";
+    return await submitParticipantRegistrationConsent(data.session.access_token, consent);
+  } catch (registrationError) {
+    reportAuthFailure("registration_consent", registrationError, "api");
+    return "unavailable";
+  }
+}
+
+export async function loadParticipantRegistrationPolicy(
+  locale: ReferralSubmissionLocale,
+): Promise<ParticipantRegistrationPolicyState> {
+  try {
+    const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
+    if (!apiOriginValue) {
+      throw new ReferralAuthConfigurationError(
+        "missing_configuration",
+        "Missing server configuration: VITE_API_ORIGIN",
+      );
+    }
+    const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+    const response = await fetch(
+      `${apiOrigin}/participant/registration-policy?locale=${encodeURIComponent(locale)}`,
+      {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!response.ok)
+      throw new ReferralAuthServiceError(
+        "Participant registration policy failed.",
+        response.status,
+      );
+    const payload: unknown = await response.json();
+    if (
+      typeof payload !== "object" ||
+      payload === null ||
+      !("available" in payload) ||
+      typeof payload.available !== "boolean"
+    ) {
+      throw new ReferralAuthServiceError(
+        "Participant registration policy response was invalid.",
+        response.status,
+      );
+    }
+    if (!payload.available) return { status: "closed" };
+    if (
+      !("policyVersion" in payload) ||
+      typeof payload.policyVersion !== "string" ||
+      !payload.policyVersion.trim() ||
+      !("noticeText" in payload) ||
+      typeof payload.noticeText !== "string" ||
+      !payload.noticeText.trim() ||
+      !("consentText" in payload) ||
+      typeof payload.consentText !== "string" ||
+      !payload.consentText.trim()
+    ) {
+      throw new ReferralAuthServiceError(
+        "Participant registration policy content was invalid.",
+        response.status,
+      );
+    }
+    markPrivateResponse();
+    return {
+      status: "available",
+      policy: {
+        policyVersion: payload.policyVersion,
+        noticeText: payload.noticeText,
+        consentText: payload.consentText,
+      },
+    };
+  } catch (error) {
+    reportAuthFailure("load_registration_policy", error, "api");
+    return "unavailable";
+  }
+}
+
 export async function loadReferralAuthState(
-  onVerifiedSession?: (accessToken: string) => Promise<ReferralAuthState>,
-): Promise<ReferralAuthState> {
+  onVerifiedSession?: (accessToken: string) => Promise<ReferralAuthState | "registration-required">,
+): Promise<ReferralAuthState | "registration-required"> {
   markPrivateResponse();
   const supabase = createReferralSupabaseClient();
   const { data: localSession, error: sessionError } = await supabase.auth.getSession();
@@ -345,7 +550,9 @@ export async function loadReferralAuthState(
   }
 }
 
-export async function loadParticipantFoundation(): Promise<ReferralAuthState> {
+export async function loadParticipantFoundation(): Promise<
+  ReferralAuthState | "registration-required"
+> {
   return loadReferralAuthState(async (accessToken) => {
     const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
     if (!apiOriginValue) {
@@ -363,6 +570,16 @@ export async function loadParticipantFoundation(): Promise<ReferralAuthState> {
       signal: AbortSignal.timeout(10_000),
     });
     if (response.status === 401) return "signed-out";
+    if (response.status === 409) {
+      const payload: unknown = await response.json().catch(() => null);
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "error" in payload &&
+        payload.error === "registration_required"
+      )
+        return "registration-required";
+    }
     if (!response.ok)
       throw new ReferralAuthServiceError("Participant bootstrap failed.", response.status);
     const result: unknown = await response.json();
@@ -423,6 +640,7 @@ const participantReferralStatuses = new Set<string>([
   "not_eligible",
   "withdrawn",
 ]);
+const participantManualConfirmationStatuses = new Set<string>(["unconfirmed", "confirmed"]);
 
 function isParticipantDashboardReferralStatus(
   status: unknown,
@@ -430,7 +648,13 @@ function isParticipantDashboardReferralStatus(
   return typeof status === "string" && participantReferralStatuses.has(status);
 }
 
-function parseParticipantReferrals(value: unknown): ParticipantDashboardReferral[] | null {
+function isParticipantManualConfirmationStatus(
+  status: unknown,
+): status is ParticipantManualConfirmationStatus {
+  return typeof status === "string" && participantManualConfirmationStatuses.has(status);
+}
+
+export function parseParticipantReferrals(value: unknown): ParticipantDashboardReferral[] | null {
   if (
     typeof value !== "object" ||
     value === null ||
@@ -441,6 +665,24 @@ function parseParticipantReferrals(value: unknown): ParticipantDashboardReferral
   }
   const referrals: ParticipantDashboardReferral[] = [];
   for (const referral of value.referrals) {
+    const admissionConfirmationStatus =
+      typeof referral === "object" && referral !== null && "admissionConfirmationStatus" in referral
+        ? referral.admissionConfirmationStatus
+        : undefined;
+    const registrationConfirmationStatus =
+      typeof referral === "object" &&
+      referral !== null &&
+      "registrationConfirmationStatus" in referral
+        ? referral.registrationConfirmationStatus
+        : undefined;
+    const hasAdmissionConfirmation =
+      typeof referral === "object" &&
+      referral !== null &&
+      Object.hasOwn(referral, "admissionConfirmationStatus");
+    const hasRegistrationConfirmation =
+      typeof referral === "object" &&
+      referral !== null &&
+      Object.hasOwn(referral, "registrationConfirmationStatus");
     if (
       typeof referral !== "object" ||
       referral === null ||
@@ -450,6 +692,12 @@ function parseParticipantReferrals(value: unknown): ParticipantDashboardReferral
       !("status" in referral) ||
       typeof referral.status !== "string" ||
       !isParticipantDashboardReferralStatus(referral.status) ||
+      hasAdmissionConfirmation !== hasRegistrationConfirmation ||
+      (hasAdmissionConfirmation &&
+        (!("admissionConfirmationStatus" in referral) ||
+          !isParticipantManualConfirmationStatus(referral.admissionConfirmationStatus) ||
+          !("registrationConfirmationStatus" in referral) ||
+          !isParticipantManualConfirmationStatus(referral.registrationConfirmationStatus))) ||
       !("createdAt" in referral) ||
       typeof referral.createdAt !== "string" ||
       Number.isNaN(Date.parse(referral.createdAt))
@@ -459,13 +707,22 @@ function parseParticipantReferrals(value: unknown): ParticipantDashboardReferral
     referrals.push({
       reference: referral.reference,
       status: referral.status,
+      ...(hasAdmissionConfirmation
+        ? isParticipantManualConfirmationStatus(admissionConfirmationStatus) &&
+          isParticipantManualConfirmationStatus(registrationConfirmationStatus)
+          ? {
+              admissionConfirmationStatus,
+              registrationConfirmationStatus,
+            }
+          : {}
+        : {}),
       createdAt: new Date(referral.createdAt).toISOString(),
     });
   }
   return referrals;
 }
 
-function parseParticipantRewards(value: unknown): ParticipantDashboardReward[] | null {
+export function parseParticipantRewards(value: unknown): ParticipantDashboardReward[] | null {
   if (
     typeof value !== "object" ||
     value === null ||
@@ -504,7 +761,19 @@ function parseParticipantRewards(value: unknown): ParticipantDashboardReward[] |
     if (
       (reward.decision === "pending" && reward.reviewedAt !== null) ||
       (reward.decision !== "pending" && reward.reviewedAt === null) ||
-      (reward.payment !== null && reward.decision !== "qualified")
+      (reward.payment !== null && reward.decision !== "qualified") ||
+      ("approvalStatus" in reward &&
+        reward.approvalStatus !== "pending" &&
+        reward.approvalStatus !== "approved" &&
+        reward.approvalStatus !== "rejected" &&
+        reward.approvalStatus !== "legacy_unknown") ||
+      ("approvalStatus" in reward &&
+        (reward.approvalStatus === "approved" || reward.approvalStatus === "rejected") &&
+        reward.decision !== "qualified") ||
+      ("approvalStatus" in reward &&
+        reward.payment !== null &&
+        reward.approvalStatus !== "approved" &&
+        reward.approvalStatus !== "legacy_unknown")
     ) {
       return null;
     }
@@ -534,6 +803,13 @@ function parseParticipantRewards(value: unknown): ParticipantDashboardReward[] |
     rewards.push({
       reference: reward.reference,
       decision: reward.decision,
+      ...("approvalStatus" in reward &&
+      (reward.approvalStatus === "pending" ||
+        reward.approvalStatus === "approved" ||
+        reward.approvalStatus === "rejected" ||
+        reward.approvalStatus === "legacy_unknown")
+        ? { approvalStatus: reward.approvalStatus }
+        : {}),
       amount: reward.amount,
       currency: reward.currency,
       createdAt: new Date(reward.createdAt).toISOString(),
@@ -545,7 +821,7 @@ function parseParticipantRewards(value: unknown): ParticipantDashboardReward[] |
 }
 
 export async function loadParticipantDashboard(): Promise<
-  ReferralAuthState | ParticipantDashboard
+  ReferralAuthState | "registration-required" | ParticipantDashboard
 > {
   let dashboard: ParticipantDashboard | undefined;
   const authState = await loadReferralAuthState(async (accessToken) => {
@@ -569,6 +845,16 @@ export async function loadParticipantDashboard(): Promise<
       signal: AbortSignal.timeout(10_000),
     });
     if (bootstrapResponse.status === 401) return "signed-out";
+    if (bootstrapResponse.status === 409) {
+      const payload: unknown = await bootstrapResponse.json().catch(() => null);
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "error" in payload &&
+        payload.error === "registration_required"
+      )
+        return "registration-required";
+    }
     if (!bootstrapResponse.ok)
       throw new ReferralAuthServiceError("Participant bootstrap failed.", bootstrapResponse.status);
     const bootstrapResult: unknown = await bootstrapResponse.json();
@@ -667,6 +953,16 @@ export async function loadParticipantReferralSubmissionPolicy(
       signal: AbortSignal.timeout(10_000),
     });
     if (bootstrapResponse.status === 401) return "signed-out";
+    if (bootstrapResponse.status === 409) {
+      const payload: unknown = await bootstrapResponse.json().catch(() => null);
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "error" in payload &&
+        payload.error === "registration_required"
+      )
+        return "registration-required";
+    }
     if (!bootstrapResponse.ok)
       throw new ReferralAuthServiceError("Participant bootstrap failed.", bootstrapResponse.status);
     const bootstrapPayload: unknown = await bootstrapResponse.json();

@@ -4,8 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { PageHero, Section } from "@/components/site/Section";
 import { useTranslations } from "@/data/translations";
 import {
+  getParticipantFoundation,
   getParticipantReferralSubmissionPolicy,
-  getReferralAuthState,
   submitParticipantReferral,
 } from "@/lib/referral-auth.functions";
 import type {
@@ -22,8 +22,9 @@ type PolicyState = "loading" | "unavailable" | "closed" | ParticipantReferralSub
 
 export const Route = createFileRoute("/participant_/refer")({
   loader: async () => {
-    const state = await getReferralAuthState();
+    const state = await getParticipantFoundation();
     if (state === "signed-out") throw redirect({ to: "/login" });
+    if (state === "registration-required") throw redirect({ to: "/signup" });
     return state;
   },
   head: () =>
@@ -41,6 +42,7 @@ function isReferralSubmissionPolicy(
 
 function ReferStudentPage() {
   const authState = Route.useLoaderData();
+  const navigate = Route.useNavigate();
   const { referral, locale } = useTranslations();
   const [policyState, setPolicyState] = useState<PolicyState>(
     authState === "unavailable" ? "unavailable" : "loading",
@@ -58,6 +60,11 @@ function ReferStudentPage() {
     void fetchPolicy({ data: locale })
       .then((result) => {
         if (!active) return;
+        if (result === "registration-required") {
+          void navigate({ to: "/signup", replace: true });
+          setPolicyState("unavailable");
+          return;
+        }
         if (result === "signed-out" || result === "unavailable") {
           setPolicyState("unavailable");
           return;
@@ -74,7 +81,7 @@ function ReferStudentPage() {
     return () => {
       active = false;
     };
-  }, [fetchPolicy, locale]);
+  }, [fetchPolicy, locale, navigate]);
 
   const dateLocale = { en: "en-GB", tr: "tr-TR", fr: "fr-FR", sw: "sw-KE" }[locale];
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

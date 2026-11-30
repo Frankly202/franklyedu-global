@@ -1,4 +1,4 @@
-import { validateReferralRegistration } from "./referral-auth-validation";
+import { validateReferralPassword } from "./referral-auth-validation";
 
 export const localRecoveryCallback = "http://localhost:5173/referrals/recovery/callback";
 export const recoveryCookieName = "franklyedu-recovery";
@@ -53,11 +53,7 @@ export function validateRecoveryPassword(value: unknown): { password: string } {
   )
     throw new Error("Invalid password request.");
   return {
-    password: validateReferralRegistration({
-      email: "validation@example.invalid",
-      password: value.password,
-      confirmPassword: value.confirmPassword,
-    }).password,
+    password: validateReferralPassword(value.password, value.confirmPassword),
   };
 }
 

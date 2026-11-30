@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { chromium } from "playwright";
 import { createServer as createViteServer } from "vite";
@@ -17,6 +18,8 @@ import {
   createParticipantRewards,
   createParticipantReferralSubmissionPolicy,
   createParticipantReferralSubmission,
+  createParticipantRegistrationPolicy,
+  createParticipantRegistrationConsent,
 } from "../../api/dist/src/participant.js";
 
 function queryLocalDatabase(sql) {
@@ -136,10 +139,12 @@ let browser;
 let web;
 let api;
 let testAccount;
+let testRegistrationEmail;
 let participantReferralFixture;
 let participantRewardFixture;
 let localSubmissionPolicyLocales = [];
 const bootstrappedActors = [];
+const registeredActors = [];
 let config;
 const originalFetch = globalThis.fetch;
 let supabaseRequests = 0;
@@ -214,6 +219,13 @@ try {
         config.url,
         config.anonKey,
       ),
+      getParticipantRegistrationPolicy: createParticipantRegistrationPolicy(
+        config.url,
+        config.anonKey,
+      ),
+      registerParticipantConsent: async (token, consent) => {
+        await createParticipantRegistrationConsent(config.url, config.anonKey)(token, consent);
+      },
       submitParticipantReferral: createParticipantReferralSubmission(config.url, config.anonKey),
     }),
   );
@@ -247,6 +259,12 @@ try {
     await route.continue();
   });
   const page = await context.newPage();
+  const hydrationErrors = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Hydration failed")) {
+      hydrationErrors.push(message.text());
+    }
+  });
   await page.goto(`${webOrigin}/login`, { waitUntil: "networkidle" });
   assert.equal(await page.locator("main form").count(), 1);
   assert.equal(await page.locator("main [role=alert]").count(), 0);
@@ -299,53 +317,224 @@ try {
   console.log("PASS: cross-origin login is rejected before contacting Auth.");
 
   if (process.argv.includes("--with-account")) {
-    assert.ok(config.serviceKey, "Local account testing requires the local service key.");
-    const existingAccounts = queryLocalDatabaseRows(
-      `select u.id::text as id, u.email
-       from auth.users u
-       join public.referral_participants p on p.user_id = u.id
-       where u.email like 'referral-test-%@example.invalid'
-         and not exists (
-           select 1
-           from public.referrals referral
-           where referral.referrer_id = p.user_id
-         )
-       order by u.created_at asc
-       limit 1;`,
-    );
-    const existingAccount = existingAccounts[0];
-    const email = existingAccount?.email ?? `referral-test-${randomUUID()}@example.invalid`;
+    const email = `referral-test-${randomUUID()}@example.invalid`;
+    testRegistrationEmail = email;
     const password = randomUUID();
-    const created = await fetch(
-      existingAccount
-        ? `${config.url}/auth/v1/admin/users/${existingAccount.id}`
-        : `${config.url}/auth/v1/admin/users`,
-      {
-        method: existingAccount ? "PUT" : "POST",
-        headers: {
-          apikey: config.serviceKey,
-          authorization: `Bearer ${config.serviceKey}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(
-          existingAccount ? { password } : { email, password, email_confirm: true },
-        ),
-      },
+    await page.setViewportSize({ width: 375, height: 720 });
+    await page.goto(`${webOrigin}/signup`, { waitUntil: "networkidle" });
+    const registration = page.locator("[data-referral-registration]");
+    await registration.waitFor();
+    const screenshotDir = process.env["REFERRAL_SCREENSHOT_DIR"];
+    if (screenshotDir) mkdirSync(screenshotDir, { recursive: true });
+    const registrationSubmit = registration.getByRole("button", { name: "Create account" });
+    assert.equal(await registrationSubmit.isDisabled(), true);
+    const disabledButtonStyle = await registrationSubmit.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return { background: style.backgroundColor, color: style.color, cursor: style.cursor };
+    });
+    assert.equal(disabledButtonStyle.cursor, "not-allowed");
+    assert.equal(
+      await registration.getByText("FranklyEdu Global – Referral Programme Privacy Notice").count(),
+      0,
+      "The full policy must stay out of the inline registration form.",
     );
-    if (!created.ok) {
-      const error = await created.json();
-      console.error(
-        JSON.stringify({
-          event: "local_test_account_create_failed",
-          status: created.status,
-          code: error.code,
+    for (const width of [375, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+        `Registration must not overflow at ${width}px.`,
+      );
+      const bounds = await registration.boundingBox();
+      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
+      assert.equal(await registrationSubmit.isDisabled(), true);
+      if (screenshotDir && [375, 390, 1440].includes(width)) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(200);
+        await page.screenshot({
+          path: resolve(screenshotDir, `registration-disabled-${width}.png`),
+          fullPage: true,
+          animations: "disabled",
+        });
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 720 });
+    await registration.getByRole("button", { name: "Read more" }).click();
+    const privacyDialog = page.locator("[data-privacy-notice-dialog]");
+    await privacyDialog.waitFor({ state: "visible" });
+    assert.match(
+      await privacyDialog.innerText(),
+      /FranklyEdu Global – Referral Programme Privacy Notice/,
+    );
+    const dialogBounds = await privacyDialog.boundingBox();
+    assert.ok(dialogBounds && dialogBounds.width <= 375 && dialogBounds.height <= 612);
+    const noticeBody = privacyDialog.locator("div.overflow-y-auto");
+    const noticeScrolls = await noticeBody.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollTop > 0;
+    });
+    assert.equal(noticeScrolls, true, "The privacy notice must scroll inside the mobile dialog.");
+    await page.keyboard.press("Escape");
+    await privacyDialog.waitFor({ state: "hidden" });
+    await registration.getByRole("button", { name: "Read more" }).click();
+    await privacyDialog.getByRole("button", { name: "Close privacy notice" }).click();
+    await privacyDialog.waitFor({ state: "hidden" });
+    await registration.getByRole("button", { name: "Read more" }).click();
+    await page.mouse.click(2, 2);
+    await privacyDialog.waitFor({ state: "hidden" });
+
+    const passwordInput = registration.locator('input[name="password"]');
+    const passwordRequirements = registration.locator("#referral-password-requirements");
+    await passwordInput.fill("abcde");
+    assert.equal(await passwordRequirements.innerText(), "Use at least 6 characters.");
+    await passwordInput.fill("😀".repeat(19));
+    assert.equal(await passwordRequirements.innerText(), "Use no more than 72 UTF-8 bytes.");
+    await passwordInput.fill(password);
+    assert.equal(
+      await passwordRequirements.innerText(),
+      "Password meets the minimum length requirement.",
+    );
+    const passwordToggle = registration.getByRole("button", { name: "Show password" }).first();
+    await passwordToggle.click();
+    assert.equal(await passwordInput.getAttribute("type"), "text");
+    await registration.getByRole("button", { name: "Hide password" }).first().click();
+    assert.equal(await passwordInput.getAttribute("type"), "password");
+    await registration.locator('input[name="email"]').fill(email);
+    const confirmPasswordInput = registration.locator('input[name="confirmPassword"]');
+    await confirmPasswordInput.fill("not-the-password");
+    assert.equal(
+      await registration.locator("#referral-password-confirmation").innerText(),
+      "Passwords do not match.",
+    );
+    await confirmPasswordInput.fill(password);
+    assert.equal(
+      await registration.locator("#referral-password-confirmation").innerText(),
+      "Passwords match.",
+    );
+    assert.equal(
+      await registrationSubmit.evaluate((button) => button.disabled),
+      true,
+      "Consent must be checked before the registration button is enabled.",
+    );
+    await registration.getByRole("checkbox").check();
+    assert.equal(await registrationSubmit.isDisabled(), false);
+    await page.waitForTimeout(200);
+    const enabledButtonStyle = await registrationSubmit.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return { background: style.backgroundColor, color: style.color };
+    });
+    assert.notEqual(disabledButtonStyle.background, enabledButtonStyle.background);
+    assert.notEqual(disabledButtonStyle.color, enabledButtonStyle.color);
+    for (const width of [375, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await registrationSubmit.isEnabled(), true);
+      if (screenshotDir) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(200);
+        await page.screenshot({
+          path: resolve(screenshotDir, `registration-enabled-${width}.png`),
+          fullPage: true,
+          animations: "disabled",
+        });
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 720 });
+    const registrationActionRequests = [];
+    const trackRegistrationAction = (request) => {
+      const url = new URL(request.url());
+      if (request.method() === "POST" && url.origin === webOrigin) {
+        registrationActionRequests.push(url.pathname);
+      }
+    };
+    page.on("request", trackRegistrationAction);
+    let delayNextRegistrationAction = true;
+    const delayRegistrationAction = async (route) => {
+      if (delayNextRegistrationAction && new URL(route.request().url()).origin === webOrigin) {
+        delayNextRegistrationAction = false;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      await route.continue();
+    };
+    await page.route("**/*", delayRegistrationAction);
+    const submissionState = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const button = document.querySelector(
+            '[data-referral-registration] button[type="submit"]',
+          );
+          if (!(button instanceof HTMLButtonElement)) {
+            resolve({ disabled: false, spinnerVisible: false });
+            return;
+          }
+          button.click();
+          button.click();
+          requestAnimationFrame(() => {
+            resolve({
+              disabled: button.disabled,
+              spinnerVisible: Boolean(document.querySelector("[data-registration-spinner]")),
+            });
+          });
         }),
+    );
+    assert.deepEqual(submissionState, { disabled: true, spinnerVisible: true });
+    await page.waitForURL((url) => url.pathname === "/participant");
+    await page.unroute("**/*", delayRegistrationAction);
+    page.off("request", trackRegistrationAction);
+    assert.equal(
+      registrationActionRequests.length,
+      1,
+      "Rapid duplicate submit attempts must make only one registration request.",
+    );
+    await page.locator("[data-participant-metrics]").waitFor();
+    const registeredAccount = queryLocalDatabaseRows(
+      `select participant.user_id::text as id
+       from auth.users account
+       join public.referral_participants participant on participant.user_id = account.id
+       where account.email = '${email}'
+         and participant.role = 'participant';`,
+    )[0];
+    testAccount = registeredAccount?.id;
+    assert.match(
+      testAccount ?? "",
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
+    registeredActors.push(testAccount);
+    const consentRows = queryLocalDatabaseRows(
+      `select count(*)::integer as consent_count
+       from public.participant_consents
+       where participant_id = '${testAccount}'
+         and consent_type = 'privacy_notice'
+         and policy_version = 'referral-privacy-v1.0'
+         and locale = 'en'
+         and withdrawn_at is null;`,
+    )[0];
+    assert.equal(consentRows?.consent_count, 1);
+    console.log(
+      "PASS: localized registration creates only the participant role and records consent.",
+    );
+    if (screenshotDir) {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.screenshot({
+        path: resolve(screenshotDir, "participant-dashboard-desktop.png"),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({
+        path: resolve(screenshotDir, "participant-dashboard-mobile.png"),
+        fullPage: true,
+      });
+      console.log(
+        "PASS: actual participant dashboard screenshots captured at desktop and mobile sizes.",
       );
     }
-    assert.ok(created.ok, "Dedicated local Auth account creation must succeed.");
-    const account = await created.json();
-    testAccount = existingAccount?.id ?? account.id;
-    assert.equal(typeof testAccount, "string");
+    await page.getByRole("button", { name: "Log out" }).click();
+    await page.waitForURL((url) => url.pathname === "/login");
+    assert.equal(
+      (await context.cookies()).some((cookie) => cookie.name.includes("referral-auth")),
+      false,
+    );
+    console.log("PASS: dashboard logout clears the persisted participant session.");
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill("wrong-test-account-password");
     await page.locator('button[type="submit"]').click();
@@ -391,13 +580,27 @@ try {
     );
     await page.goto(`${webOrigin}/participant`, { waitUntil: "networkidle" });
     assert.equal(new URL(page.url()).pathname, "/participant");
-    assert.equal(await page.getByRole("status").first().innerText(), "Account access: Verified");
-    assert.equal(await page.locator("[data-referral-panel] article").count(), 2);
+    assert.equal(
+      await page.getByRole("status").first().innerText(),
+      "Member verification status unavailable",
+    );
+    assert.equal(await page.locator("[data-participant-metrics] article").count(), 6);
     const referralLinkPanel = page.locator("[data-participant-referral-link]");
     const referralCode = await referralLinkPanel.locator("code").innerText();
     assert.match(referralCode, /^[A-F0-9]{32}$/);
     assert.equal(
       await referralLinkPanel.locator("a").getAttribute("href"),
+      `https://franklyedu.com/referrals?ref=${referralCode}`,
+    );
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: webOrigin });
+    await page.locator("[data-copy-referral-link]").click();
+    await page.locator("[data-referral-copy-status]").waitFor();
+    assert.equal(
+      await page.locator("[data-referral-copy-status]").innerText(),
+      "Referral link copied.",
+    );
+    assert.equal(
+      await page.evaluate(() => navigator.clipboard.readText()),
       `https://franklyedu.com/referrals?ref=${referralCode}`,
     );
     assert.match(
@@ -433,7 +636,7 @@ try {
         "en",
         "English",
         "Participant dashboard",
-        "Account access: Verified",
+        "Member verification status unavailable",
         "No referrals are recorded for this account yet.",
         "Check this protected area for current submission availability.",
         "My referrals",
@@ -445,7 +648,7 @@ try {
         "tr",
         "Türkçe",
         "Katılımcı paneli",
-        "Hesap erişimi: Doğrulandı",
+        "Üye doğrulama durumu kullanılamıyor",
         "Bu hesap için henüz tavsiye kaydı yok.",
         "Gönderim durumunu bu korumalı alandan kontrol edin.",
         "Tavsiyelerim",
@@ -457,7 +660,7 @@ try {
         "fr",
         "Français",
         "Tableau de bord participant",
-        "Accès au compte: Vérifié",
+        "Statut de vérification du membre indisponible",
         "Aucune recommandation n’est encore enregistrée pour ce compte.",
         "Consultez cet espace sécurisé pour vérifier si les envois sont disponibles.",
         "Mes recommandations",
@@ -469,7 +672,7 @@ try {
         "sw",
         "Kiswahili",
         "Dashibodi ya mshiriki",
-        "Ufikiaji wa akaunti: Imethibitishwa",
+        "Hali ya uthibitisho wa mwanachama haipatikani",
         "Hakuna rufaa zilizorekodiwa kwa akaunti hii bado.",
         "Angalia eneo hili lililolindwa ili kujua kama uwasilishaji unapatikana.",
         "Rufaa zangu",
@@ -480,7 +683,7 @@ try {
     ]) {
       await selectLanguage(page, language, locale);
       await page.goto(`${webOrigin}/participant`, { waitUntil: "networkidle" });
-      for (const width of [375, 768, 1440]) {
+      for (const width of [375, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         assert.equal(await page.locator("main h1").innerText(), title);
         assert.equal(await page.getByRole("status").first().innerText(), accessStatus);
@@ -895,6 +1098,7 @@ try {
     console.log(
       "PASS: real refresh-token rotation, refreshed API verification, and persistent logout.",
     );
+    assert.deepEqual(hydrationErrors, [], "participant pages must hydrate without errors.");
   }
 
   for (const expired of [false, true]) {
@@ -951,38 +1155,6 @@ try {
   assert.equal(logoutCsrf.status(), 403);
   console.log("PASS: anonymous logout is idempotent and cross-origin logout is rejected.");
 
-  const requestsBeforeDeferredActions = supabaseRequests;
-  for (const action of ["registerReferralAccount"]) {
-    const actionRequestPromise = page.waitForRequest(
-      (request) => request.method() === "POST" && request.url().startsWith(webOrigin),
-    );
-    const state = await page.evaluate(async (actionName) => {
-      const functions = await import("/src/lib/referral-auth.functions.ts");
-      return functions[actionName](
-        actionName === "registerReferralAccount"
-          ? {
-              data: {
-                email: "disabled-registration@example.invalid",
-                password: "test-password",
-                confirmPassword: "test-password",
-              },
-            }
-          : undefined,
-      );
-    }, action);
-    const request = await actionRequestPromise;
-    assert.equal(state, "unavailable");
-    const actionHeaders = await request.allHeaders();
-    delete actionHeaders["host"];
-    delete actionHeaders["content-length"];
-    delete actionHeaders["cookie"];
-    delete actionHeaders["sec-fetch-site"];
-    actionHeaders["origin"] = "https://untrusted.invalid";
-    const denied = await page.request.post(request.url(), { headers: actionHeaders });
-    assert.equal(denied.status(), 403);
-  }
-  assert.equal(supabaseRequests, requestsBeforeDeferredActions);
-  console.log("PASS: public registration remains closed and CSRF-protected.");
   const requestsBeforeUnapprovedRecovery = supabaseRequests;
   await page.goto(`${webOrigin}/referrals/recovery`, { waitUntil: "networkidle" });
   assert.equal(
@@ -1008,12 +1180,49 @@ try {
   assert.ok(observedThrottle, "Failed credentials must exhaust the BFF login limit.");
   console.log("PASS: failed logins across account names are bounded before any Auth request.");
 
-  await page.goto(`${webOrigin}/signup`, { waitUntil: "networkidle" });
-  assert.equal(
-    await page.locator("main input:enabled, main button[type=submit]:enabled").count(),
-    0,
+  for (const [language, locale, heading, readMore, closeNotice] of [
+    ["English", "en", "Privacy notice", "Read more", "Close privacy notice"],
+    ["Türkçe", "tr", "Gizlilik bildirimi", "Daha fazla oku", "Gizlilik bildirimini kapat"],
+    [
+      "Français",
+      "fr",
+      "Avis de confidentialité",
+      "Lire la suite",
+      "Fermer l’avis de confidentialité",
+    ],
+    ["Kiswahili", "sw", "Notisi ya faragha", "Soma zaidi", "Funga notisi ya faragha"],
+  ]) {
+    await selectLanguage(page, language, locale);
+    await page.goto(`${webOrigin}/signup`, { waitUntil: "networkidle" });
+    await page.waitForFunction((expectedLocale) => {
+      return document.documentElement.lang === expectedLocale;
+    }, locale);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[data-referral-registration]") ||
+        document.querySelector("[data-referral-registration-unavailable]") ||
+        document.querySelector("[data-referral-registration-closed]"),
+    );
+    const form = page.locator("[data-referral-registration]");
+    if ((await form.count()) === 0) {
+      assert.equal(await page.locator('input[name="consentAccepted"]').count(), 0);
+      continue;
+    }
+    assert.equal(await form.locator('input[name="consentAccepted"]:checked').count(), 0);
+    assert.equal(
+      await form.getByRole("button", { name: /Create|Hesap oluştur|Créer|Fungua/ }).isDisabled(),
+      true,
+    );
+    await form.getByRole("button", { name: readMore, exact: true }).click();
+    const dialog = page.locator("[data-privacy-notice-dialog]");
+    await dialog.waitFor({ state: "visible" });
+    assert.equal(await dialog.getByRole("heading", { level: 2 }).innerText(), heading);
+    await dialog.getByRole("button", { name: closeNotice, exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+  }
+  console.log(
+    "PASS: localized privacy dialogs, consent gating, and unavailable-policy registration states.",
   );
-  console.log("PASS: registration and student-data collection remain unavailable.");
   if (!testAccount)
     console.log(
       "BLOCKED: successful login, authenticated persistence/refresh/logout, and valid-token verification require an authorized existing local test account.",
@@ -1035,19 +1244,55 @@ try {
     api.close();
     await once(api, "close");
   }
-  if (testAccount && bootstrappedActors.includes(testAccount)) {
-    console.info(
-      "Local participant test account retained because append-only audit history references its actor.",
+  let cleanupCandidate = testAccount;
+  if (!cleanupCandidate && testRegistrationEmail && config) {
+    const escapedEmail = testRegistrationEmail.replaceAll("'", "''");
+    const matchingAccount = queryLocalDatabaseRows(
+      `select account.id::text as id,
+              exists (
+                select 1
+                from public.referral_audit_events event
+                where event.actor_user_id = account.id
+              ) as has_audit_history
+       from auth.users account
+       where account.email = '${escapedEmail}'
+         and account.email like 'referral-test-%@example.invalid';`,
+    )[0];
+    if (matchingAccount?.has_audit_history) {
+      console.info(
+        "Local participant test account retained because append-only audit history references its actor.",
+      );
+    } else {
+      cleanupCandidate = matchingAccount?.id;
+    }
+  }
+  if (cleanupCandidate) {
+    const auditRows = queryLocalDatabaseRows(
+      `select count(*)::integer as event_count
+       from public.referral_audit_events
+       where actor_user_id = '${cleanupCandidate}';`,
     );
-  } else if (testAccount) {
-    const removed = await fetch(`${config.url}/auth/v1/admin/users/${testAccount}`, {
-      method: "DELETE",
-      headers: { apikey: config.serviceKey, authorization: `Bearer ${config.serviceKey}` },
-    });
-    if (!removed.ok) {
-      console.error("Dedicated local test account cleanup failed.");
-      process.exitCode = 1;
-    } else console.log("PASS: only the temporary dedicated local Auth account was removed.");
+    if (
+      bootstrappedActors.includes(cleanupCandidate) ||
+      registeredActors.includes(cleanupCandidate) ||
+      auditRows[0]?.event_count > 0
+    ) {
+      console.info(
+        "Local participant test account retained because append-only audit history references its actor.",
+      );
+    } else {
+      const removed = await fetch(`${config.url}/auth/v1/admin/users/${cleanupCandidate}`, {
+        method: "DELETE",
+        headers: {
+          apikey: config.serviceKey,
+          authorization: `Bearer ${config.serviceKey}`,
+        },
+      });
+      if (!removed.ok) {
+        console.error("Dedicated local test account cleanup failed.");
+        process.exitCode = 1;
+      } else console.log("PASS: only the temporary local Auth account was removed.");
+    }
   }
   if (config && localSubmissionPolicyLocales.length > 0) {
     try {
