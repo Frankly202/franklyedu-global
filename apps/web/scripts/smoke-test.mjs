@@ -15,17 +15,15 @@ const routes = [
   "/marketplace",
   "/accommodation",
   "/real-estate",
-  "/contact",
   "/application",
   "/real-estate/sarcon-87-renovated-villa-north-cyprus",
 ];
 
-const retiredRoutes = ["/student", "/login", "/signup"];
+const retiredRoutes = ["/student"];
 const pageHeroBackgrounds = {
   "/universities": { name: "campus", asset: "/background/campus-background.png" },
   "/courses": { name: "campus", asset: "/background/campus-background.png" },
   "/scholarships": { name: "campus", asset: "/background/campus-background.png" },
-  "/contact": { name: "contact", asset: "/background/contact-background.png" },
   "/about": { name: "contact", asset: "/background/contact-background.png" },
   "/services": { name: "contact", asset: "/background/contact-background.png" },
   "/marketplace": { name: "marketplace", asset: "/background/marketplace-background.png" },
@@ -326,6 +324,7 @@ async function startDevServer() {
   const port = await getAvailablePort();
   const server = await createViteServer({
     configFile: "./vite.config.ts",
+    envDir: false,
     server: { host: "127.0.0.1", port, strictPort: true },
   });
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -1817,6 +1816,10 @@ async function runSmokeTests() {
   let server;
   let baseUrl = process.env.BASE_URL;
   if (!baseUrl) {
+    // Public-page smoke tests must not inherit a developer's hosted Auth credentials.
+    // Real Auth checks use the loopback-only test:auth:local runner instead.
+    process.env["SUPABASE_URL"] = "";
+    process.env["SUPABASE_ANON_KEY"] = "";
     ({ server, baseUrl } = await startDevServer());
   }
 
@@ -1854,6 +1857,137 @@ async function runSmokeTests() {
       await checkCountriesDirectory(page, baseUrl);
       assert.deepEqual(browserErrors, [], "Focused country checks must have zero browser errors.");
       console.log("Focused country smoke tests passed.");
+      return;
+    }
+
+    if (process.argv.includes("--referral-contact")) {
+      const languages = {
+        en: "English",
+        tr: "Türkçe",
+        fr: "Français",
+        sw: "Kiswahili",
+      };
+      for (const [locale, language] of Object.entries(languages)) {
+        await gotoReady(page, `${baseUrl}/`);
+        await selectLanguage(page, language, locale);
+        for (const width of [375, 768, 1024, 1280, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await gotoReady(page, `${baseUrl}/`);
+          assert.equal(
+            await page.locator("[data-home-referral-ribbon]").getAttribute("href"),
+            "/referrals",
+          );
+          assert.equal(
+            await page.locator("[data-referral-marquee-link]").getAttribute("href"),
+            "/referrals",
+          );
+          assert.equal(await page.locator("[data-referral-marquee]").count(), 1);
+          assert.equal(
+            await page.locator("[data-home-referral-section] [data-referral-marquee]").count(),
+            0,
+          );
+          assert.equal(
+            await page
+              .locator("[data-referral-marquee]")
+              .evaluate(
+                (ticker) =>
+                  ticker.parentElement?.matches("[data-home-hero-image-column]") &&
+                  ticker.nextElementSibling?.querySelector("[data-home-hero-image]") !== null,
+              ),
+            true,
+            `${locale} ticker must sit directly above the hero image.`,
+          );
+          assert.equal(
+            await page
+              .locator("[data-home-hero-image]")
+              .evaluate(
+                (image) =>
+                  image.getBoundingClientRect().top >
+                  document.querySelector("[data-referral-marquee]").getBoundingClientRect().bottom,
+              ),
+            true,
+            `${locale} ticker must not overlap the hero image at ${width}px.`,
+          );
+          assert.equal(
+            await page.locator("[data-home-referral-section]").evaluate((element) => {
+              const section = element.closest("section");
+              return section?.previousElementSibling?.matches("[data-home-hero]") ?? false;
+            }),
+            true,
+          );
+          assert.ok(
+            await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+            `${locale} referral promotion must not overflow at ${width}px.`,
+          );
+          assert.equal(
+            await page.locator('nav[aria-label="Main navigation"] a[href="/contact"]').count(),
+            0,
+          );
+          if (width < 1280) {
+            await page
+              .getByRole("button", {
+                name: /Open menu|Menüyü aç|Ouvrir le menu|Fungua menyu/,
+              })
+              .click();
+            assert.equal(
+              await page.locator('#mobile-navigation a[href="/about"]').count(),
+              1,
+              `${locale} mobile navigation must retain About.`,
+            );
+            assert.equal(await page.locator('#mobile-navigation a[href="/contact"]').count(), 0);
+          }
+        }
+
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await gotoReady(page, `${baseUrl}/`);
+        assert.equal(
+          await page
+            .locator(".referral-marquee-track")
+            .evaluate((track) => getComputedStyle(track).animationName),
+          "none",
+        );
+        assert.equal(
+          await page
+            .locator("[data-referral-marquee-control]")
+            .evaluate((control) => getComputedStyle(control).display),
+          "none",
+        );
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+
+        const redirect = await page.request.get(`${baseUrl}/contact`, { maxRedirects: 0 });
+        assert.ok(redirect.status() >= 300 && redirect.status() < 400);
+        const target = new URL(redirect.headers().location, baseUrl);
+        assert.equal(target.pathname, "/about");
+        assert.equal(target.hash, "#contact");
+        await gotoReady(page, `${baseUrl}/contact`);
+        await page.waitForURL((url) => url.pathname === "/about" && url.hash === "#contact");
+        assert.ok(await page.locator("#contact").isVisible());
+        assert.equal(await page.locator('footer a[href="/contact"]').count(), 1);
+        await page.locator('footer a[href="/contact"]').click();
+        await page.waitForURL((url) => url.pathname === "/about" && url.hash === "#contact");
+        assert.equal(await page.locator("#contact form").count(), 1);
+        assert.equal(await page.locator("#contact a[href^='mailto:']").count(), 1);
+        assert.equal(await page.locator("#contact a[href^='https://wa.me/']").count(), 1);
+        assert.equal(await page.locator("#contact a[href*='tiktok.com']").count(), 1);
+        assert.equal(await page.locator("#contact a[href*='facebook.com']").count(), 1);
+        assert.equal(await page.locator("#contact a[href*='instagram.com']").count(), 1);
+        assert.match(
+          await page.locator('header nav a[href="/about"]').first().getAttribute("class"),
+          /bg-primary/,
+        );
+        const contactForm = page.locator("#contact form");
+        assert.equal(await contactForm.evaluate((form) => form.checkValidity()), false);
+        await contactForm.locator('[name="fullName"]').fill("Smoke Test");
+        await contactForm.locator('[name="email"]').fill("smoke@example.com");
+        await contactForm.locator('[name="message"]').fill("Smoke test inquiry");
+        assert.equal(await contactForm.evaluate((form) => form.checkValidity()), true);
+      }
+      assert.deepEqual(
+        browserErrors,
+        [],
+        "Focused referral/contact checks must have zero browser errors.",
+      );
+      console.log("Focused referral promotion, navigation, and contact smoke tests passed.");
       return;
     }
 
@@ -1974,6 +2108,29 @@ async function runSmokeTests() {
     }
     console.log(`✓ ${routes.length} public routes render with SEO metadata`);
 
+    console.log("Checking the legacy Contact route redirects to the About contact section...");
+    const contactRedirect = await page.request.get(`${baseUrl}/contact`, {
+      maxRedirects: 0,
+    });
+    assert.ok(
+      contactRedirect.status() >= 300 && contactRedirect.status() < 400,
+      "/contact must return a redirect response.",
+    );
+    const contactRedirectTarget = new URL(contactRedirect.headers().location, baseUrl);
+    assert.equal(contactRedirectTarget.pathname, "/about");
+    assert.equal(contactRedirectTarget.hash, "#contact");
+    await gotoReady(page, `${baseUrl}/contact`);
+    await page.waitForURL((url) => url.pathname === "/about" && url.hash === "#contact");
+    const contactSection = page.locator("#contact");
+    await contactSection.waitFor();
+    assert.ok(
+      await contactSection.evaluate((section) => section.getBoundingClientRect().top < 140),
+      "The compatibility redirect must scroll the Contact section into view.",
+    );
+    assert.equal(await page.locator('footer a[href="/contact"]').count(), 1);
+    await page.locator('footer a[href="/contact"]').click();
+    await page.waitForURL((url) => url.pathname === "/about" && url.hash === "#contact");
+
     console.log("Checking retired account and preview routes...");
     for (const route of retiredRoutes) {
       const serverResponse = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
@@ -1998,6 +2155,563 @@ async function runSmokeTests() {
         `${route} must not render an account form or preview dashboard.`,
       );
     }
+    console.log("Checking localized referral information and consent-gated signup...");
+    const referralPageCopy = {
+      en: {
+        language: "English",
+        join: "Create a participant account",
+        login: "Log in",
+        title: {
+          "/referrals": "Student Referral Programme",
+          "/login": "Login",
+          "/signup": "Create a participant account",
+        },
+        status:
+          "Create an account after reviewing the active localized privacy notice and consent. Registration is disabled for any language without an approved notice.",
+        marqueeTitle: "Explore a more connected study journey",
+      },
+      tr: {
+        language: "Türkçe",
+        join: "Katılımcı hesabı oluşturun",
+        login: "Giriş yap",
+        title: {
+          "/referrals": "Öğrenci Tavsiye Programı",
+          "/login": "Giriş yap",
+          "/signup": "Katılımcı hesabı oluşturun",
+        },
+        status:
+          "Etkin yerelleştirilmiş gizlilik bildirimini ve onayı inceledikten sonra hesap oluşturun. Onaylı bildirimin bulunmadığı dillerde kayıt kapalıdır.",
+        marqueeTitle: "Daha bağlantılı bir eğitim yolculuğunu keşfedin",
+      },
+      fr: {
+        language: "Français",
+        join: "Créer un compte participant",
+        login: "Se connecter",
+        title: {
+          "/referrals": "Programme de recommandation d’étudiants",
+          "/login": "Connexion",
+          "/signup": "Créer un compte participant",
+        },
+        status:
+          "Créez un compte après avoir consulté l’avis de confidentialité localisé et le consentement en vigueur. L’inscription est désactivée pour toute langue sans avis approuvé.",
+        marqueeTitle: "Découvrez un parcours d’études plus connecté",
+      },
+      sw: {
+        language: "Kiswahili",
+        join: "Fungua akaunti ya mshiriki",
+        login: "Ingia",
+        title: {
+          "/referrals": "Mpango wa Rufaa wa Wanafunzi",
+          "/login": "Ingia",
+          "/signup": "Fungua akaunti ya mshiriki",
+        },
+        status:
+          "Fungua akaunti baada ya kusoma notisi ya faragha iliyotafsiriwa na ridhaa inayotumika. Usajili umezimwa kwa lugha isiyo na notisi iliyoidhinishwa.",
+        marqueeTitle: "Gundua safari ya masomo yenye muunganiko zaidi",
+      },
+    };
+    for (const [locale, copy] of Object.entries(referralPageCopy)) {
+      await gotoReady(page, `${baseUrl}/`);
+      await selectLanguage(page, copy.language, locale);
+      for (const route of ["/referrals", "/login", "/signup"]) {
+        await gotoReady(page, `${baseUrl}${route}`);
+        assert.equal(await page.locator("html").getAttribute("lang"), locale);
+        assert.equal(await page.locator("main h1").innerText(), copy.title[route]);
+        if (route === "/login") {
+          assert.equal(await page.locator("main form").count(), 1);
+          assert.equal(await page.locator('main input[type="email"]').count(), 1);
+          assert.equal(await page.locator('main input[type="password"]').count(), 1);
+          assert.equal(await page.locator("main input[name]").count(), 2);
+        } else if (route === "/signup") {
+          const hasRegistrationForm =
+            (await page.locator("main form[data-referral-registration]").count()) === 1;
+          if (hasRegistrationForm) {
+            assert.equal(await page.locator("main input[name='email']").count(), 1);
+            assert.equal(await page.locator("main input[name='password']").count(), 1);
+            assert.equal(await page.locator("main input[name='confirmPassword']").count(), 1);
+            assert.equal(await page.locator("main input[name='consentAccepted']").count(), 1);
+          } else {
+            assert.equal(await page.locator("main form, main input").count(), 0);
+            assert.equal(
+              await page
+                .locator(
+                  "[data-referral-registration-unavailable], [data-referral-registration-closed]",
+                )
+                .count(),
+              1,
+            );
+          }
+          assert.ok(await page.getByRole("link", { name: copy.login }).isVisible());
+          assert.ok(
+            await page
+              .getByRole("link", {
+                name: /Return to the referral programme|Tavsiye programına dön|Retour au programme de recommandation|Rudi kwenye mpango wa rufaa/,
+              })
+              .isVisible(),
+          );
+        } else {
+          assert.equal(await page.locator("main form, main input").count(), 0);
+        }
+        assert.match(
+          (await page.locator('meta[name="robots"]').getAttribute("content")) ?? "",
+          /noindex/,
+        );
+        if (route === "/referrals") {
+          assert.ok((await page.locator("main").innerText()).includes(copy.status));
+          assert.equal(await page.locator("[data-referral-journey] li").count(), 3);
+          assert.equal(await page.locator("[data-referral-faq] details").count(), 5);
+          assert.equal(await page.locator("main form, main input").count(), 0);
+          assert.equal(
+            await page.getByRole("link", { name: copy.join }).getAttribute("href"),
+            "/signup",
+          );
+          assert.equal(
+            await page.getByRole("link", { name: copy.login }).getAttribute("href"),
+            "/login",
+          );
+        }
+      }
+    }
+    console.log(
+      "Checking the homepage referral promotion and public landing page across locales...",
+    );
+    const referralNavLabels = {
+      en: "Referral Programme",
+      tr: "Öğrenci Tavsiye Programı",
+      fr: "Programme de recommandation",
+      sw: "Mpango wa Rufaa ya Wanafunzi",
+    };
+    for (const [locale, copy] of Object.entries(referralPageCopy)) {
+      await gotoReady(page, `${baseUrl}/`);
+      await selectLanguage(page, copy.language, locale);
+      for (const width of [375, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await gotoReady(page, `${baseUrl}/`);
+        assert.equal(await page.locator("html").getAttribute("lang"), locale);
+        assert.equal(
+          await page.locator("[data-home-referral-ribbon]").getAttribute("href"),
+          "/referrals",
+        );
+        assert.equal(
+          await page.locator("[data-home-referral-section] a.btn-primary").getAttribute("href"),
+          "/referrals",
+        );
+        const marquee = page.locator("[data-referral-marquee]");
+        const marqueeLink = marquee.locator("[data-referral-marquee-link]");
+        assert.equal(await marquee.count(), 1);
+        assert.equal(
+          await page.locator("[data-home-referral-section] [data-referral-marquee]").count(),
+          0,
+          "The old post-hero ticker placement must remain empty.",
+        );
+        assert.equal(
+          await marquee.evaluate(
+            (ticker) =>
+              ticker.parentElement?.matches("[data-home-hero-image-column]") &&
+              ticker.nextElementSibling?.querySelector("[data-home-hero-image]") !== null,
+          ),
+          true,
+          `${locale} referral ticker must be above the hero image.`,
+        );
+        assert.equal(await marqueeLink.getAttribute("href"), "/referrals");
+        assert.ok(
+          (await marqueeLink.getAttribute("aria-label"))?.includes(
+            referralPageCopy[locale].marqueeTitle,
+          ),
+          `${locale} referral ticker must have one accessible link name.`,
+        );
+        assert.equal(
+          await marquee.locator(".referral-marquee-track").getAttribute("aria-hidden"),
+          "true",
+        );
+        assert.equal(await marquee.locator("[data-referral-marquee-copy]").count(), 2);
+        assert.ok(
+          await page
+            .locator("[data-home-referral-section]")
+            .innerText()
+            .then((text) =>
+              text.includes(
+                {
+                  en: "Participant registration is available",
+                  tr: "Katılımcı kaydı kullanılabilir",
+                  fr: "Les inscriptions des participants sont ouvertes",
+                  sw: "Usajili wa washiriki unapatikana",
+                }[locale],
+              ),
+            ),
+        );
+        const sectionOrder = await page
+          .locator("[data-home-referral-section]")
+          .evaluate((element) => {
+            const section = element.closest("section");
+            return section?.previousElementSibling?.matches("[data-home-hero]") ?? false;
+          });
+        assert.equal(
+          sectionOrder,
+          true,
+          "Homepage referral section must immediately follow the hero.",
+        );
+        const viewportState = await page.evaluate(() => ({
+          width: document.documentElement.clientWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+        }));
+        assert.ok(viewportState.scrollWidth <= viewportState.width);
+        assert.equal(
+          await marquee.evaluate((ticker) => {
+            const heroImage = document.querySelector("[data-home-hero-image]");
+            return (
+              heroImage !== null &&
+              ticker.getBoundingClientRect().bottom <= heroImage.getBoundingClientRect().top
+            );
+          }),
+          true,
+          `${locale} referral ticker must not overlap the hero image at ${width}px.`,
+        );
+
+        if (width >= 1280) {
+          assert.equal(
+            await page.locator('nav[aria-label="Main navigation"] a[href="/contact"]').count(),
+            0,
+            "The desktop navigation must not contain a separate Contact item.",
+          );
+          const desktopReferral = page.getByRole("link", {
+            name: referralNavLabels[locale],
+            exact: true,
+          });
+          assert.ok(await desktopReferral.isVisible());
+          await desktopReferral.click();
+          assert.equal(new URL(page.url()).pathname, "/referrals");
+        } else {
+          await page
+            .getByRole("button", { name: /Open menu|Menüyü aç|Ouvrir le menu|Fungua menyu/ })
+            .click();
+          assert.equal(
+            await page.locator('#mobile-navigation a[href="/contact"]').count(),
+            0,
+            "The mobile navigation must not contain a separate Contact item.",
+          );
+          const mobileReferral = page.locator("#mobile-navigation").getByRole("link", {
+            name: referralNavLabels[locale],
+          });
+          assert.ok(await mobileReferral.isVisible());
+          await mobileReferral.click();
+          assert.equal(new URL(page.url()).pathname, "/referrals");
+        }
+        if (width === 375) {
+          await gotoReady(page, `${baseUrl}/`);
+          const pauseControl = page.locator("[data-referral-marquee-control]");
+          await pauseControl.click();
+          assert.equal(await marquee.getAttribute("data-paused"), "true");
+          assert.equal(
+            await marquee
+              .locator(".referral-marquee-track")
+              .evaluate((track) => getComputedStyle(track).animationPlayState),
+            "paused",
+          );
+          await pauseControl.focus();
+          await page.keyboard.press("Enter");
+          assert.equal(await marquee.getAttribute("data-paused"), "false");
+          assert.equal(
+            await pauseControl.getAttribute("aria-label"),
+            {
+              en: "Pause announcement",
+              tr: "Duyuruyu duraklat",
+              fr: "Mettre l’annonce en pause",
+              sw: "Sitisha tangazo",
+            }[locale],
+          );
+        }
+      }
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await gotoReady(page, `${baseUrl}/`);
+      assert.equal(
+        await page
+          .locator("[data-referral-marquee] .referral-marquee-track")
+          .evaluate((track) => getComputedStyle(track).animationName),
+        "none",
+        `${locale} reduced-motion ticker must be static.`,
+      );
+      assert.equal(
+        await page
+          .locator('[data-referral-marquee-copy="1"]')
+          .evaluate((copy) => getComputedStyle(copy).display),
+        "none",
+        `${locale} reduced-motion ticker must not display the duplicate copy.`,
+      );
+      assert.equal(
+        await page
+          .locator("[data-referral-marquee-control]")
+          .evaluate((control) => getComputedStyle(control).display),
+        "none",
+        `${locale} reduced-motion ticker must not expose a nonfunctional pause control.`,
+      );
+      assert.ok(await page.locator('[data-referral-marquee-copy="0"]').isVisible());
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+
+      await page.setViewportSize({ width: 375, height: 812 });
+      await gotoReady(page, `${baseUrl}/referrals`);
+      assert.equal(await page.locator("[data-referral-journey] li").count(), 3);
+      assert.equal(await page.locator("[data-referral-faq] details").count(), 5);
+      assert.equal(await page.locator("main form, main input").count(), 0);
+      const firstFaq = page.locator("[data-referral-faq] summary").first();
+      await firstFaq.focus();
+      await page.keyboard.press("Enter");
+      assert.equal(
+        await page
+          .locator("[data-referral-faq] details")
+          .first()
+          .evaluate((element) => element.open),
+        true,
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      );
+    }
+
+    console.log("Checking password visibility and responsive referral/auth layouts...");
+    await gotoReady(page, `${baseUrl}/`);
+    await selectLanguage(page, "English", "en");
+    await gotoReady(page, `${baseUrl}/login`);
+    const passwordInput = page.locator("#referral-login-password");
+    await passwordInput.fill("preserve-this-password");
+    await passwordInput.focus();
+    await page.keyboard.press("Tab");
+    const showPasswordButton = page.getByRole("button", { name: "Show password" });
+    assert.ok(await showPasswordButton.evaluate((element) => element === document.activeElement));
+    await page.keyboard.press("Enter");
+    assert.equal(await passwordInput.getAttribute("type"), "text");
+    assert.equal(await passwordInput.inputValue(), "preserve-this-password");
+    const hidePasswordButton = page.getByRole("button", { name: "Hide password" });
+    assert.equal(await hidePasswordButton.getAttribute("aria-pressed"), "true");
+    await page.keyboard.press("Space");
+    assert.equal(await passwordInput.getAttribute("type"), "password");
+    assert.equal(await passwordInput.inputValue(), "preserve-this-password");
+    assert.equal(await showPasswordButton.getAttribute("aria-pressed"), "false");
+
+    for (const viewport of [
+      { width: 375, height: 812, name: "mobile" },
+      { width: 768, height: 1024, name: "tablet" },
+      { width: 1024, height: 900, name: "small desktop" },
+      { width: 1440, height: 1000, name: "desktop" },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const route of ["/referrals", "/login", "/signup"]) {
+        await gotoReady(page, `${baseUrl}${route}`);
+        const layout = await page.evaluate(() => {
+          const panel = document.querySelector("[data-referral-panel]");
+          const heading = document.querySelector("main h1");
+          const panelRect = panel?.getBoundingClientRect();
+          const headingRect = heading?.getBoundingClientRect();
+          return {
+            viewportWidth: document.documentElement.clientWidth,
+            documentWidth: document.documentElement.scrollWidth,
+            panelLeft: panelRect?.left ?? null,
+            panelRight: panelRect?.right ?? null,
+            headingLeft: headingRect?.left ?? null,
+            headingRight: headingRect?.right ?? null,
+          };
+        });
+        assert.ok(
+          layout.documentWidth <= layout.viewportWidth,
+          `${viewport.name} ${route} must not overflow horizontally.`,
+        );
+        assert.ok(layout.panelLeft !== null && layout.panelLeft >= 0);
+        assert.ok(layout.panelRight !== null && layout.panelRight <= viewport.width);
+        assert.ok(layout.headingLeft !== null && layout.headingLeft >= 0);
+        assert.ok(layout.headingRight !== null && layout.headingRight <= viewport.width);
+        for (const action of await page
+          .locator("[data-referral-panel] a, [data-referral-panel] button")
+          .all()) {
+          const rect = await action.boundingBox();
+          assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width);
+        }
+
+        if (route === "/login") {
+          for (const field of ["#referral-login-email", "#referral-login-password"]) {
+            const rect = await page.locator(field).boundingBox();
+            assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width);
+          }
+          assert.ok(await page.getByRole("button", { name: "Show password" }).isVisible());
+          assert.ok(await page.getByRole("button", { name: "Log in" }).isVisible());
+          const email = page.locator("#referral-login-email");
+          await email.fill("not-an-email");
+          assert.equal(await email.evaluate((field) => field.validity.typeMismatch), true);
+        } else if (route === "/referrals") {
+          assert.ok(
+            await page.getByRole("link", { name: "Create a participant account" }).isVisible(),
+          );
+          assert.ok(await page.getByRole("link", { name: "Log in" }).isVisible());
+        } else {
+          const hasRegistrationForm =
+            (await page.locator("main form[data-referral-registration]").count()) === 1;
+          if (hasRegistrationForm) {
+            assert.equal(await page.locator("main input[name='email']").count(), 1);
+            assert.equal(await page.locator("main input[name='password']").count(), 1);
+          } else {
+            assert.equal(await page.locator("main form, main input").count(), 0);
+          }
+          assert.ok(
+            await page.getByRole("link", { name: "Return to the referral programme" }).isVisible(),
+          );
+        }
+      }
+    }
+
+    console.log("Checking localized recovery screens remain gated and responsive...");
+    const referralRouteTitles = {
+      en: {
+        "/referrals/recovery": "Recover a Referral Programme Account | Frankedu Global",
+        "/referrals/recovery/reset": "Reset a Referral Programme Password | Frankedu Global",
+        "/participant": "Participant Dashboard | Frankedu Global",
+        "/participant/refer": "Refer a Student | Frankedu Global",
+      },
+      tr: {
+        "/referrals/recovery": "Tavsiye Programı Hesabını Kurtarın | Frankedu Global",
+        "/referrals/recovery/reset": "Tavsiye Programı Şifresini Sıfırlayın | Frankedu Global",
+        "/participant": "Katılımcı Paneli | Frankedu Global",
+        "/participant/refer": "Bir Öğrenciyi Tavsiye Edin | Frankedu Global",
+      },
+      fr: {
+        "/referrals/recovery": "Récupérer un compte de recommandation | Frankedu Global",
+        "/referrals/recovery/reset":
+          "Réinitialiser un mot de passe de recommandation | Frankedu Global",
+        "/participant": "Tableau de bord participant | Frankedu Global",
+        "/participant/refer": "Recommander un étudiant | Frankedu Global",
+      },
+      sw: {
+        "/referrals/recovery": "Rejesha akaunti ya mpango wa rufaa | Frankedu Global",
+        "/referrals/recovery/reset": "Weka upya nenosiri la mpango wa rufaa | Frankedu Global",
+        "/participant": "Dashibodi ya mshiriki | Frankedu Global",
+        "/participant/refer": "Mrejelee mwanafunzi | Frankedu Global",
+      },
+    };
+    for (const [locale, language, requestTitle, resetTitle] of [
+      ["en", "English", "Recover your account", "Reset your password"],
+      ["tr", "Türkçe", "Hesabınızı kurtarın", "Şifrenizi sıfırlayın"],
+      ["fr", "Français", "Récupérer votre compte", "Réinitialiser votre mot de passe"],
+      ["sw", "Kiswahili", "Rejesha akaunti yako", "Weka upya nenosiri"],
+    ]) {
+      await gotoReady(page, `${baseUrl}/`);
+      await selectLanguage(page, language, locale);
+      for (const width of [375, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const [route, title, fields] of [
+          ["/referrals/recovery", requestTitle, 0],
+          ["/referrals/recovery/reset", resetTitle, 0],
+          [
+            "/participant",
+            {
+              en: "Participant dashboard",
+              tr: "Katılımcı paneli",
+              fr: "Tableau de bord participant",
+              sw: "Dashibodi ya mshiriki",
+            }[locale],
+            0,
+          ],
+          [
+            "/participant/refer",
+            {
+              en: "Refer a student",
+              tr: "Bir öğrenciyi tavsiye edin",
+              fr: "Recommander un étudiant",
+              sw: "Mrejelee mwanafunzi",
+            }[locale],
+            0,
+          ],
+        ]) {
+          await gotoReady(page, `${baseUrl}${route}`);
+          assert.equal(await page.locator("main h1").innerText(), title);
+          assert.equal(await page.locator("html").getAttribute("lang"), locale);
+          assert.equal(await page.title(), referralRouteTitles[locale][route]);
+          assert.equal(await page.locator("main input").count(), fields);
+          assert.equal(
+            await page.locator("main input:enabled, main button[type=submit]:enabled").count(),
+            0,
+          );
+          if (route === "/participant") {
+            const unavailable = {
+              en: "The participant account is temporarily unavailable. Please try again later.",
+              tr: "Katılımcı hesabı geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+              fr: "Le compte participant est temporairement indisponible. Veuillez réessayer plus tard.",
+              sw: "Akaunti ya mshiriki haipatikani kwa sasa. Tafadhali jaribu tena baadaye.",
+            }[locale];
+            assert.equal(await page.locator('[role="alert"] > p').innerText(), unavailable);
+            assert.ok(await page.locator('a[href="/login"]').isVisible());
+          }
+          if (route === "/participant/refer") {
+            assert.equal(await page.locator("main form").count(), 0);
+            assert.equal(await page.locator("main input").count(), 0);
+            assert.ok(await page.locator("[data-referral-login-fallback]").isVisible());
+            assert.equal(
+              await page.locator('main [role="alert"]').innerText(),
+              {
+                en: "Referral submissions are unavailable on this page right now. Do not submit student details here.",
+                tr: "Tavsiye gönderimleri şu anda bu sayfada kullanılamıyor. Buradan öğrenci bilgisi göndermeyin.",
+                fr: "Les recommandations ne sont pas disponibles sur cette page actuellement. N’envoyez pas d’informations sur un étudiant ici.",
+                sw: "Uwasilishaji wa rufaa haupatikani kwenye ukurasa huu kwa sasa. Usitume taarifa za mwanafunzi hapa.",
+              }[locale],
+            );
+          }
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+            ),
+          );
+          for (const field of await page
+            .locator(
+              "[data-referral-panel] input, [data-referral-panel] button, [data-referral-panel] a",
+            )
+            .all()) {
+            const rect = await field.boundingBox();
+            assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= width);
+          }
+        }
+      }
+    }
+    await gotoReady(page, `${baseUrl}/`);
+    await selectLanguage(page, "English", "en");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await gotoReady(page, `${baseUrl}/referrals/recovery/callback?type=recovery`);
+    assert.ok(page.url().endsWith("/referrals/recovery/reset?status=invalid"));
+    assert.equal(await page.locator("main input").count(), 0);
+
+    console.log("Checking referral login is CSRF-protected and collects no student details...");
+    await gotoReady(page, `${baseUrl}/login`);
+    await page.locator('main input[name="email"]').fill("csrf-check@example.invalid");
+    await page.locator('main input[name="password"]').fill("not-a-real-password");
+    let serverFunctionRequestPromise;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).origin === baseUrl) {
+        serverFunctionRequestPromise = request.allHeaders().then((headers) => ({
+          url: request.url(),
+          body: request.postData(),
+          headers,
+        }));
+      }
+    });
+    const sameOriginResponsePromise = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && new URL(response.url()).origin === baseUrl,
+    );
+    await page.locator('main form button[type="submit"]').click();
+    const sameOriginResponse = await sameOriginResponsePromise;
+    assert.equal(sameOriginResponse.status(), 200);
+    assert.ok(serverFunctionRequestPromise);
+    const serverFunctionRequest = await serverFunctionRequestPromise;
+    const csrfHeaders = { ...serverFunctionRequest.headers };
+    delete csrfHeaders["host"];
+    delete csrfHeaders["content-length"];
+    delete csrfHeaders["cookie"];
+    delete csrfHeaders["sec-fetch-site"];
+    csrfHeaders["origin"] = "https://cross-site.invalid";
+    const csrfResponse = await page.request.post(serverFunctionRequest.url, {
+      data: serverFunctionRequest.body,
+      headers: csrfHeaders,
+    });
+    assert.equal(csrfResponse.status(), 403, "Cross-origin login mutations must be rejected.");
     await gotoReady(page, `${baseUrl}/application`);
     for (const route of retiredRoutes) {
       const redirected = await page.evaluate(
@@ -2030,6 +2744,7 @@ async function runSmokeTests() {
       );
     }
     await gotoReady(page, `${baseUrl}/`);
+    await selectLanguage(page, "English", "en");
     assert.equal(
       await page.locator('a[href="/student"], a[href="/login"], a[href="/signup"]').count(),
       0,
@@ -2144,19 +2859,27 @@ async function runSmokeTests() {
 
       await gotoReady(page, `${baseUrl}/contact`);
       const contactCopy = await page.locator("main").innerText();
+      assert.equal(new URL(page.url()).pathname, "/about");
+      assert.equal(new URL(page.url()).hash, "#contact");
+      assert.equal(await page.locator("#contact form").count(), 1);
+      assert.equal(await page.locator("#contact a[href^='mailto:']").count(), 1);
+      assert.equal(await page.locator("#contact a[href^='https://wa.me/']").count(), 1);
+      assert.equal(await page.locator("#contact a[href*='tiktok.com']").count(), 1);
+      assert.equal(await page.locator("#contact a[href*='facebook.com']").count(), 1);
+      assert.equal(await page.locator("#contact a[href*='instagram.com']").count(), 1);
       assert.ok(
         contactCopy.includes("Lefkoşa, North Cyprus"),
-        `${locale} Contact page must show the shortened address.`,
+        `${locale} About contact section must show the shortened address.`,
       );
       assert.doesNotMatch(
         contactCopy,
         /Regal Residence|Küçük Kaymaklı/,
-        `${locale} Contact page must omit the removed address details.`,
+        `${locale} About contact section must omit the removed address details.`,
       );
       assert.doesNotMatch(
         contactCopy,
         /registered office|headquarters|tax clearance|registration number|reported revenue|assessable profit/i,
-        `${locale} Contact page must not expose unapproved legal or tax claims.`,
+        `${locale} About contact section must not expose unapproved legal or tax claims.`,
       );
       const contactDescription = await page
         .locator('meta[name="description"]')
@@ -2164,19 +2887,19 @@ async function runSmokeTests() {
       assert.doesNotMatch(
         contactDescription ?? "",
         /registered office|headquarters|tax clearance|registration number|reported revenue|assessable profit/i,
-        `${locale} Contact SEO description must not expose unapproved legal or tax claims.`,
+        `${locale} merged About/Contact SEO description must not expose unapproved legal or tax claims.`,
       );
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoReady(page, `${baseUrl}/contact`);
       const mobileContactCopy = await page.locator("main").innerText();
       assert.ok(
         mobileContactCopy.includes("Lefkoşa, North Cyprus"),
-        `${locale} mobile Contact page must show the shortened address.`,
+        `${locale} mobile About contact section must show the shortened address.`,
       );
       assert.doesNotMatch(
         mobileContactCopy,
         /Regal Residence|Küçük Kaymaklı/,
-        `${locale} mobile Contact page must omit the removed address details.`,
+        `${locale} mobile About contact section must omit the removed address details.`,
       );
       await page.setViewportSize({ width: 1440, height: 1000 });
 
@@ -2247,6 +2970,10 @@ async function runSmokeTests() {
         const response = await gotoReady(page, `${baseUrl}${route}`);
         await checkPageHeroBackground(page, route, locale);
         assert.ok(response && response.status() < 400, `${locale} route ${route} failed.`);
+        await page.waitForFunction(
+          (expected) => document.documentElement.lang === expected,
+          locale,
+        );
         assert.equal(
           await page.locator("html").getAttribute("lang"),
           locale,
@@ -2457,12 +3184,16 @@ async function runSmokeTests() {
       ["Services", "/services"],
       ["Marketplace", "/marketplace"],
       ["About", "/about"],
-      ["Contact", "/contact"],
     ]) {
       await desktopNav.getByRole("link", { name: label }).click();
       await page.waitForFunction((pathname) => window.location.pathname === pathname, route);
       await page.locator("main h1").waitFor();
     }
+    assert.equal(
+      await desktopNav.locator('a[href="/contact"]').count(),
+      0,
+      "The desktop navigation must not expose a separate Contact item.",
+    );
 
     await gotoReady(page, `${baseUrl}/`);
     await desktopNav.getByRole("link", { name: "Universities" }).click();
@@ -3679,7 +4410,9 @@ async function runSmokeTests() {
       await page.unroute("https://wa.me/**");
 
       await gotoReady(page, `${baseUrl}/contact`);
-      const contactForm = page.locator("form").last();
+      assert.equal(new URL(page.url()).pathname, "/about");
+      assert.equal(new URL(page.url()).hash, "#contact");
+      const contactForm = page.locator("#contact form");
       assert.equal(await contactForm.evaluate((form) => form.checkValidity()), false);
       await contactForm.locator('[name="fullName"]').fill("Smoke Test");
       await contactForm.locator('[name="email"]').fill("smoke@example.com");
@@ -3793,10 +4526,20 @@ async function runSmokeTests() {
       await touchPage.waitForURL("**/universities?country=united-states");
       await touchPage.waitForFunction(() => document.body.style.position !== "fixed");
       assert.equal(await touchPage.locator("dialog[open]").count(), 0);
+      await touchPage.waitForFunction(() => window.scrollY === 0);
+      const { y: routeScrollY, ...restoredStylesAndX } = await scrollState(touchPage);
+      const originalStylesAndX = Object.fromEntries(
+        Object.entries(originalScroll).filter(([key]) => key !== "y"),
+      );
       assert.deepEqual(
-        await scrollState(touchPage),
-        originalScroll,
-        "Unmount must restore prior styles, priorities, and position.",
+        restoredStylesAndX,
+        originalStylesAndX,
+        "Unmount must restore prior styles, priorities, and horizontal position.",
+      );
+      assert.equal(
+        routeScrollY,
+        0,
+        "Filtering universities must complete its route-level scroll reset after modal unmount.",
       );
       await touchSession.detach();
     } finally {
@@ -3830,6 +4573,40 @@ async function runSmokeTests() {
     );
 
     console.log("✓ Listing-specific WhatsApp enquiry and contact email fallback");
+
+    await gotoReady(page, `${baseUrl}/`);
+    const footerGroups = page.locator("[data-footer-group]");
+    for (const width of [375, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await footerGroups.count(), 4);
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+        `The public footer must not overflow at ${width}px.`,
+      );
+      const bounds = await footerGroups.evaluateAll((groups) =>
+        groups.map((group) => {
+          const { x, y, width: groupWidth } = group.getBoundingClientRect();
+          return { x, y, right: x + groupWidth };
+        }),
+      );
+      assert.ok(bounds.every((group) => group.x >= 0 && group.right <= width));
+      const sameRow = (first, second) => Math.abs(first.y - second.y) < 2;
+      assert.ok(sameRow(bounds[0], bounds[1]));
+      assert.ok(bounds[0].x < bounds[1].x);
+      if (width < 1280) {
+        assert.ok(bounds[2].y > bounds[0].y);
+        assert.ok(sameRow(bounds[2], bounds[3]));
+        assert.ok(bounds[2].x < bounds[3].x);
+      } else {
+        assert.ok(sameRow(bounds[0], bounds[2]));
+        assert.ok(sameRow(bounds[2], bounds[3]));
+      }
+    }
+    console.log(
+      "✓ Two-column mobile footer groups at 375, 390, and 768px; desktop layout at 1440px",
+    );
 
     assert.deepEqual(
       browserErrors,

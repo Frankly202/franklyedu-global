@@ -111,25 +111,30 @@ export function Footer() {
           </div>
         </div>
 
-        {footerGroups.map((group) => (
-          <div key={group.title}>
-            <h2 className="eyebrow mb-3 font-bold tracking-wider text-sky-contrast">
-              {group.title}
-            </h2>
-            <ul className="space-y-2.5">
-              {group.items.map((item) => (
-                <li key={item.to + item.label}>
-                  <Link
-                    to={item.to}
-                    className="flex min-h-11 items-center text-sm text-navy-muted transition-colors hover:text-white hover:underline sm:text-[15px]"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <div
+          data-footer-groups
+          className="grid grid-cols-2 gap-8 sm:col-span-2 lg:col-span-2 xl:col-span-4 xl:grid-cols-4"
+        >
+          {footerGroups.map((group, index) => (
+            <div key={group.title} data-footer-group={index}>
+              <h2 className="eyebrow mb-3 font-bold tracking-wider text-sky-contrast">
+                {group.title}
+              </h2>
+              <ul className="space-y-2.5">
+                {group.items.map((item) => (
+                  <li key={item.to + item.label}>
+                    <Link
+                      to={item.to}
+                      className="flex min-h-11 items-center text-sm text-navy-muted transition-colors hover:text-white hover:underline sm:text-[15px]"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="relative z-10 border-t border-white/15">
         <div className="container-site flex flex-col gap-2 py-5 text-[13px] text-navy-muted sm:flex-row sm:items-center sm:justify-between">

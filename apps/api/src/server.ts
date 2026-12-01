@@ -1,6 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
 
 import { createApiApp } from "./app.js";
+import { createSupabaseAdminSessionResolver } from "./admin-session.js";
+import {
+  createLocalAdminRead,
+  createProductionAdminRead,
+  createStagingAdminRead,
+} from "./admin-local-read.js";
+import { createAccessTokenVerifier } from "./auth.js";
+import {
+  createParticipantBootstrap,
+  createParticipantReferralCode,
+  createParticipantOverview,
+  createParticipantReferrals,
+  createParticipantRewards,
+  createParticipantReferralSubmissionPolicy,
+  createParticipantReferralSubmission,
+  createParticipantRegistrationPolicy,
+  createParticipantRegistrationConsent,
+} from "./participant.js";
 import { loadConfig } from "./config.js";
 
 try {
@@ -17,14 +35,97 @@ try {
     config.supabaseServiceRoleKey,
     supabaseOptions,
   );
+  const supabaseUrl = config.supabaseUrl.href.replace(/\/$/, "");
+  const verifyAccessToken = createAccessTokenVerifier(
+    supabaseUrl,
+    config.supabaseAnonKey,
+  );
+  const adminReadAdapters = [
+    createLocalAdminRead(config),
+    createStagingAdminRead(config),
+    createProductionAdminRead(config),
+  ].filter(
+    (adapter): adapter is NonNullable<typeof adapter> => adapter !== null,
+  );
+  if (adminReadAdapters.length > 1) {
+    throw new Error("Only one administrator database adapter may be enabled.");
+  }
+  const localAdminRead = adminReadAdapters[0] ?? null;
 
   const app = createApiApp({
     allowedOrigins: config.allowedOrigins,
     checkDatabase: async () => {
-      const { data, error } = await databaseClient.rpc("referral_api_health_check");
+      const { data, error } = await databaseClient.rpc(
+        "referral_api_health_check",
+      );
       if (error) return false;
       return data === true;
     },
+    verifyAccessToken,
+    resolveAdminSession: createSupabaseAdminSessionResolver(
+      supabaseUrl,
+      config.supabaseAnonKey,
+      verifyAccessToken,
+      process.env,
+      Boolean(localAdminRead?.settings),
+      Boolean(localAdminRead?.duplicates),
+      Boolean(localAdminRead?.referralReview),
+      Boolean(localAdminRead?.admissionVerification),
+      Boolean(localAdminRead?.rewards),
+      Boolean(localAdminRead?.privacyRequests),
+    ),
+    ...(localAdminRead
+      ? {
+          adminReadServices: localAdminRead.services,
+          adminReadCursors: localAdminRead.cursors,
+          adminSettingsUpdate: localAdminRead.settings,
+          adminDuplicateOperations: localAdminRead.duplicates,
+          adminReferralReviewOperations: localAdminRead.referralReview,
+          adminAdmissionVerificationOperations:
+            localAdminRead.admissionVerification,
+          adminRewardOperations: localAdminRead.rewards,
+          adminPrivacyRequestOperations: localAdminRead.privacyRequests,
+        }
+      : {}),
+    bootstrapParticipant: createParticipantBootstrap(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    getParticipantOverview: createParticipantOverview(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    getParticipantReferralCode: createParticipantReferralCode(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    getParticipantReferrals: createParticipantReferrals(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+      Boolean(localAdminRead?.admissionVerification),
+    ),
+    getParticipantRewards: createParticipantRewards(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+      Boolean(localAdminRead?.rewards),
+    ),
+    getParticipantReferralSubmissionPolicy:
+      createParticipantReferralSubmissionPolicy(
+        config.supabaseUrl.href.replace(/\/$/, ""),
+        config.supabaseAnonKey,
+      ),
+    getParticipantRegistrationPolicy: createParticipantRegistrationPolicy(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    registerParticipantConsent: createParticipantRegistrationConsent(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    submitParticipantReferral: createParticipantReferralSubmission(
+      config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
     log: (entry) => {
       const serialized = JSON.stringify(entry);
       if (entry["event"] === "http_error") console.error(serialized);

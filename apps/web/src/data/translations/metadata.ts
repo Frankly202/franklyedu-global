@@ -12,9 +12,9 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
         "Ask Frankedu Global about study information, property listings, and digital services.",
     },
     "/about": {
-      title: "About",
+      title: "About and Contact",
       description:
-        "Frankedu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.",
+        "Learn about Frankedu Global and contact us about study information, property listings, or digital services.",
     },
     "/courses": {
       title: "Courses",
@@ -55,27 +55,45 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
       title: "Property Information",
       description: "View a property listing and contact us to ask about current details.",
     },
-    "/contact": {
-      title: "Contact",
-      description:
-        "Contact Frankedu Global by WhatsApp or email about study information, property listings, or digital services.",
-    },
     "/application": {
       title: "Start Your Application",
       description:
         "A guided, step-by-step application form for your chosen university and programme.",
+    },
+    "/referrals": {
+      title: "Student Referral Programme | Frankedu Global",
+      description:
+        "Information about the FranklyEdu Global Student Referral Programme and participant registration.",
     },
     "/student": {
       title: "Student Dashboard",
       description: "Track your applications, saved universities and document checklist.",
     },
     "/login": {
-      title: "Student Login",
-      description: "Secure sign-in for the Frankedu Global student portal.",
+      title: "Referral Programme Login",
+      description:
+        "Sign in to your FranklyEdu Global Student Referral Programme participant account.",
     },
     "/signup": {
-      title: "Create Your Account",
-      description: "Create a Frankedu Global account to begin your student journey.",
+      title: "Referral Programme Registration",
+      description: "Create a FranklyEdu Global Student Referral Programme participant account.",
+    },
+    "/referrals/recovery": {
+      title: "Recover a Referral Programme Account | Frankedu Global",
+      description: "Password recovery for existing programme accounts is not available yet.",
+    },
+    "/referrals/recovery/reset": {
+      title: "Reset a Referral Programme Password | Frankedu Global",
+      description: "Password reset for referral programme accounts is not available yet.",
+    },
+    "/participant": {
+      title: "Participant Dashboard | Frankedu Global",
+      description: "Protected participant overview for referral programme accounts.",
+    },
+    "/participant/refer": {
+      title: "Refer a Student | Frankedu Global",
+      description:
+        "Protected referral submission page. Student-information collection remains unavailable.",
     },
     property: {
       title: "Property Listing | Frankedu Global",
@@ -89,9 +107,9 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
         "Frankedu Global ile eğitim bilgileri, gayrimenkul ilanları ve dijital hizmetler hakkında görüşün.",
     },
     "/about": {
-      title: "Hakkımızda",
+      title: "Hakkımızda ve İletişim",
       description:
-        "Frankedu Global eğitim seçenekleri, gayrimenkul ve dijital hizmetler hakkında bilgi paylaşır. Güncel seçenekleri sormak için bize ulaşın.",
+        "Frankedu Global hakkında bilgi alın; eğitim, gayrimenkul ve dijital hizmetler için bizimle iletişime geçin.",
     },
     "/courses": {
       title: "Programlar",
@@ -131,26 +149,42 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
       title: "Gayrimenkul Bilgileri",
       description: "Bir gayrimenkul ilanını görüntüleyin ve güncel ayrıntıları sorun.",
     },
-    "/contact": {
-      title: "İletişim",
-      description:
-        "Eğitim bilgileri, gayrimenkul ilanları veya dijital hizmetler hakkında Frankedu Global'e WhatsApp ya da e-posta ile ulaşın.",
-    },
     "/application": {
       title: "Başvurunuzu Başlatın",
       description: "Seçtiğiniz üniversite ve program için adım adım başvuru formu.",
+    },
+    "/referrals": {
+      title: "Öğrenci Tavsiye Programı | Frankedu Global",
+      description: "FranklyEdu Global Öğrenci Tavsiye Programı ve katılımcı kaydı hakkında bilgi.",
     },
     "/student": {
       title: "Öğrenci Paneli",
       description: "Başvurularınızı, kayıtlı üniversitelerinizi ve belge listenizi görüntüleyin.",
     },
     "/login": {
-      title: "Öğrenci Girişi",
-      description: "Frankedu Global öğrenci portalı giriş sayfası.",
+      title: "Tavsiye Programı Girişi",
+      description: "FranklyEdu Global Öğrenci Tavsiye Programı katılımcı hesabınıza giriş yapın.",
     },
     "/signup": {
-      title: "Hesap Oluşturun",
-      description: "Öğrenci yolculuğunuza başlamak için Frankedu Global hesabı oluşturun.",
+      title: "Tavsiye Programı Kaydı",
+      description: "FranklyEdu Global Öğrenci Tavsiye Programı katılımcı hesabı oluşturun.",
+    },
+    "/referrals/recovery": {
+      title: "Tavsiye Programı Hesabını Kurtarın | Frankedu Global",
+      description: "Mevcut program hesapları için şifre kurtarma henüz kullanılamıyor.",
+    },
+    "/referrals/recovery/reset": {
+      title: "Tavsiye Programı Şifresini Sıfırlayın | Frankedu Global",
+      description: "Tavsiye programı hesapları için şifre sıfırlama henüz kullanılamıyor.",
+    },
+    "/participant": {
+      title: "Katılımcı Paneli | Frankedu Global",
+      description: "Tavsiye programı hesapları için korumalı katılımcı özeti.",
+    },
+    "/participant/refer": {
+      title: "Bir Öğrenciyi Tavsiye Edin | Frankedu Global",
+      description:
+        "Korumalı tavsiye gönderim sayfası. Öğrenci bilgisi toplama henüz kullanılamıyor.",
     },
     property: {
       title: "Gayrimenkul İlanı | Frankedu Global",
@@ -164,9 +198,9 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
         "Contactez Frankedu Global pour parler d’informations sur les études, d’annonces immobilières et de services numériques.",
     },
     "/about": {
-      title: "À propos",
+      title: "À propos et contact",
       description:
-        "Frankedu Global partage des informations sur les études, l’immobilier et les services numériques. Contactez-nous pour connaître les options actuelles.",
+        "Découvrez Frankedu Global et contactez-nous au sujet des études, des annonces immobilières ou des services numériques.",
     },
     "/courses": {
       title: "Formations",
@@ -208,26 +242,47 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
       description:
         "Consultez une annonce immobilière et contactez-nous pour connaître les détails actuels.",
     },
-    "/contact": {
-      title: "Contact",
-      description:
-        "Contactez Frankedu Global sur WhatsApp ou par e-mail au sujet des études, des annonces immobilières ou des services numériques.",
-    },
     "/application": {
       title: "Commencer votre candidature",
       description: "Un formulaire guidé pour votre université et votre formation.",
+    },
+    "/referrals": {
+      title: "Programme de recommandation d’étudiants | Frankedu Global",
+      description:
+        "Informations sur le programme de recommandation d’étudiants et l’inscription des participants FranklyEdu Global.",
     },
     "/student": {
       title: "Espace étudiant",
       description: "Suivez vos candidatures, universités enregistrées et documents à préparer.",
     },
     "/login": {
-      title: "Connexion étudiant",
-      description: "Page de connexion au portail étudiant Frankedu Global.",
+      title: "Connexion au programme de recommandation",
+      description:
+        "Connectez-vous à votre compte participant du programme de recommandation FranklyEdu Global.",
     },
     "/signup": {
-      title: "Créer votre compte",
-      description: "Créez un compte Frankedu Global pour commencer votre parcours étudiant.",
+      title: "Inscription au programme de recommandation",
+      description:
+        "Créez un compte participant au programme de recommandation d’étudiants FranklyEdu Global.",
+    },
+    "/referrals/recovery": {
+      title: "Récupérer un compte de recommandation | Frankedu Global",
+      description:
+        "La récupération des comptes existants du programme n’est pas encore disponible.",
+    },
+    "/referrals/recovery/reset": {
+      title: "Réinitialiser un mot de passe de recommandation | Frankedu Global",
+      description:
+        "La réinitialisation des mots de passe du programme n’est pas encore disponible.",
+    },
+    "/participant": {
+      title: "Tableau de bord participant | Frankedu Global",
+      description: "Vue participant protégée pour les comptes du programme de recommandation.",
+    },
+    "/participant/refer": {
+      title: "Recommander un étudiant | Frankedu Global",
+      description:
+        "Page protégée de recommandation. La collecte d’informations sur les étudiants reste indisponible.",
     },
     property: {
       title: "Annonce immobilière | Frankedu Global",
@@ -242,9 +297,9 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
         "Wasiliana na Frankedu Global kuhusu masomo, matangazo ya mali na huduma za kidijitali.",
     },
     "/about": {
-      title: "Kuhusu",
+      title: "Kuhusu na Mawasiliano",
       description:
-        "Frankedu Global hushiriki taarifa kuhusu masomo, mali na huduma za kidijitali. Wasiliana nasi kuuliza chaguo zilizopo sasa.",
+        "Fahamu kuhusu Frankedu Global na uwasiliane nasi kuhusu masomo, matangazo ya mali au huduma za kidijitali.",
     },
     "/courses": {
       title: "Programu za masomo",
@@ -285,26 +340,45 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
       title: "Taarifa za Mali",
       description: "Tazama tangazo la mali na uwasiliane nasi kuuliza kuhusu maelezo ya sasa.",
     },
-    "/contact": {
-      title: "Mawasiliano",
-      description:
-        "Wasiliana na Frankedu Global kupitia WhatsApp au barua pepe kuhusu masomo, matangazo ya mali au huduma za kidijitali.",
-    },
     "/application": {
       title: "Anza maombi yako",
       description: "Fomu ya hatua kwa hatua ya kuomba chuo na programu uliyochagua.",
+    },
+    "/referrals": {
+      title: "Mpango wa Rufaa wa Wanafunzi | Frankedu Global",
+      description:
+        "Taarifa kuhusu Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global; usajili bado haupatikani.",
     },
     "/student": {
       title: "Dashibodi ya mwanafunzi",
       description: "Fuatilia maombi yako, vyuo ulivyohifadhi na orodha ya nyaraka.",
     },
     "/login": {
-      title: "Kuingia kwa mwanafunzi",
-      description: "Ukurasa wa kuingia kwenye tovuti ya wanafunzi ya Frankedu Global.",
+      title: "Kuingia kwenye mpango wa rufaa",
+      description:
+        "Ingia katika akaunti yako ya mshiriki ya Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global.",
     },
     "/signup": {
-      title: "Fungua akaunti",
-      description: "Fungua akaunti ya Frankedu Global ili kuanza safari yako ya masomo.",
+      title: "Usajili wa mpango wa rufaa",
+      description:
+        "Fungua akaunti ya mshiriki ya Mpango wa Rufaa wa Wanafunzi wa FranklyEdu Global.",
+    },
+    "/referrals/recovery": {
+      title: "Rejesha akaunti ya mpango wa rufaa | Frankedu Global",
+      description: "Urejeshaji wa akaunti zilizopo za mpango bado haupatikani.",
+    },
+    "/referrals/recovery/reset": {
+      title: "Weka upya nenosiri la mpango wa rufaa | Frankedu Global",
+      description: "Uwekaji upya wa nenosiri la akaunti za mpango bado haupatikani.",
+    },
+    "/participant": {
+      title: "Dashibodi ya mshiriki | Frankedu Global",
+      description: "Muhtasari salama wa mshiriki kwa akaunti za mpango wa rufaa.",
+    },
+    "/participant/refer": {
+      title: "Mrejelee mwanafunzi | Frankedu Global",
+      description:
+        "Ukurasa salama wa kutuma rufaa. Ukusanyaji wa taarifa za wanafunzi bado haupatikani.",
     },
     property: {
       title: "Tangazo la mali | Frankedu Global",
