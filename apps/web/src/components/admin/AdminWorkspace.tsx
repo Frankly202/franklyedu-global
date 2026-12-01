@@ -35,6 +35,7 @@ export function AdminWorkspace({
   const logout = useServerFn(logOutAdmin);
   const localDatabase = isLiveAdminDatabase(data.source);
   const stagingDatabase = data.source === "staging-database";
+  const productionDatabase = data.source === "production-database";
   const localOperationsEnabled = localDatabase && canManageProgramme(data.capabilities);
 
   useEffect(() => {
@@ -104,9 +105,11 @@ export function AdminWorkspace({
         </a>
       )}
       <p className="mt-3 border-t border-border px-3 pt-4 text-xs leading-relaxed text-muted-foreground lg:hidden">
-        {localOperationsEnabled
-          ? "Local actions depend on administrator permissions. Payment recording, account management and exports are unavailable."
-          : "No operational actions are enabled. Payment recording, account management and exports are unavailable."}
+        {productionDatabase
+          ? "Operational actions depend on administrator permissions and are recorded in the audit history."
+          : localOperationsEnabled
+            ? "Local actions depend on administrator permissions. Payment recording, account management and exports are unavailable."
+            : "No operational actions are enabled. Payment recording, account management and exports are unavailable."}
       </p>
     </nav>
   );
@@ -173,11 +176,13 @@ export function AdminWorkspace({
             )}
             <span className="hidden items-center gap-2 rounded-full border border-sky/20 bg-sky/5 px-3 py-1.5 text-xs font-semibold text-navy sm:inline-flex">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky" />
-              {stagingDatabase
-                ? "Staging preview"
-                : localDatabase
-                  ? "Local database reads"
-                  : "Local synthetic preview"}
+              {productionDatabase
+                ? "Live workspace"
+                : stagingDatabase
+                  ? "Staging preview"
+                  : localDatabase
+                    ? "Local database reads"
+                    : "Local synthetic preview"}
             </span>
             <Link
               to="/"
@@ -252,13 +257,15 @@ export function AdminWorkspace({
                 </div>
                 <span className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white">
                   <ShieldCheck aria-hidden="true" className="h-4 w-4 text-sky-contrast" />
-                  {stagingDatabase
-                    ? "Staging preview"
-                    : localDatabase
-                      ? "Local database"
-                      : mode === "synthetic-preview"
-                        ? "Synthetic preview"
-                        : "Access disabled"}
+                  {productionDatabase
+                    ? "Live workspace"
+                    : stagingDatabase
+                      ? "Staging preview"
+                      : localDatabase
+                        ? "Local database"
+                        : mode === "synthetic-preview"
+                          ? "Synthetic preview"
+                          : "Access disabled"}
                 </span>
                 <div className="rounded-2xl bg-amber-300 px-5 py-3 text-center font-bold text-blue-950">
                   <span className="block text-xs">Student referral reward</span>
@@ -272,22 +279,26 @@ export function AdminWorkspace({
           <section
             role="status"
             aria-label={
-              stagingDatabase
-                ? "Staging preview boundary"
-                : localDatabase
-                  ? "Local database boundary"
-                  : "Synthetic preview boundary"
+              productionDatabase
+                ? "Administrator workspace boundary"
+                : stagingDatabase
+                  ? "Staging preview boundary"
+                  : localDatabase
+                    ? "Local database boundary"
+                    : "Synthetic preview boundary"
             }
             aria-live="polite"
             className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 sm:p-5"
           >
-            {stagingDatabase
-              ? "Staging preview administrator workspace is active. Actions are restricted to authorized administrators and recorded in the audit history."
-              : localDatabase
-                ? localOperationsEnabled
-                  ? "Local database access is enabled. Authorized local actions depend on your permissions; production access and payment recording remain disabled."
-                  : "Local database reads are enabled. Production access and all write operations remain disabled."
-                : "Production administrator authentication is not implemented. This local preview uses mocked sessions and synthetic records only. Production access and all write operations remain disabled."}
+            {productionDatabase
+              ? "Administrator workspace is active. Actions are restricted to authorized administrators and recorded in the audit history."
+              : stagingDatabase
+                ? "Staging preview administrator workspace is active. Actions are restricted to authorized administrators and recorded in the audit history."
+                : localDatabase
+                  ? localOperationsEnabled
+                    ? "Local database access is enabled. Authorized local actions depend on your permissions; production access and payment recording remain disabled."
+                    : "Local database reads are enabled. Production access and all write operations remain disabled."
+                  : "Production administrator authentication is not implemented. This local preview uses mocked sessions and synthetic records only. Production access and all write operations remain disabled."}
           </section>
 
           <AdminOverview data={data} loading={loading} />
@@ -296,8 +307,11 @@ export function AdminWorkspace({
           <AdminPrivacyRequests data={data} loading={loading} />
 
           <p className="pb-3 text-center text-xs text-muted-foreground sm:text-left">
-            {brand.name} · {localDatabase ? "Local database reads" : "Local synthetic preview"} ·{" "}
-            {localDatabase ? "No production operations" : "No real programme operations"}
+            {productionDatabase
+              ? `${brand.name} · Authorized administrator workspace · All actions audited`
+              : stagingDatabase
+                ? `${brand.name} · Staging preview · Actions recorded in audit history`
+                : `${brand.name} · ${localDatabase ? "Local database reads" : "Local synthetic preview"} · ${localDatabase ? "No production operations" : "No real programme operations"}`}
           </p>
         </main>
       </div>

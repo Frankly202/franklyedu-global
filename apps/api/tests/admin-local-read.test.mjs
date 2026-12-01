@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   createLocalAdminRead,
+  createProductionAdminRead,
   createStagingAdminRead,
 } from "../dist/src/admin-local-read.js";
 
@@ -234,5 +235,120 @@ test("staging database reads are disabled by default and validate staging config
   assert.equal(typeof reads.admissionVerification.confirm, "function");
   assert.equal(typeof reads.rewards.recordPayment, "function");
   assert.equal(reads.privacyRequests, undefined);
+  await reads.close();
+});
+
+test("production database reads are disabled by default and enforce strict production checks", async () => {
+  const productionConfig = {
+    nodeEnv: "production",
+    supabaseUrl: new URL("https://example.supabase.co"),
+  };
+  const productionEnv = {
+    ADMIN_PRODUCTION_READ_ENABLED: "true",
+    ADMIN_DB_HOST: "aws-0-eu-west-1.pooler.supabase.com",
+    ADMIN_DB_PORT: "5432",
+    ADMIN_DB_USER_SUFFIX: ".example",
+    ADMIN_READ_DB_PASSWORD: "fixture-prod-read",
+    ADMIN_SESSION_PROOF_SECRET: "c3".repeat(32),
+  };
+
+  assert.equal(createProductionAdminRead(productionConfig, {}), null);
+  assert.equal(
+    createProductionAdminRead(productionConfig, {
+      ADMIN_PRODUCTION_READ_ENABLED: "false",
+    }),
+    null,
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ADMIN_PRODUCTION_READ_ENABLED: "yes",
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ADMIN_PRODUCTION_SETTINGS_ENABLED: "true",
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(
+      { ...productionConfig, nodeEnv: "development" },
+      productionEnv,
+    ),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(
+      { ...productionConfig, supabaseUrl: new URL("http://127.0.0.1:54321") },
+      productionEnv,
+    ),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ...productionEnv,
+      ADMIN_READ_LOCAL_ENABLED: "true",
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ...productionEnv,
+      ADMIN_STAGING_READ_ENABLED: "true",
+    }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(productionConfig, {
+      ADMIN_STAGING_READ_ENABLED: "true",
+      ADMIN_PRODUCTION_READ_ENABLED: "true",
+      ADMIN_DB_HOST: "aws-0-eu-west-1.pooler.supabase.com",
+      ADMIN_READ_DB_PASSWORD: "fixture-read",
+      ADMIN_SESSION_PROOF_SECRET: "c3".repeat(32),
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ...productionEnv,
+      ADMIN_DB_HOST: "",
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ...productionEnv,
+      ADMIN_DB_PORT: "0",
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ...productionEnv,
+      ADMIN_READ_DB_PASSWORD: "",
+    }),
+  );
+  assert.throws(() =>
+    createProductionAdminRead(productionConfig, {
+      ...productionEnv,
+      ADMIN_SESSION_PROOF_SECRET: "",
+    }),
+  );
+
+  const reads = createProductionAdminRead(productionConfig, {
+    ...productionEnv,
+    ADMIN_PRODUCTION_SETTINGS_ENABLED: "true",
+    ADMIN_SETTINGS_DB_PASSWORD: "fixture-settings",
+    ADMIN_PRODUCTION_DUPLICATES_ENABLED: "true",
+    ADMIN_DUPLICATES_DB_PASSWORD: "fixture-duplicates",
+    ADMIN_PRODUCTION_REFERRAL_REVIEW_ENABLED: "true",
+    ADMIN_REFERRAL_REVIEW_DB_PASSWORD: "fixture-review",
+    ADMIN_PRODUCTION_ADMISSIONS_ENABLED: "true",
+    ADMIN_ADMISSIONS_DB_PASSWORD: "fixture-admissions",
+    ADMIN_PRODUCTION_REWARDS_ENABLED: "true",
+    ADMIN_REWARDS_DB_PASSWORD: "fixture-rewards",
+    ADMIN_PRODUCTION_PRIVACY_REQUESTS_ENABLED: "true",
+    ADMIN_PRIVACY_REQUESTS_DB_PASSWORD: "fixture-privacy",
+  });
+  assert.ok(reads);
+  assert.equal(typeof reads.services.referrals, "function");
+  assert.equal(typeof reads.settings, "function");
+  assert.equal(typeof reads.duplicates.decide, "function");
+  assert.equal(typeof reads.referralReview.transition, "function");
+  assert.equal(typeof reads.admissionVerification.confirm, "function");
+  assert.equal(typeof reads.rewards.recordPayment, "function");
+  assert.equal(typeof reads.privacyRequests.list, "function");
   await reads.close();
 });

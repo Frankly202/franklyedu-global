@@ -19,6 +19,7 @@ async function admissionsEnabled() {
   return isAdminFeatureEnabled(
     "ADMIN_ADMISSIONS_LOCAL_ENABLED",
     "ADMIN_STAGING_ADMISSIONS_ENABLED",
+    "ADMIN_PRODUCTION_ADMISSIONS_ENABLED",
   );
 }
 

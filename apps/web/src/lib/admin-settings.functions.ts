@@ -28,7 +28,13 @@ export const saveAdminSetting = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
     const { isAdminFeatureEnabled, localAdminReadTransport } = await import("./admin-login.server");
-    if (!isAdminFeatureEnabled("ADMIN_SETTINGS_LOCAL_ENABLED", "ADMIN_STAGING_SETTINGS_ENABLED"))
+    if (
+      !isAdminFeatureEnabled(
+        "ADMIN_SETTINGS_LOCAL_ENABLED",
+        "ADMIN_STAGING_SETTINGS_ENABLED",
+        "ADMIN_PRODUCTION_SETTINGS_ENABLED",
+      )
+    )
       return "unavailable";
     try {
       const connection = await localAdminReadTransport();

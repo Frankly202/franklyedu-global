@@ -24,7 +24,11 @@ export const Route = createFileRoute("/admin")({
       throw redirect({ to: "/admin/login" });
     if (session === "unavailable") throw new Error("Administrator session is unavailable.");
     const mode =
-      data.source === "staging-database" ? "staging" : getAdminWorkspaceMode(import.meta.env.DEV);
+      data.source === "production-database"
+        ? "production"
+        : data.source === "staging-database"
+          ? "staging"
+          : getAdminWorkspaceMode(import.meta.env.DEV);
     if (mode === "disabled") throw redirect({ to: "/admin/login" });
     return { mode, data, authenticated: session === "signed-in" };
   },
@@ -36,7 +40,7 @@ export const Route = createFileRoute("/admin")({
   errorComponent: AdminRouteError,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
-    pageMeta("Admin workspace", "Local administrator workspace; production access is disabled.", {
+    pageMeta("Admin workspace", "FranklyEdu administrator operations workspace.", {
       noindex: true,
     }),
   component: AdminPage,

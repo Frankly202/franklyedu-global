@@ -16,6 +16,7 @@ async function referralReviewEnabled() {
   return isAdminFeatureEnabled(
     "ADMIN_REFERRAL_REVIEW_LOCAL_ENABLED",
     "ADMIN_STAGING_REFERRAL_REVIEW_ENABLED",
+    "ADMIN_PRODUCTION_REFERRAL_REVIEW_ENABLED",
   );
 }
 

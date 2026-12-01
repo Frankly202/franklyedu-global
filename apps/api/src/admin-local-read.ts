@@ -253,13 +253,14 @@ function parseBooleanFlag(
   throw new Error(`Invalid ${label} flag.`);
 }
 
-function parseStagingSsl(
+function parseRemoteSsl(
   env: NodeJS.ProcessEnv,
+  label: string,
 ): { rejectUnauthorized: boolean; ca?: string } {
   const ca = env["ADMIN_DB_SSL_CA"]?.trim();
   const rejectUnauthorized = parseBooleanFlag(
     env["ADMIN_DB_SSL_REJECT_UNAUTHORIZED"],
-    "staging database TLS",
+    `${label} database TLS`,
   );
   if (ca) {
     return { ca, rejectUnauthorized: rejectUnauthorized ?? true };
@@ -292,37 +293,44 @@ function createManagedPool(options: {
   return pool;
 }
 
-export function createStagingAdminRead(
+function createRemoteAdminRead(
+  mode: "staging" | "production",
   config: ApiConfig,
   env: NodeJS.ProcessEnv = process.env,
 ) {
+  const prefix = mode === "production" ? "ADMIN_PRODUCTION" : "ADMIN_STAGING";
+  const label = mode === "production" ? "production" : "staging";
+  const title = mode === "production" ? "Production" : "Staging";
+  const otherPrefix =
+    mode === "production" ? "ADMIN_STAGING" : "ADMIN_PRODUCTION";
+
   const enabled = parseBooleanFlag(
-    env["ADMIN_STAGING_READ_ENABLED"],
-    "staging administrator read",
+    env[`${prefix}_READ_ENABLED`],
+    `${label} administrator read`,
   );
   const settingsEnabled = parseBooleanFlag(
-    env["ADMIN_STAGING_SETTINGS_ENABLED"],
-    "staging administrator settings",
+    env[`${prefix}_SETTINGS_ENABLED`],
+    `${label} administrator settings`,
   );
   const duplicateEnabled = parseBooleanFlag(
-    env["ADMIN_STAGING_DUPLICATES_ENABLED"],
-    "staging duplicate review",
+    env[`${prefix}_DUPLICATES_ENABLED`],
+    `${label} duplicate review`,
   );
   const referralReviewEnabled = parseBooleanFlag(
-    env["ADMIN_STAGING_REFERRAL_REVIEW_ENABLED"],
-    "staging referral review",
+    env[`${prefix}_REFERRAL_REVIEW_ENABLED`],
+    `${label} referral review`,
   );
   const admissionVerificationEnabled = parseBooleanFlag(
-    env["ADMIN_STAGING_ADMISSIONS_ENABLED"],
-    "staging admission verification",
+    env[`${prefix}_ADMISSIONS_ENABLED`],
+    `${label} admission verification`,
   );
   const rewardEnabled = parseBooleanFlag(
-    env["ADMIN_STAGING_REWARDS_ENABLED"],
-    "staging reward decision",
+    env[`${prefix}_REWARDS_ENABLED`],
+    `${label} reward decision`,
   );
   const privacyRequestsEnabled = parseBooleanFlag(
-    env["ADMIN_STAGING_PRIVACY_REQUESTS_ENABLED"],
-    "staging privacy request",
+    env[`${prefix}_PRIVACY_REQUESTS_ENABLED`],
+    `${label} privacy request`,
   );
 
   if (!enabled) {
@@ -335,21 +343,30 @@ export function createStagingAdminRead(
       privacyRequestsEnabled
     ) {
       throw new Error(
-        "Staging administrator features require the staging read adapter.",
+        `${title} administrator features require the ${label} read adapter.`,
       );
     }
     return null;
   }
 
-  if (env["ADMIN_READ_LOCAL_ENABLED"] === "true") {
+  if (
+    env["ADMIN_READ_LOCAL_ENABLED"] === "true" ||
+    env[`${otherPrefix}_READ_ENABLED`] === "true"
+  ) {
     throw new Error(
-      "Local and staging administrator database adapters cannot both be enabled.",
+      "Only one administrator database adapter may be enabled.",
+    );
+  }
+
+  if (mode === "production" && config.nodeEnv !== "production") {
+    throw new Error(
+      "Production administrator database reads require NODE_ENV=production.",
     );
   }
 
   if (config.supabaseUrl.protocol !== "https:") {
     throw new Error(
-      "Staging administrator database reads require an HTTPS Supabase URL.",
+      `${title} administrator database reads require an HTTPS Supabase URL.`,
     );
   }
 
@@ -367,11 +384,11 @@ export function createStagingAdminRead(
     !password
   ) {
     throw new Error(
-      "Staging administrator database configuration is unavailable.",
+      `${title} administrator database configuration is unavailable.`,
     );
   }
 
-  const ssl = parseStagingSsl(env);
+  const ssl = parseRemoteSsl(env, label);
   const cursors = createAdminReadCursorService(env);
   const roleUser = (role: string) => `${role}${userSuffix}`;
 
@@ -395,7 +412,7 @@ export function createStagingAdminRead(
     const settingsPassword = env["ADMIN_SETTINGS_DB_PASSWORD"];
     if (!settingsPassword)
       throw new Error(
-        "Staging administrator settings configuration is unavailable.",
+        `${title} administrator settings configuration is unavailable.`,
       );
     settingsPool = createManagedPool({
       host,
@@ -409,7 +426,9 @@ export function createStagingAdminRead(
   if (duplicateEnabled) {
     const duplicatePassword = env["ADMIN_DUPLICATES_DB_PASSWORD"];
     if (!duplicatePassword)
-      throw new Error("Staging duplicate review configuration is unavailable.");
+      throw new Error(
+        `${title} duplicate review configuration is unavailable.`,
+      );
     duplicatePool = createManagedPool({
       host,
       port,
@@ -422,7 +441,7 @@ export function createStagingAdminRead(
   if (referralReviewEnabled) {
     const referralReviewPassword = env["ADMIN_REFERRAL_REVIEW_DB_PASSWORD"];
     if (!referralReviewPassword)
-      throw new Error("Staging referral review configuration is unavailable.");
+      throw new Error(`${title} referral review configuration is unavailable.`);
     referralReviewPool = createManagedPool({
       host,
       port,
@@ -436,7 +455,7 @@ export function createStagingAdminRead(
     const admissionVerificationPassword = env["ADMIN_ADMISSIONS_DB_PASSWORD"];
     if (!admissionVerificationPassword)
       throw new Error(
-        "Staging admission verification configuration is unavailable.",
+        `${title} admission verification configuration is unavailable.`,
       );
     admissionVerificationPool = createManagedPool({
       host,
@@ -450,7 +469,7 @@ export function createStagingAdminRead(
   if (rewardEnabled) {
     const rewardPassword = env["ADMIN_REWARDS_DB_PASSWORD"];
     if (!rewardPassword)
-      throw new Error("Staging reward decision configuration is unavailable.");
+      throw new Error(`${title} reward decision configuration is unavailable.`);
     rewardPool = createManagedPool({
       host,
       port,
@@ -463,7 +482,7 @@ export function createStagingAdminRead(
   if (privacyRequestsEnabled) {
     const privacyRequestsPassword = env["ADMIN_PRIVACY_REQUESTS_DB_PASSWORD"];
     if (!privacyRequestsPassword)
-      throw new Error("Staging privacy request configuration is unavailable.");
+      throw new Error(`${title} privacy request configuration is unavailable.`);
     privacyRequestsPool = createManagedPool({
       host,
       port,
@@ -507,4 +526,18 @@ export function createStagingAdminRead(
       ]);
     },
   };
+}
+
+export function createStagingAdminRead(
+  config: ApiConfig,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return createRemoteAdminRead("staging", config, env);
+}
+
+export function createProductionAdminRead(
+  config: ApiConfig,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return createRemoteAdminRead("production", config, env);
 }

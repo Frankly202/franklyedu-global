@@ -17,6 +17,7 @@ async function duplicatesEnabled() {
   return isAdminFeatureEnabled(
     "ADMIN_DUPLICATES_LOCAL_ENABLED",
     "ADMIN_STAGING_DUPLICATES_ENABLED",
+    "ADMIN_PRODUCTION_DUPLICATES_ENABLED",
   );
 }
 function parseHistoryRequest(value: unknown): { id: string; before: string | null } | null {

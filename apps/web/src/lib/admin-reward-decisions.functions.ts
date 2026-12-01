@@ -15,7 +15,11 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function rewardsEnabled() {
   const { isAdminFeatureEnabled } = await import("./admin-login.server");
-  return isAdminFeatureEnabled("ADMIN_REWARDS_LOCAL_ENABLED", "ADMIN_STAGING_REWARDS_ENABLED");
+  return isAdminFeatureEnabled(
+    "ADMIN_REWARDS_LOCAL_ENABLED",
+    "ADMIN_STAGING_REWARDS_ENABLED",
+    "ADMIN_PRODUCTION_REWARDS_ENABLED",
+  );
 }
 
 function parseId(value: unknown): { id: string } | null {

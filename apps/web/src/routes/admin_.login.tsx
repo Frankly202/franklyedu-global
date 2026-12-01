@@ -181,8 +181,9 @@ function AdminLoginPage() {
             role="status"
             className="mt-6 rounded-2xl border border-sky/20 bg-sky/5 p-4 text-sm leading-relaxed text-navy"
           >
-            The referral programme remains closed to real data and operations while the required
-            access, privacy, and security approvals are pending.
+            {state === "disabled"
+              ? "The referral programme remains closed to real data and operations while the required access, privacy, and security approvals are pending."
+              : "Administrator access is governed by FranklyEdu access, privacy, and security approvals. All actions are recorded in the audit history."}
           </p>
           <Link
             to="/login"

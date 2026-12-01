@@ -61,17 +61,38 @@ export function isLocalAdminDev(): boolean {
 
 export function isStagingAdminEnabled(): boolean {
   return (
-    process.env["VERCEL_ENV"] !== "production" && process.env["ADMIN_STAGING_ENABLED"] === "true"
+    process.env["VERCEL_ENV"] !== "production" &&
+    process.env["ADMIN_STAGING_ENABLED"] === "true" &&
+    process.env["ADMIN_PRODUCTION_ENABLED"] !== "true"
   );
 }
 
-export function isAdminFeatureEnabled(localFlag: string, stagingFlag: string): boolean {
+export function isProductionAdminEnabled(): boolean {
+  return (
+    !isLocalAdminDev() &&
+    process.env["ADMIN_PRODUCTION_ENABLED"] === "true" &&
+    process.env["ADMIN_STAGING_ENABLED"] !== "true" &&
+    (process.env["VERCEL_ENV"] === undefined || process.env["VERCEL_ENV"] === "production")
+  );
+}
+
+export function isAdminFeatureEnabled(
+  localFlag: string,
+  stagingFlag: string,
+  productionFlag?: string,
+): boolean {
   if (isLocalAdminDev()) {
     return process.env["ADMIN_READ_LOCAL_ENABLED"] === "true" && process.env[localFlag] === "true";
   }
   if (isStagingAdminEnabled()) {
     return (
       process.env["ADMIN_STAGING_READ_ENABLED"] === "true" && process.env[stagingFlag] === "true"
+    );
+  }
+  if (isProductionAdminEnabled()) {
+    return (
+      process.env["ADMIN_PRODUCTION_READ_ENABLED"] === "true" &&
+      Boolean(productionFlag && process.env[productionFlag] === "true")
     );
   }
   return false;
@@ -87,7 +108,9 @@ function configuration() {
     if (!supabaseUrl || !apiOrigin || !requestOrigin || !anonKey) return null;
     return { supabaseUrl, apiOrigin, anonKey, isSecure: false, mode: "local" as const };
   }
-  if (isStagingAdminEnabled()) {
+  const productionEnabled = isProductionAdminEnabled();
+  const stagingEnabled = !productionEnabled && isStagingAdminEnabled();
+  if (stagingEnabled || productionEnabled) {
     const supabaseUrl = httpsOrigin(process.env["SUPABASE_URL"]);
     const apiOrigin = httpsOrigin(apiOriginRaw);
     const requestOrigin = httpsOrigin(new URL(getRequest().url).origin);
@@ -101,7 +124,13 @@ function configuration() {
       !/^[0-9a-f]{64}$/i.test(proofSecret)
     )
       return null;
-    return { supabaseUrl, apiOrigin, anonKey, isSecure: true, mode: "staging" as const };
+    return {
+      supabaseUrl,
+      apiOrigin,
+      anonKey,
+      isSecure: true,
+      mode: productionEnabled ? ("production" as const) : ("staging" as const),
+    };
   }
   return null;
 }

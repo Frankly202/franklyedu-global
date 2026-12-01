@@ -4,6 +4,7 @@ import { createApiApp } from "./app.js";
 import { createSupabaseAdminSessionResolver } from "./admin-session.js";
 import {
   createLocalAdminRead,
+  createProductionAdminRead,
   createStagingAdminRead,
 } from "./admin-local-read.js";
 import { createAccessTokenVerifier } from "./auth.js";
@@ -39,8 +40,17 @@ try {
     supabaseUrl,
     config.supabaseAnonKey,
   );
-  const localAdminRead =
-    createLocalAdminRead(config) ?? createStagingAdminRead(config);
+  const adminReadAdapters = [
+    createLocalAdminRead(config),
+    createStagingAdminRead(config),
+    createProductionAdminRead(config),
+  ].filter(
+    (adapter): adapter is NonNullable<typeof adapter> => adapter !== null,
+  );
+  if (adminReadAdapters.length > 1) {
+    throw new Error("Only one administrator database adapter may be enabled.");
+  }
+  const localAdminRead = adminReadAdapters[0] ?? null;
 
   const app = createApiApp({
     allowedOrigins: config.allowedOrigins,

@@ -213,9 +213,11 @@ export function AdminOverview({
                     "Participant records remain owner-scoped",
                     "Activity is recorded",
                     canManageProgramme(data.capabilities)
-                      ? data.source === "staging-database"
-                        ? "Authorized staging decisions are enabled"
-                        : "Authorized local decisions are enabled"
+                      ? data.source === "production-database"
+                        ? "Authorized administrator decisions are enabled"
+                        : data.source === "staging-database"
+                          ? "Authorized staging decisions are enabled"
+                          : "Authorized local decisions are enabled"
                       : "Read-only local workspace",
                   ]
                 : [

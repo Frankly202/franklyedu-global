@@ -823,3 +823,34 @@ test("workspace boundary reflects local decision capabilities without implying p
     assert.match(html, /No production operations/);
   }
 });
+
+test("production workspace source renders live workspace copy and hides staging/local disclaimers", async () => {
+  const root = createRootRoute();
+  const admin = createRoute({
+    getParentRoute: () => root,
+    path: "/admin",
+    component: () =>
+      createElement(AdminWorkspace, {
+        mode: "production",
+        data: {
+          search: search(),
+          capabilities: ["referrals.list.read", "referrals.review.record"],
+          result: { status: "unavailable" },
+          source: "production-database",
+        },
+        loading: false,
+      }),
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([admin]),
+    history: createMemoryHistory({ initialEntries: ["/admin"] }),
+  });
+  await router.load();
+  const html = renderToStaticMarkup(createElement(RouterProvider, { router }));
+  assert.ok(html.includes("Live workspace"));
+  assert.ok(html.includes("Administrator workspace is active."));
+  assert.ok(html.includes("Authorized administrator decisions are enabled"));
+  assert.doesNotMatch(html, /Local database/);
+  assert.doesNotMatch(html, /Staging preview/);
+  assert.doesNotMatch(html, /No production operations/);
+});

@@ -11,19 +11,23 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
   .validator((input: unknown) => parseAdminReadSearch(input))
   .handler(async ({ data }): Promise<WorkspaceResponse> => {
     setResponseHeader("Cache-Control", "private, no-store");
-    const { isLocalAdminDev, isStagingAdminEnabled } = await import("./admin-login.server");
+    const { isLocalAdminDev, isProductionAdminEnabled, isStagingAdminEnabled } =
+      await import("./admin-login.server");
     const localDev = isLocalAdminDev();
     const stagingEnabled = !localDev && isStagingAdminEnabled();
+    const productionEnabled = !localDev && !stagingEnabled && isProductionAdminEnabled();
     // Keep mock records and synthetic credentials off the browser and out of deployed builds.
-    if (!localDev && !stagingEnabled)
+    if (!localDev && !stagingEnabled && !productionEnabled)
       return {
         session: "disabled",
         data: { search: data, capabilities: [], result: { status: "unavailable" } },
       };
 
-    const readFlag = stagingEnabled
-      ? process.env["ADMIN_STAGING_READ_ENABLED"]
-      : process.env["ADMIN_READ_LOCAL_ENABLED"];
+    const readFlag = productionEnabled
+      ? process.env["ADMIN_PRODUCTION_READ_ENABLED"]
+      : stagingEnabled
+        ? process.env["ADMIN_STAGING_READ_ENABLED"]
+        : process.env["ADMIN_READ_LOCAL_ENABLED"];
     if (readFlag && readFlag !== "false" && readFlag !== "true") {
       console.error(JSON.stringify({ event: "admin_local_read_configuration_invalid" }));
       return {
@@ -31,14 +35,18 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
         data: { search: data, capabilities: [], result: { status: "unavailable" } },
       };
     }
-    if (stagingEnabled && readFlag !== "true") {
+    if ((stagingEnabled || productionEnabled) && readFlag !== "true") {
       return {
         session: "disabled",
         data: { search: data, capabilities: [], result: { status: "unavailable" } },
       };
     }
     if (readFlag === "true") {
-      const source = stagingEnabled ? ("staging-database" as const) : ("local-database" as const);
+      const source = productionEnabled
+        ? ("production-database" as const)
+        : stagingEnabled
+          ? ("staging-database" as const)
+          : ("local-database" as const);
       try {
         const [
           { loadAdminRead, loadAdminDashboard, loadAdminSettings },

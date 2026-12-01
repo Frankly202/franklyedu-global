@@ -127,6 +127,7 @@ export const runPrivacyRequestOperation = createServerFn({ method: "POST" })
       !isAdminFeatureEnabled(
         "ADMIN_PRIVACY_REQUESTS_LOCAL_ENABLED",
         "ADMIN_STAGING_PRIVACY_REQUESTS_ENABLED",
+        "ADMIN_PRODUCTION_PRIVACY_REQUESTS_ENABLED",
       )
     )
       return { status: "unavailable" };

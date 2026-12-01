@@ -245,7 +245,7 @@ export function AdminReadQueue({ data, loading }: { data: AdminWorkspaceData; lo
                     key={`${search.view}-${row.id}`}
                     row={row}
                     canRead={canRead}
-                    localDatabase={isLiveAdminDatabase(data.source)}
+                    source={data.source}
                     canReview={
                       search.view === "duplicates" &&
                       isLiveAdminDatabase(data.source) &&
@@ -310,7 +310,7 @@ export function AdminReadQueue({ data, loading }: { data: AdminWorkspaceData; lo
 function QueueRow({
   row,
   canRead,
-  localDatabase,
+  source,
   canReview,
   canReviewReferral,
   canVerifyAdmission,
@@ -318,7 +318,7 @@ function QueueRow({
 }: {
   row: AdminQueueRow;
   canRead: boolean;
-  localDatabase: boolean;
+  source?: AdminWorkspaceData["source"];
   canReview: boolean;
   canReviewReferral: boolean;
   canVerifyAdmission: boolean;
@@ -495,7 +495,13 @@ function QueueRow({
                 </section>
               )}
               <p className="mt-4 text-xs text-muted-foreground">
-                {localDatabase ? "Local database" : "Synthetic"}
+                {source === "production-database"
+                  ? "Live database"
+                  : source === "staging-database"
+                    ? "Staging database"
+                    : source === "local-database"
+                      ? "Local database"
+                      : "Synthetic"}
                 {canReview || canReviewReferral || canVerifyAdmission || canDecideReward
                   ? " record."
                   : ", read-only record. No decision or write actions are available."}
