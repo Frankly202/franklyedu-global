@@ -7,6 +7,7 @@ import type { AdminWorkspaceMode } from "@/lib/admin-preview";
 import {
   adminAreas,
   canManageProgramme,
+  isLiveAdminDatabase,
   type AdminArea,
   type AdminWorkspaceData,
 } from "@/lib/admin-reads";
@@ -32,7 +33,8 @@ export function AdminWorkspace({
   const focusQueueRef = useRef(false);
   const [logoutMessage, setLogoutMessage] = useState("");
   const logout = useServerFn(logOutAdmin);
-  const localDatabase = data.source === "local-database";
+  const localDatabase = isLiveAdminDatabase(data.source);
+  const stagingDatabase = data.source === "staging-database";
   const localOperationsEnabled = localDatabase && canManageProgramme(data.capabilities);
 
   useEffect(() => {
@@ -171,7 +173,11 @@ export function AdminWorkspace({
             )}
             <span className="hidden items-center gap-2 rounded-full border border-sky/20 bg-sky/5 px-3 py-1.5 text-xs font-semibold text-navy sm:inline-flex">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky" />
-              {localDatabase ? "Local database reads" : "Local synthetic preview"}
+              {stagingDatabase
+                ? "Staging preview"
+                : localDatabase
+                  ? "Local database reads"
+                  : "Local synthetic preview"}
             </span>
             <Link
               to="/"
@@ -246,11 +252,13 @@ export function AdminWorkspace({
                 </div>
                 <span className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white">
                   <ShieldCheck aria-hidden="true" className="h-4 w-4 text-sky-contrast" />
-                  {localDatabase
-                    ? "Local database"
-                    : mode === "synthetic-preview"
-                      ? "Synthetic preview"
-                      : "Access disabled"}
+                  {stagingDatabase
+                    ? "Staging preview"
+                    : localDatabase
+                      ? "Local database"
+                      : mode === "synthetic-preview"
+                        ? "Synthetic preview"
+                        : "Access disabled"}
                 </span>
                 <div className="rounded-2xl bg-amber-300 px-5 py-3 text-center font-bold text-blue-950">
                   <span className="block text-xs">Student referral reward</span>
@@ -263,15 +271,23 @@ export function AdminWorkspace({
 
           <section
             role="status"
-            aria-label={localDatabase ? "Local database boundary" : "Synthetic preview boundary"}
+            aria-label={
+              stagingDatabase
+                ? "Staging preview boundary"
+                : localDatabase
+                  ? "Local database boundary"
+                  : "Synthetic preview boundary"
+            }
             aria-live="polite"
             className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 sm:p-5"
           >
-            {localDatabase
-              ? localOperationsEnabled
-                ? "Local database access is enabled. Authorized local actions depend on your permissions; production access and payment recording remain disabled."
-                : "Local database reads are enabled. Production access and all write operations remain disabled."
-              : "Production administrator authentication is not implemented. This local preview uses mocked sessions and synthetic records only. Production access and all write operations remain disabled."}
+            {stagingDatabase
+              ? "Staging preview administrator workspace is active. Actions are restricted to authorized administrators and recorded in the audit history."
+              : localDatabase
+                ? localOperationsEnabled
+                  ? "Local database access is enabled. Authorized local actions depend on your permissions; production access and payment recording remain disabled."
+                  : "Local database reads are enabled. Production access and all write operations remain disabled."
+                : "Production administrator authentication is not implemented. This local preview uses mocked sessions and synthetic records only. Production access and all write operations remain disabled."}
           </section>
 
           <AdminOverview data={data} loading={loading} />

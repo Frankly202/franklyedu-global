@@ -42,7 +42,7 @@ export async function loadAdminSettings(
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (!response.ok)
         return {
@@ -127,7 +127,7 @@ export async function loadAdminDashboard(
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (!response.ok)
         return {
@@ -182,7 +182,7 @@ export async function loadAdminRead(
       credentials: "omit",
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(25_000),
     });
   let capabilities: AdminCapability[] = [];
   try {

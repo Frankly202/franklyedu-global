@@ -13,13 +13,9 @@ type HistoryResult =
 type SaveResult = "saved" | "invalid" | "denied" | "conflict" | "unavailable";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function localEnabled() {
-  return (
-    import.meta.env.DEV &&
-    process.env["NODE_ENV"] !== "production" &&
-    process.env["ADMIN_READ_LOCAL_ENABLED"] === "true" &&
-    process.env["ADMIN_REWARDS_LOCAL_ENABLED"] === "true"
-  );
+async function rewardsEnabled() {
+  const { isAdminFeatureEnabled } = await import("./admin-login.server");
+  return isAdminFeatureEnabled("ADMIN_REWARDS_LOCAL_ENABLED", "ADMIN_STAGING_REWARDS_ENABLED");
 }
 
 function parseId(value: unknown): { id: string } | null {
@@ -63,7 +59,7 @@ export const getRewardDecisionHistory = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<HistoryResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return { status: "invalid" };
-    if (!localEnabled()) return { status: "unavailable" };
+    if (!(await rewardsEnabled())) return { status: "unavailable" };
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -76,7 +72,7 @@ export const getRewardDecisionHistory = createServerFn({ method: "GET" })
           credentials: "omit",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(25_000),
         },
       );
       if (response.status === 401 || response.status === 403) return { status: "denied" };
@@ -98,7 +94,7 @@ export const submitRewardDecision = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<SaveResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
-    if (!localEnabled()) return "unavailable";
+    if (!(await rewardsEnabled())) return "unavailable";
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -115,7 +111,7 @@ export const submitRewardDecision = createServerFn({ method: "POST" })
           credentials: "omit",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(25_000),
         },
       );
       if (response.status === 401 || response.status === 403) return "denied";
@@ -138,7 +134,7 @@ export const submitRewardPayment = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<SaveResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
-    if (!localEnabled()) return "unavailable";
+    if (!(await rewardsEnabled())) return "unavailable";
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -153,7 +149,7 @@ export const submitRewardPayment = createServerFn({ method: "POST" })
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (response.status === 401 || response.status === 403) return "denied";
       if (response.status === 409) return "conflict";

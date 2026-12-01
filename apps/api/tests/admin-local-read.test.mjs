@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createLocalAdminRead } from "../dist/src/admin-local-read.js";
+import {
+  createLocalAdminRead,
+  createStagingAdminRead,
+} from "../dist/src/admin-local-read.js";
 
 const config = {
   nodeEnv: "development",
@@ -143,4 +146,93 @@ test("the explicit local opt-in prepares bounded read services", async () => {
     "function",
   );
   await admissionVerification.close();
+});
+
+test("staging database reads are disabled by default and validate staging configuration", async () => {
+  const stagingConfig = {
+    nodeEnv: "production",
+    supabaseUrl: new URL("https://example.supabase.co"),
+  };
+  const stagingEnv = {
+    ADMIN_STAGING_READ_ENABLED: "true",
+    ADMIN_DB_HOST: "aws-0-eu-west-1.pooler.supabase.com",
+    ADMIN_DB_PORT: "5432",
+    ADMIN_DB_USER_SUFFIX: ".example",
+    ADMIN_READ_DB_PASSWORD: "fixture-staging-read",
+    ADMIN_SESSION_PROOF_SECRET: "b2".repeat(32),
+  };
+
+  assert.equal(createStagingAdminRead(stagingConfig, {}), null);
+  assert.equal(
+    createStagingAdminRead(stagingConfig, {
+      ADMIN_STAGING_READ_ENABLED: "false",
+    }),
+    null,
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, {
+      ADMIN_STAGING_READ_ENABLED: "yes",
+    }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, {
+      ADMIN_STAGING_SETTINGS_ENABLED: "true",
+    }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(
+      { ...stagingConfig, supabaseUrl: new URL("http://127.0.0.1:54321") },
+      stagingEnv,
+    ),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, {
+      ...stagingEnv,
+      ADMIN_READ_LOCAL_ENABLED: "true",
+    }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, { ...stagingEnv, ADMIN_DB_HOST: "" }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, {
+      ...stagingEnv,
+      ADMIN_DB_PORT: "0",
+    }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, {
+      ...stagingEnv,
+      ADMIN_READ_DB_PASSWORD: "",
+    }),
+  );
+  assert.throws(() =>
+    createStagingAdminRead(stagingConfig, {
+      ...stagingEnv,
+      ADMIN_SESSION_PROOF_SECRET: "",
+    }),
+  );
+
+  const reads = createStagingAdminRead(stagingConfig, {
+    ...stagingEnv,
+    ADMIN_STAGING_SETTINGS_ENABLED: "true",
+    ADMIN_SETTINGS_DB_PASSWORD: "fixture-settings",
+    ADMIN_STAGING_DUPLICATES_ENABLED: "true",
+    ADMIN_DUPLICATES_DB_PASSWORD: "fixture-duplicates",
+    ADMIN_STAGING_REFERRAL_REVIEW_ENABLED: "true",
+    ADMIN_REFERRAL_REVIEW_DB_PASSWORD: "fixture-review",
+    ADMIN_STAGING_ADMISSIONS_ENABLED: "true",
+    ADMIN_ADMISSIONS_DB_PASSWORD: "fixture-admissions",
+    ADMIN_STAGING_REWARDS_ENABLED: "true",
+    ADMIN_REWARDS_DB_PASSWORD: "fixture-rewards",
+  });
+  assert.ok(reads);
+  assert.equal(typeof reads.services.referrals, "function");
+  assert.equal(typeof reads.settings, "function");
+  assert.equal(typeof reads.duplicates.decide, "function");
+  assert.equal(typeof reads.referralReview.transition, "function");
+  assert.equal(typeof reads.admissionVerification.confirm, "function");
+  assert.equal(typeof reads.rewards.recordPayment, "function");
+  assert.equal(reads.privacyRequests, undefined);
+  await reads.close();
 });

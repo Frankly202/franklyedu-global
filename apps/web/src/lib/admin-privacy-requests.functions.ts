@@ -121,16 +121,16 @@ export const runPrivacyRequestOperation = createServerFn({ method: "POST" })
   .validator((value: unknown) => parseOperation(value))
   .handler(async ({ data }): Promise<PrivacyResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
+    if (!data) return { status: "unavailable" };
+    const { isAdminFeatureEnabled, localAdminReadTransport } = await import("./admin-login.server");
     if (
-      !data ||
-      !import.meta.env.DEV ||
-      process.env["NODE_ENV"] === "production" ||
-      process.env["ADMIN_READ_LOCAL_ENABLED"] !== "true" ||
-      process.env["ADMIN_PRIVACY_REQUESTS_LOCAL_ENABLED"] !== "true"
+      !isAdminFeatureEnabled(
+        "ADMIN_PRIVACY_REQUESTS_LOCAL_ENABLED",
+        "ADMIN_STAGING_PRIVACY_REQUESTS_ENABLED",
+      )
     )
       return { status: "unavailable" };
     try {
-      const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
       if (!connection) return { status: "forbidden" };
       const base = "/admin/v1/privacy-requests";
@@ -147,7 +147,7 @@ export const runPrivacyRequestOperation = createServerFn({ method: "POST" })
           credentials: "omit",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(25_000),
         });
 
       if (data.kind === "list") {

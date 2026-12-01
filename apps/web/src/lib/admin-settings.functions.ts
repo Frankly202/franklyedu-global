@@ -27,15 +27,10 @@ export const saveAdminSetting = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<SettingsResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
-    if (
-      !import.meta.env.DEV ||
-      process.env["NODE_ENV"] === "production" ||
-      process.env["ADMIN_READ_LOCAL_ENABLED"] !== "true" ||
-      process.env["ADMIN_SETTINGS_LOCAL_ENABLED"] !== "true"
-    )
+    const { isAdminFeatureEnabled, localAdminReadTransport } = await import("./admin-login.server");
+    if (!isAdminFeatureEnabled("ADMIN_SETTINGS_LOCAL_ENABLED", "ADMIN_STAGING_SETTINGS_ENABLED"))
       return "unavailable";
     try {
-      const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
       if (!connection) return "signed-out";
       const path = data.kind === "student_reward" ? "student-reward" : "partner-commission";
@@ -50,7 +45,7 @@ export const saveAdminSetting = createServerFn({ method: "POST" })
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (response.status === 401 || response.status === 403) return "signed-out";
       if (response.status === 409) return "conflict";

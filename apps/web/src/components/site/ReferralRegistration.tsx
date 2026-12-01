@@ -33,6 +33,7 @@ export function ReferralRegistration({
   const { common, referral, locale } = useTranslations();
   const navigate = useNavigate();
   const [policyState, setPolicyState] = useState<PolicyState>("loading");
+  const [policyRetryAttempt, setPolicyRetryAttempt] = useState(0);
   const [message, setMessage] = useState<RegistrationMessage | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(initialAuthState === "signed-in");
@@ -68,7 +69,7 @@ export function ReferralRegistration({
     return () => {
       active = false;
     };
-  }, [getPolicy, locale]);
+  }, [getPolicy, locale, policyRetryAttempt]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -182,19 +183,32 @@ export function ReferralRegistration({
               {referral.registration.loadingPolicy}
             </p>
           ) : policyState === "unavailable" || policyState === "closed" ? (
-            <p
+            <div
               data-referral-registration-closed={policyState === "closed" ? "" : undefined}
               data-referral-registration-unavailable={
                 policyState === "unavailable" ? "" : undefined
               }
               role="status"
-              className="flex items-start gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 sm:p-6"
+              className="flex flex-col gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 sm:p-6"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-amber-800 shadow-xs">
-                <CircleHelp aria-hidden="true" className="h-5 w-5" />
-              </span>
-              <span>{referral.registration.policyUnavailable}</span>
-            </p>
+              <div className="flex items-start gap-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-amber-800 shadow-xs">
+                  <CircleHelp aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <span>{referral.registration.policyUnavailable}</span>
+              </div>
+              {policyState === "unavailable" && (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-outline-dark min-h-11 bg-white"
+                    onClick={() => setPolicyRetryAttempt((attempt) => attempt + 1)}
+                  >
+                    {referral.participant.retry}
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <form
               className="grid gap-5"

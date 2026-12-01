@@ -181,6 +181,28 @@ function validateOrigin(value: string, key: "SUPABASE_URL" | "VITE_API_ORIGIN"):
   return url.origin;
 }
 
+const referralApiTimeoutMs = 25_000;
+
+function requiredApiOrigin(): string {
+  const apiOriginValue =
+    process.env["VITE_API_ORIGIN"]?.trim() || import.meta.env["VITE_API_ORIGIN"];
+  if (!apiOriginValue) {
+    throw new ReferralAuthConfigurationError(
+      "missing_configuration",
+      "Missing server configuration: VITE_API_ORIGIN",
+    );
+  }
+  return validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+}
+
+function resolveRequestOrigin(): string | null {
+  try {
+    return validateOrigin(new URL(getRequest().url).origin, "VITE_API_ORIGIN");
+  } catch {
+    return null;
+  }
+}
+
 function markPrivateResponse() {
   setResponseHeader("Cache-Control", "private, no-store, max-age=0");
   setResponseHeader("Pragma", "no-cache");
@@ -229,20 +251,13 @@ function createReferralSupabaseClient() {
 }
 
 async function verifyAccessTokenWithApi(accessToken: string): Promise<string | null> {
-  const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-  if (!apiOriginValue) {
-    throw new ReferralAuthConfigurationError(
-      "missing_configuration",
-      "Missing server configuration: VITE_API_ORIGIN",
-    );
-  }
-  const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+  const apiOrigin = requiredApiOrigin();
   const response = await fetch(`${apiOrigin}/auth/session`, {
     method: "GET",
     headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(referralApiTimeoutMs),
   });
 
   if (response.status === 401) return null;
@@ -303,14 +318,7 @@ async function submitParticipantRegistrationConsent(
   accessToken: string,
   consent: Pick<ReferralRegistrationInput, "locale" | "policyVersion" | "consentAccepted">,
 ): Promise<ParticipantRegistrationActionResult> {
-  const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-  if (!apiOriginValue) {
-    throw new ReferralAuthConfigurationError(
-      "missing_configuration",
-      "Missing server configuration: VITE_API_ORIGIN",
-    );
-  }
-  const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+  const apiOrigin = requiredApiOrigin();
   const response = await fetch(`${apiOrigin}/participant/registration-consent`, {
     method: "POST",
     headers: {
@@ -321,7 +329,7 @@ async function submitParticipantRegistrationConsent(
     body: JSON.stringify(consent),
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(referralApiTimeoutMs),
   });
   if (response.status === 401) return "invalid";
   if (response.status === 409) return "policy-changed";
@@ -351,9 +359,11 @@ export async function registerReferralUser(
     return "unavailable";
   }
   const supabase = createReferralSupabaseClient();
+  const requestOrigin = resolveRequestOrigin();
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
+    ...(requestOrigin ? { options: { emailRedirectTo: `${requestOrigin}/login` } } : {}),
   });
   if (error) {
     reportAuthFailure("sign_up", error, "supabase");
@@ -411,21 +421,14 @@ export async function loadParticipantRegistrationPolicy(
   locale: ReferralSubmissionLocale,
 ): Promise<ParticipantRegistrationPolicyState> {
   try {
-    const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-    if (!apiOriginValue) {
-      throw new ReferralAuthConfigurationError(
-        "missing_configuration",
-        "Missing server configuration: VITE_API_ORIGIN",
-      );
-    }
-    const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+    const apiOrigin = requiredApiOrigin();
     const response = await fetch(
       `${apiOrigin}/participant/registration-policy?locale=${encodeURIComponent(locale)}`,
       {
         headers: { Accept: "application/json" },
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(referralApiTimeoutMs),
       },
     );
     if (!response.ok)
@@ -554,20 +557,13 @@ export async function loadParticipantFoundation(): Promise<
   ReferralAuthState | "registration-required"
 > {
   return loadReferralAuthState(async (accessToken) => {
-    const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-    if (!apiOriginValue) {
-      throw new ReferralAuthConfigurationError(
-        "missing_configuration",
-        "Missing server configuration: VITE_API_ORIGIN",
-      );
-    }
-    const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+    const apiOrigin = requiredApiOrigin();
     const response = await fetch(`${apiOrigin}/participant/bootstrap`, {
       method: "POST",
       headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (response.status === 401) return "signed-out";
     if (response.status === 409) {
@@ -825,14 +821,7 @@ export async function loadParticipantDashboard(): Promise<
 > {
   let dashboard: ParticipantDashboard | undefined;
   const authState = await loadReferralAuthState(async (accessToken) => {
-    const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-    if (!apiOriginValue) {
-      throw new ReferralAuthConfigurationError(
-        "missing_configuration",
-        "Missing server configuration: VITE_API_ORIGIN",
-      );
-    }
-    const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+    const apiOrigin = requiredApiOrigin();
     const headers = {
       Accept: "application/json",
       Authorization: ["Bearer", accessToken].join(" "),
@@ -842,7 +831,7 @@ export async function loadParticipantDashboard(): Promise<
       headers,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (bootstrapResponse.status === 401) return "signed-out";
     if (bootstrapResponse.status === 409) {
@@ -871,7 +860,7 @@ export async function loadParticipantDashboard(): Promise<
       headers,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (overviewResponse.status === 401) return "signed-out";
     if (!overviewResponse.ok)
@@ -884,7 +873,7 @@ export async function loadParticipantDashboard(): Promise<
       headers,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (referralLinkResponse.status === 401) return "signed-out";
     if (!referralLinkResponse.ok)
@@ -900,7 +889,7 @@ export async function loadParticipantDashboard(): Promise<
       headers,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (referralsResponse.status === 401) return "signed-out";
     if (!referralsResponse.ok)
@@ -913,7 +902,7 @@ export async function loadParticipantDashboard(): Promise<
       headers,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (rewardsResponse.status === 401) return "signed-out";
     if (!rewardsResponse.ok)
@@ -933,14 +922,7 @@ export async function loadParticipantReferralSubmissionPolicy(
 ): Promise<ParticipantReferralSubmissionPolicyState> {
   let state: ParticipantReferralSubmissionPolicyState = "unavailable";
   const authState = await loadReferralAuthState(async (accessToken) => {
-    const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-    if (!apiOriginValue) {
-      throw new ReferralAuthConfigurationError(
-        "missing_configuration",
-        "Missing server configuration: VITE_API_ORIGIN",
-      );
-    }
-    const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+    const apiOrigin = requiredApiOrigin();
     const headers = {
       Accept: "application/json",
       Authorization: `Bearer ${accessToken}`,
@@ -950,7 +932,7 @@ export async function loadParticipantReferralSubmissionPolicy(
       headers,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (bootstrapResponse.status === 401) return "signed-out";
     if (bootstrapResponse.status === 409) {
@@ -982,7 +964,7 @@ export async function loadParticipantReferralSubmissionPolicy(
         headers,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(referralApiTimeoutMs),
       },
     );
     if (response.status === 401) return "signed-out";
@@ -1035,14 +1017,7 @@ export async function submitParticipantReferral(
   let result: ParticipantReferralSubmissionActionResult = { status: "unavailable" };
   try {
     const authState = await loadReferralAuthState(async (accessToken) => {
-      const apiOriginValue = import.meta.env["VITE_API_ORIGIN"];
-      if (!apiOriginValue) {
-        throw new ReferralAuthConfigurationError(
-          "missing_configuration",
-          "Missing server configuration: VITE_API_ORIGIN",
-        );
-      }
-      const apiOrigin = validateOrigin(apiOriginValue, "VITE_API_ORIGIN");
+      const apiOrigin = requiredApiOrigin();
       const response = await fetch(`${apiOrigin}/participant/referrals`, {
         method: "POST",
         headers: {
@@ -1053,7 +1028,7 @@ export async function submitParticipantReferral(
         body: JSON.stringify(input),
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(referralApiTimeoutMs),
       });
 
       if (response.status === 401) {

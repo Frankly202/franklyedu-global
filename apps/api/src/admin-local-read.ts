@@ -242,3 +242,269 @@ export function createLocalAdminRead(
     },
   };
 }
+
+function parseBooleanFlag(
+  value: string | undefined,
+  label: string,
+): boolean | undefined {
+  if (value === undefined || value === "") return undefined;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new Error(`Invalid ${label} flag.`);
+}
+
+function parseStagingSsl(
+  env: NodeJS.ProcessEnv,
+): { rejectUnauthorized: boolean; ca?: string } {
+  const ca = env["ADMIN_DB_SSL_CA"]?.trim();
+  const rejectUnauthorized = parseBooleanFlag(
+    env["ADMIN_DB_SSL_REJECT_UNAUTHORIZED"],
+    "staging database TLS",
+  );
+  if (ca) {
+    return { ca, rejectUnauthorized: rejectUnauthorized ?? true };
+  }
+  return { rejectUnauthorized: rejectUnauthorized ?? true };
+}
+
+function createManagedPool(options: {
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  password: string;
+  ssl: { rejectUnauthorized: boolean; ca?: string };
+}): Pool {
+  const pool = new Pool({
+    ...options,
+    max: 2,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 10_000,
+  });
+  pool.on("error", (error) => {
+    console.error(
+      JSON.stringify({
+        event: "admin_db_pool_error",
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      }),
+    );
+  });
+  return pool;
+}
+
+export function createStagingAdminRead(
+  config: ApiConfig,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  const enabled = parseBooleanFlag(
+    env["ADMIN_STAGING_READ_ENABLED"],
+    "staging administrator read",
+  );
+  const settingsEnabled = parseBooleanFlag(
+    env["ADMIN_STAGING_SETTINGS_ENABLED"],
+    "staging administrator settings",
+  );
+  const duplicateEnabled = parseBooleanFlag(
+    env["ADMIN_STAGING_DUPLICATES_ENABLED"],
+    "staging duplicate review",
+  );
+  const referralReviewEnabled = parseBooleanFlag(
+    env["ADMIN_STAGING_REFERRAL_REVIEW_ENABLED"],
+    "staging referral review",
+  );
+  const admissionVerificationEnabled = parseBooleanFlag(
+    env["ADMIN_STAGING_ADMISSIONS_ENABLED"],
+    "staging admission verification",
+  );
+  const rewardEnabled = parseBooleanFlag(
+    env["ADMIN_STAGING_REWARDS_ENABLED"],
+    "staging reward decision",
+  );
+  const privacyRequestsEnabled = parseBooleanFlag(
+    env["ADMIN_STAGING_PRIVACY_REQUESTS_ENABLED"],
+    "staging privacy request",
+  );
+
+  if (!enabled) {
+    if (
+      settingsEnabled ||
+      duplicateEnabled ||
+      referralReviewEnabled ||
+      admissionVerificationEnabled ||
+      rewardEnabled ||
+      privacyRequestsEnabled
+    ) {
+      throw new Error(
+        "Staging administrator features require the staging read adapter.",
+      );
+    }
+    return null;
+  }
+
+  if (env["ADMIN_READ_LOCAL_ENABLED"] === "true") {
+    throw new Error(
+      "Local and staging administrator database adapters cannot both be enabled.",
+    );
+  }
+
+  if (config.supabaseUrl.protocol !== "https:") {
+    throw new Error(
+      "Staging administrator database reads require an HTTPS Supabase URL.",
+    );
+  }
+
+  const host = env["ADMIN_DB_HOST"]?.trim();
+  const port = Number(env["ADMIN_DB_PORT"] ?? "5432");
+  const database = env["ADMIN_DB_NAME"]?.trim() || "postgres";
+  const userSuffix = env["ADMIN_DB_USER_SUFFIX"]?.trim() || "";
+  const password = env["ADMIN_READ_DB_PASSWORD"];
+  if (
+    !host ||
+    /\s/.test(host) ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535 ||
+    !password
+  ) {
+    throw new Error(
+      "Staging administrator database configuration is unavailable.",
+    );
+  }
+
+  const ssl = parseStagingSsl(env);
+  const cursors = createAdminReadCursorService(env);
+  const roleUser = (role: string) => `${role}${userSuffix}`;
+
+  const pool = createManagedPool({
+    host,
+    port,
+    database,
+    user: roleUser("referral_admin_read_api"),
+    password,
+    ssl,
+  });
+
+  let settingsPool: Pool | undefined;
+  let duplicatePool: Pool | undefined;
+  let referralReviewPool: Pool | undefined;
+  let admissionVerificationPool: Pool | undefined;
+  let rewardPool: Pool | undefined;
+  let privacyRequestsPool: Pool | undefined;
+
+  if (settingsEnabled) {
+    const settingsPassword = env["ADMIN_SETTINGS_DB_PASSWORD"];
+    if (!settingsPassword)
+      throw new Error(
+        "Staging administrator settings configuration is unavailable.",
+      );
+    settingsPool = createManagedPool({
+      host,
+      port,
+      database,
+      user: roleUser("referral_admin_settings_api"),
+      password: settingsPassword,
+      ssl,
+    });
+  }
+  if (duplicateEnabled) {
+    const duplicatePassword = env["ADMIN_DUPLICATES_DB_PASSWORD"];
+    if (!duplicatePassword)
+      throw new Error("Staging duplicate review configuration is unavailable.");
+    duplicatePool = createManagedPool({
+      host,
+      port,
+      database,
+      user: roleUser("referral_admin_duplicate_api"),
+      password: duplicatePassword,
+      ssl,
+    });
+  }
+  if (referralReviewEnabled) {
+    const referralReviewPassword = env["ADMIN_REFERRAL_REVIEW_DB_PASSWORD"];
+    if (!referralReviewPassword)
+      throw new Error("Staging referral review configuration is unavailable.");
+    referralReviewPool = createManagedPool({
+      host,
+      port,
+      database,
+      user: roleUser("referral_admin_review_api"),
+      password: referralReviewPassword,
+      ssl,
+    });
+  }
+  if (admissionVerificationEnabled) {
+    const admissionVerificationPassword = env["ADMIN_ADMISSIONS_DB_PASSWORD"];
+    if (!admissionVerificationPassword)
+      throw new Error(
+        "Staging admission verification configuration is unavailable.",
+      );
+    admissionVerificationPool = createManagedPool({
+      host,
+      port,
+      database,
+      user: roleUser("referral_admin_verification_api"),
+      password: admissionVerificationPassword,
+      ssl,
+    });
+  }
+  if (rewardEnabled) {
+    const rewardPassword = env["ADMIN_REWARDS_DB_PASSWORD"];
+    if (!rewardPassword)
+      throw new Error("Staging reward decision configuration is unavailable.");
+    rewardPool = createManagedPool({
+      host,
+      port,
+      database,
+      user: roleUser("referral_admin_reward_api"),
+      password: rewardPassword,
+      ssl,
+    });
+  }
+  if (privacyRequestsEnabled) {
+    const privacyRequestsPassword = env["ADMIN_PRIVACY_REQUESTS_DB_PASSWORD"];
+    if (!privacyRequestsPassword)
+      throw new Error("Staging privacy request configuration is unavailable.");
+    privacyRequestsPool = createManagedPool({
+      host,
+      port,
+      database,
+      user: roleUser("referral_privacy_requests_api"),
+      password: privacyRequestsPassword,
+      ssl,
+    });
+  }
+
+  return {
+    services: createAdminPostgresReadServices(pool, Boolean(rewardEnabled)),
+    cursors,
+    settings: settingsPool
+      ? createAdminPostgresSettings(settingsPool)
+      : undefined,
+    duplicates: duplicatePool
+      ? createAdminPostgresDuplicates(duplicatePool)
+      : undefined,
+    referralReview: referralReviewPool
+      ? createAdminPostgresReferralReview(referralReviewPool)
+      : undefined,
+    admissionVerification: admissionVerificationPool
+      ? createAdminPostgresAdmissionsVerification(admissionVerificationPool)
+      : undefined,
+    rewards: rewardPool
+      ? createAdminPostgresRewardDecisions(rewardPool)
+      : undefined,
+    privacyRequests: privacyRequestsPool
+      ? createAdminPostgresPrivacyRequests(privacyRequestsPool)
+      : undefined,
+    close: async () => {
+      await Promise.all([
+        pool.end(),
+        ...(settingsPool ? [settingsPool.end()] : []),
+        ...(duplicatePool ? [duplicatePool.end()] : []),
+        ...(referralReviewPool ? [referralReviewPool.end()] : []),
+        ...(admissionVerificationPool ? [admissionVerificationPool.end()] : []),
+        ...(rewardPool ? [rewardPool.end()] : []),
+        ...(privacyRequestsPool ? [privacyRequestsPool.end()] : []),
+      ]);
+    },
+  };
+}

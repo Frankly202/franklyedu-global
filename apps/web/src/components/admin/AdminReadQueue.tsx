@@ -9,6 +9,7 @@ import {
   adminAreas,
   adminLabel,
   canManageProgramme,
+  isLiveAdminDatabase,
   type AdminQueueRow,
   type AdminReadSearch,
   type AdminWorkspaceData,
@@ -200,13 +201,13 @@ export function AdminReadQueue({ data, loading }: { data: AdminWorkspaceData; lo
           <p role="status" aria-live="polite" className="px-2 pb-4 text-xs text-muted-foreground">
             {shown.rows.length === 0
               ? "No matching records."
-              : `${shown.rows.length} ${data.source === "local-database" ? "records" : "synthetic records"} on this page. Not a programme total.`}
+              : `${shown.rows.length} ${isLiveAdminDatabase(data.source) ? "records" : "synthetic records"} on this page. Not a programme total.`}
           </p>
           {shown.rows.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-muted/40 p-8 text-center">
               <h3 className="text-lg font-semibold text-navy">Your queue is clear</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                No {data.source === "local-database" ? "" : "synthetic "}records match this filter.
+                No {isLiveAdminDatabase(data.source) ? "" : "synthetic "}records match this filter.
                 Try another status or reset the queue.
               </p>
               <button
@@ -244,25 +245,25 @@ export function AdminReadQueue({ data, loading }: { data: AdminWorkspaceData; lo
                     key={`${search.view}-${row.id}`}
                     row={row}
                     canRead={canRead}
-                    localDatabase={data.source === "local-database"}
+                    localDatabase={isLiveAdminDatabase(data.source)}
                     canReview={
                       search.view === "duplicates" &&
-                      data.source === "local-database" &&
+                      isLiveAdminDatabase(data.source) &&
                       data.capabilities.includes("duplicates.review.record")
                     }
                     canReviewReferral={
                       search.view === "referrals" &&
-                      data.source === "local-database" &&
+                      isLiveAdminDatabase(data.source) &&
                       data.capabilities.includes("referrals.review.record")
                     }
                     canVerifyAdmission={
                       search.view === "referrals" &&
-                      data.source === "local-database" &&
+                      isLiveAdminDatabase(data.source) &&
                       data.capabilities.includes("admissions.verification.record")
                     }
                     canDecideReward={
                       search.view === "referrals" &&
-                      data.source === "local-database" &&
+                      isLiveAdminDatabase(data.source) &&
                       data.capabilities.includes("rewards.qualification.decide")
                     }
                   />

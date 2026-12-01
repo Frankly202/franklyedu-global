@@ -14,7 +14,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { canManageProgramme, type AdminWorkspaceData } from "@/lib/admin-reads";
+import {
+  canManageProgramme,
+  isLiveAdminDatabase,
+  type AdminWorkspaceData,
+} from "@/lib/admin-reads";
 
 function formatAmount(amount: string, currency: string) {
   const separator = amount.indexOf(".");
@@ -203,13 +207,15 @@ export function AdminOverview({
               <ShieldCheck aria-hidden="true" className="h-8 w-8" /> Secure &amp; Transparent
             </h2>
             <ul className="mt-4 space-y-3 text-sm">
-              {(data.source === "local-database"
+              {(isLiveAdminDatabase(data.source)
                 ? [
                     "Administrator access is checked",
                     "Participant records remain owner-scoped",
                     "Activity is recorded",
                     canManageProgramme(data.capabilities)
-                      ? "Authorized local decisions are enabled"
+                      ? data.source === "staging-database"
+                        ? "Authorized staging decisions are enabled"
+                        : "Authorized local decisions are enabled"
                       : "Read-only local workspace",
                   ]
                 : [

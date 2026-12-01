@@ -14,6 +14,7 @@ import type { ReferralLoginCredentials } from "./referral-auth-validation";
 
 type AdminAuthState = "signed-in" | "signed-out" | "unavailable" | "disabled";
 const allowLogin = createReferralLoginLimit();
+const adminApiTimeoutMs = 25_000;
 
 function localOrigin(value: string | undefined): string | null {
   if (!value) return null;
@@ -35,14 +36,74 @@ function localOrigin(value: string | undefined): string | null {
   }
 }
 
+function httpsOrigin(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    )
+      return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function isLocalAdminDev(): boolean {
+  return Boolean(import.meta.env.DEV) && process.env["NODE_ENV"] !== "production";
+}
+
+export function isStagingAdminEnabled(): boolean {
+  return (
+    process.env["VERCEL_ENV"] !== "production" && process.env["ADMIN_STAGING_ENABLED"] === "true"
+  );
+}
+
+export function isAdminFeatureEnabled(localFlag: string, stagingFlag: string): boolean {
+  if (isLocalAdminDev()) {
+    return process.env["ADMIN_READ_LOCAL_ENABLED"] === "true" && process.env[localFlag] === "true";
+  }
+  if (isStagingAdminEnabled()) {
+    return (
+      process.env["ADMIN_STAGING_READ_ENABLED"] === "true" && process.env[stagingFlag] === "true"
+    );
+  }
+  return false;
+}
+
 function configuration() {
-  if (!import.meta.env.DEV || process.env["NODE_ENV"] === "production") return null;
-  const supabaseUrl = localOrigin(process.env["SUPABASE_URL"]);
-  const apiOrigin = localOrigin(import.meta.env["VITE_API_ORIGIN"]);
-  const requestOrigin = localOrigin(new URL(getRequest().url).origin);
-  const anonKey = process.env["SUPABASE_ANON_KEY"];
-  if (!supabaseUrl || !apiOrigin || !requestOrigin || !anonKey) return null;
-  return { supabaseUrl, apiOrigin, anonKey };
+  const apiOriginRaw = process.env["VITE_API_ORIGIN"]?.trim() || import.meta.env["VITE_API_ORIGIN"];
+  const anonKey = process.env["SUPABASE_ANON_KEY"]?.trim();
+  if (isLocalAdminDev()) {
+    const supabaseUrl = localOrigin(process.env["SUPABASE_URL"]);
+    const apiOrigin = localOrigin(apiOriginRaw);
+    const requestOrigin = localOrigin(new URL(getRequest().url).origin);
+    if (!supabaseUrl || !apiOrigin || !requestOrigin || !anonKey) return null;
+    return { supabaseUrl, apiOrigin, anonKey, isSecure: false, mode: "local" as const };
+  }
+  if (isStagingAdminEnabled()) {
+    const supabaseUrl = httpsOrigin(process.env["SUPABASE_URL"]);
+    const apiOrigin = httpsOrigin(apiOriginRaw);
+    const requestOrigin = httpsOrigin(new URL(getRequest().url).origin);
+    const proofSecret = process.env["ADMIN_SESSION_PROOF_SECRET"]?.trim();
+    if (
+      !supabaseUrl ||
+      !apiOrigin ||
+      !requestOrigin ||
+      !anonKey ||
+      !proofSecret ||
+      !/^[0-9a-f]{64}$/i.test(proofSecret)
+    )
+      return null;
+    return { supabaseUrl, apiOrigin, anonKey, isSecure: true, mode: "staging" as const };
+  }
+  return null;
 }
 
 function privateResponse() {
@@ -50,26 +111,30 @@ function privateResponse() {
   setResponseHeader("Pragma", "no-cache");
 }
 
-function adminCookies() {
-  const providerName = getAdminProviderCookieOptions(false).name;
-  const proofName = getAdminCookieOptions(false).name;
+function adminCookies(isSecure: boolean) {
+  const providerName = getAdminProviderCookieOptions(isSecure).name;
+  const proofName = getAdminCookieOptions(isSecure).name;
   return parseCookieHeader(getRequest().headers.get("cookie") ?? "").filter(
     ({ name }) =>
       name === proofName || name === providerName || name.startsWith(`${providerName}.`),
   );
 }
 
-function clearCookies(): string[] {
-  const provider = getAdminProviderCookieOptions(false);
-  const proof = getAdminCookieOptions(false);
-  const names = new Set([proof.name, provider.name, ...adminCookies().map(({ name }) => name)]);
+function clearCookies(isSecure: boolean): string[] {
+  const provider = getAdminProviderCookieOptions(isSecure);
+  const proof = getAdminCookieOptions(isSecure);
+  const names = new Set([
+    proof.name,
+    provider.name,
+    ...adminCookies(isSecure).map(({ name }) => name),
+  ]);
   return [...names].map((name) =>
     serializeCookieHeader(name, "", { ...(name === proof.name ? proof : provider), maxAge: 0 }),
   );
 }
 
 function client(config: NonNullable<ReturnType<typeof configuration>>, pending: string[]) {
-  const options = getAdminProviderCookieOptions(false);
+  const options = getAdminProviderCookieOptions(config.isSecure);
   const rawNames = (getRequest().headers.get("cookie") ?? "")
     .split(";")
     .map((part) => {
@@ -79,7 +144,7 @@ function client(config: NonNullable<ReturnType<typeof configuration>>, pending: 
     .filter((name) => name === options.name || name.startsWith(`${options.name}.`));
   if (new Set(rawNames).size !== rawNames.length)
     throw new Error("Ambiguous administrator cookies.");
-  const cookies = adminCookies().filter(
+  const cookies = adminCookies(config.isSecure).filter(
     ({ name }) => name === options.name || name.startsWith(`${options.name}.`),
   );
   return createServerClient(config.supabaseUrl, config.anonKey, {
@@ -93,6 +158,7 @@ function client(config: NonNullable<ReturnType<typeof configuration>>, pending: 
             serializeCookieHeader(name, value, {
               ...cookieOptions,
               httpOnly: true,
+              secure: config.isSecure,
               sameSite: "lax",
               path: "/",
             }),
@@ -108,7 +174,7 @@ async function authorize(apiOrigin: string, proof: string, token: string): Promi
     headers: { authorization: `Bearer ${proof}`, "x-admin-user-token": token },
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(adminApiTimeoutMs),
   });
   if (response.status === 401 || response.status === 403) return false;
   if (!response.ok) throw new Error("Administrator authorization is unavailable.");
@@ -151,7 +217,7 @@ export async function adminLogin(credentials: ReferralLoginCredentials): Promise
     const { data, error } = await supabase.auth.signInWithPassword(credentials);
     if (error) {
       if (error.status === 400 || error.status === 401 || error.status === 403) {
-        setCookies(clearCookies());
+        setCookies(clearCookies(config.isSecure));
         return "signed-out";
       }
       throw new Error("Administrator sign-in is unavailable.");
@@ -171,13 +237,14 @@ export async function adminLogin(credentials: ReferralLoginCredentials): Promise
       const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
       if (signOutError) throw new Error("Administrator session cleanup is unavailable.");
       createdSession = false;
-      setCookies(clearCookies());
+      setCookies(clearCookies(config.isSecure));
       return "signed-out";
     }
+    const proofCookie = getAdminCookieOptions(config.isSecure);
     setCookies([
-      ...clearCookies(),
+      ...clearCookies(config.isSecure),
       ...pending,
-      serializeCookieHeader(getAdminCookieOptions(false).name, proof, getAdminCookieOptions(false)),
+      serializeCookieHeader(proofCookie.name, proof, proofCookie),
     ]);
     return "signed-in";
   } catch (error) {
@@ -201,7 +268,7 @@ export async function adminLogin(credentials: ReferralLoginCredentials): Promise
         );
       }
     }
-    setCookies(clearCookies());
+    setCookies(clearCookies(config.isSecure));
     return "unavailable";
   }
 }
@@ -210,7 +277,10 @@ export async function adminSession(): Promise<AdminAuthState> {
   privateResponse();
   const config = configuration();
   if (!config) return "disabled";
-  const proof = readAdminSessionCredential(getRequest().headers.get("cookie") ?? "", false);
+  const proof = readAdminSessionCredential(
+    getRequest().headers.get("cookie") ?? "",
+    config.isSecure,
+  );
   if (!proof) return "signed-out";
   const pending: string[] = [];
   try {
@@ -219,12 +289,12 @@ export async function adminSession(): Promise<AdminAuthState> {
     if (session.error && !isRejectedReferralSession(session.error))
       throw new Error("Administrator provider session is unavailable.");
     if (session.error || !session.data.session) {
-      setCookies(clearCookies());
+      setCookies(clearCookies(config.isSecure));
       return "signed-out";
     }
     const token = session.data.session.access_token;
     if (!(await authorize(config.apiOrigin, proof, token))) {
-      setCookies(clearCookies());
+      setCookies(clearCookies(config.isSecure));
       return "signed-out";
     }
     const verified = await supabase.auth.getUser(token);
@@ -233,14 +303,8 @@ export async function adminSession(): Promise<AdminAuthState> {
     const binding = parseVerifiedSession(token, verified.data.user.id);
     if (!binding) throw new Error("Administrator session binding is unavailable.");
     const renewed = createAdminProofService().issue(binding);
-    setCookies([
-      ...pending,
-      serializeCookieHeader(
-        getAdminCookieOptions(false).name,
-        renewed,
-        getAdminCookieOptions(false),
-      ),
-    ]);
+    const proofCookie = getAdminCookieOptions(config.isSecure);
+    setCookies([...pending, serializeCookieHeader(proofCookie.name, renewed, proofCookie)]);
     return "signed-in";
   } catch (error) {
     console.error(
@@ -249,15 +313,18 @@ export async function adminSession(): Promise<AdminAuthState> {
         errorType: error instanceof Error ? error.name : "UnknownError",
       }),
     );
-    setCookies(clearCookies());
+    setCookies(clearCookies(config.isSecure));
     return "unavailable";
   }
 }
 
 export async function localAdminReadTransport() {
   const config = configuration();
-  if (!config) throw new Error("Local administrator reads are unavailable.");
-  const proof = readAdminSessionCredential(getRequest().headers.get("cookie") ?? "", false);
+  if (!config) throw new Error("Administrator reads are unavailable.");
+  const proof = readAdminSessionCredential(
+    getRequest().headers.get("cookie") ?? "",
+    config.isSecure,
+  );
   if (!proof) return null;
   const pending: string[] = [];
   try {
@@ -266,12 +333,12 @@ export async function localAdminReadTransport() {
     if (session.error && !isRejectedReferralSession(session.error))
       throw new Error("Administrator provider session is unavailable.");
     if (session.error || !session.data.session) {
-      setCookies(clearCookies());
+      setCookies(clearCookies(config.isSecure));
       return null;
     }
     const token = session.data.session.access_token;
     if (!(await authorize(config.apiOrigin, proof, token))) {
-      setCookies(clearCookies());
+      setCookies(clearCookies(config.isSecure));
       return null;
     }
     const verified = await supabase.auth.getUser(token);
@@ -280,14 +347,8 @@ export async function localAdminReadTransport() {
     const binding = parseVerifiedSession(token, verified.data.user.id);
     if (!binding) throw new Error("Administrator session binding is unavailable.");
     const renewed = createAdminProofService().issue(binding);
-    setCookies([
-      ...pending,
-      serializeCookieHeader(
-        getAdminCookieOptions(false).name,
-        renewed,
-        getAdminCookieOptions(false),
-      ),
-    ]);
+    const proofCookie = getAdminCookieOptions(config.isSecure);
+    setCookies([...pending, serializeCookieHeader(proofCookie.name, renewed, proofCookie)]);
     return {
       credential: renewed,
       transport: (path: string, init: RequestInit) => {
@@ -299,7 +360,7 @@ export async function localAdminReadTransport() {
       },
     };
   } catch (error) {
-    setCookies(clearCookies());
+    setCookies(clearCookies(config.isSecure));
     throw error;
   }
 }
@@ -323,6 +384,6 @@ export async function adminLogout(): Promise<AdminAuthState> {
     );
     return "unavailable";
   } finally {
-    setCookies(clearCookies());
+    setCookies(clearCookies(config.isSecure));
   }
 }

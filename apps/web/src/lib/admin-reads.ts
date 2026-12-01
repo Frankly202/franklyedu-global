@@ -97,10 +97,14 @@ export interface AdminWorkspaceData {
   search: AdminReadSearch;
   capabilities: AdminCapability[];
   result: AdminQueueResult;
-  source?: "local-database";
+  source?: "local-database" | "staging-database";
   overview?: { status: "ready"; data: AdminOverview } | { status: "unavailable" };
   activity?: AdminQueueResult;
   settings?: AdminSettings;
+}
+
+export function isLiveAdminDatabase(source?: AdminWorkspaceData["source"]): boolean {
+  return source === "local-database" || source === "staging-database";
 }
 
 export function canManageProgramme(capabilities: readonly AdminCapability[]) {

@@ -7,7 +7,7 @@ import {
   validatePrivacyRequestCreateResult,
   type PrivacyRequestType,
 } from "../../../../api/src/admin-privacy-requests";
-import type { AdminWorkspaceData } from "@/lib/admin-reads";
+import { isLiveAdminDatabase, type AdminWorkspaceData } from "@/lib/admin-reads";
 import { runPrivacyRequestOperation } from "@/lib/admin-privacy-requests.functions";
 import type { PrivacyOperation } from "@/lib/admin-privacy-requests.functions";
 
@@ -50,7 +50,7 @@ export function AdminPrivacyRequests({
   loading: boolean;
 }) {
   const canRead = data.capabilities.includes("privacy.requests.read");
-  if (data.source !== "local-database" || !canRead) return null;
+  if (!isLiveAdminDatabase(data.source) || !canRead) return null;
   return <PrivacyRegister data={data} loading={loading} />;
 }
 

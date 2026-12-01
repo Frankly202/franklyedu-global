@@ -12,12 +12,11 @@ import { isBigintId } from "../../../api/src/admin-read";
 type ReviewResult = "saved" | "invalid" | "conflict" | "denied" | "unavailable";
 type HistoryResult =
   { status: "ready"; history: DuplicateHistory } | { status: "invalid" | "denied" | "unavailable" };
-function localEnabled() {
-  return (
-    import.meta.env.DEV &&
-    process.env["NODE_ENV"] !== "production" &&
-    process.env["ADMIN_READ_LOCAL_ENABLED"] === "true" &&
-    process.env["ADMIN_DUPLICATES_LOCAL_ENABLED"] === "true"
+async function duplicatesEnabled() {
+  const { isAdminFeatureEnabled } = await import("./admin-login.server");
+  return isAdminFeatureEnabled(
+    "ADMIN_DUPLICATES_LOCAL_ENABLED",
+    "ADMIN_STAGING_DUPLICATES_ENABLED",
   );
 }
 function parseHistoryRequest(value: unknown): { id: string; before: string | null } | null {
@@ -45,7 +44,7 @@ export const getDuplicateHistory = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<HistoryResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return { status: "invalid" };
-    if (!localEnabled()) return { status: "unavailable" };
+    if (!(await duplicatesEnabled())) return { status: "unavailable" };
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -59,7 +58,7 @@ export const getDuplicateHistory = createServerFn({ method: "GET" })
           credentials: "omit",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(25_000),
         },
       );
       if (response.status === 401 || response.status === 403) return { status: "denied" };
@@ -81,7 +80,7 @@ export const submitDuplicateDecision = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ReviewResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
-    if (!localEnabled()) return "unavailable";
+    if (!(await duplicatesEnabled())) return "unavailable";
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -96,7 +95,7 @@ export const submitDuplicateDecision = createServerFn({ method: "POST" })
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (response.status === 401 || response.status === 403) return "denied";
       if (response.status === 409) return "conflict";

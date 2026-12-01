@@ -2,7 +2,10 @@ import { createClient } from "@supabase/supabase-js";
 
 import { createApiApp } from "./app.js";
 import { createSupabaseAdminSessionResolver } from "./admin-session.js";
-import { createLocalAdminRead } from "./admin-local-read.js";
+import {
+  createLocalAdminRead,
+  createStagingAdminRead,
+} from "./admin-local-read.js";
 import { createAccessTokenVerifier } from "./auth.js";
 import {
   createParticipantBootstrap,
@@ -36,7 +39,8 @@ try {
     supabaseUrl,
     config.supabaseAnonKey,
   );
-  const localAdminRead = createLocalAdminRead(config);
+  const localAdminRead =
+    createLocalAdminRead(config) ?? createStagingAdminRead(config);
 
   const app = createApiApp({
     allowedOrigins: config.allowedOrigins,

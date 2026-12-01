@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { GraduationCap, Handshake, LockKeyhole } from "lucide-react";
 import { parseSettingUpdate, type ProgrammeSetting } from "../../../../api/src/admin-settings";
 import { saveAdminSetting } from "@/lib/admin-settings.functions";
-import type { AdminWorkspaceData } from "@/lib/admin-reads";
+import { isLiveAdminDatabase, type AdminWorkspaceData } from "@/lib/admin-reads";
 
 function SettingEditor({ setting }: { setting: ProgrammeSetting }) {
   const [amount, setAmount] = useState(setting.amount ?? "");
@@ -140,7 +140,7 @@ export function AdminSettings({ data, loading }: { data: AdminWorkspaceData; loa
     !loading && data.settings?.partnerCommission?.status === "ready"
       ? data.settings.partnerCommission.data
       : null;
-  const canEdit = data.source === "local-database";
+  const canEdit = isLiveAdminDatabase(data.source);
 
   return (
     <section

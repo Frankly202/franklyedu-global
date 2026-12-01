@@ -9,7 +9,7 @@ import {
 import { AdminWorkspace } from "@/components/admin/AdminWorkspace";
 import { AdminQueueLoading } from "@/components/admin/AdminReadQueue";
 import { getAdminReadWorkspace } from "@/lib/admin-read.functions";
-import { parseAdminReadSearch } from "@/lib/admin-reads";
+import { isLiveAdminDatabase, parseAdminReadSearch } from "@/lib/admin-reads";
 import { getAdminWorkspaceMode } from "@/lib/admin-preview";
 import { pageMeta } from "@/lib/seo";
 import { brand } from "@/data/site";
@@ -18,12 +18,14 @@ export const Route = createFileRoute("/admin")({
   validateSearch: parseAdminReadSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
-    const mode = getAdminWorkspaceMode(import.meta.env.DEV);
-    if (mode === "disabled") throw redirect({ to: "/admin/login" });
     const { session, data } = await getAdminReadWorkspace({ data: deps });
-    if (data.source === "local-database" && session === "signed-out")
+    if (session === "disabled") throw redirect({ to: "/admin/login" });
+    if (isLiveAdminDatabase(data.source) && session === "signed-out")
       throw redirect({ to: "/admin/login" });
     if (session === "unavailable") throw new Error("Administrator session is unavailable.");
+    const mode =
+      data.source === "staging-database" ? "staging" : getAdminWorkspaceMode(import.meta.env.DEV);
+    if (mode === "disabled") throw redirect({ to: "/admin/login" });
     return { mode, data, authenticated: session === "signed-in" };
   },
   staleTime: 0,

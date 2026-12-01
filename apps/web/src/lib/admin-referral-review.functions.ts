@@ -11,12 +11,11 @@ type ReferralReviewResult =
 type ReferralReviewSaveResult = "saved" | "invalid" | "denied" | "conflict" | "unavailable";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function localEnabled() {
-  return (
-    import.meta.env.DEV &&
-    process.env["NODE_ENV"] !== "production" &&
-    process.env["ADMIN_READ_LOCAL_ENABLED"] === "true" &&
-    process.env["ADMIN_REFERRAL_REVIEW_LOCAL_ENABLED"] === "true"
+async function referralReviewEnabled() {
+  const { isAdminFeatureEnabled } = await import("./admin-login.server");
+  return isAdminFeatureEnabled(
+    "ADMIN_REFERRAL_REVIEW_LOCAL_ENABLED",
+    "ADMIN_STAGING_REFERRAL_REVIEW_ENABLED",
   );
 }
 
@@ -49,7 +48,7 @@ export const getReferralReviewHistory = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<ReferralReviewResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return { status: "invalid" };
-    if (!localEnabled()) return { status: "unavailable" };
+    if (!(await referralReviewEnabled())) return { status: "unavailable" };
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -63,7 +62,7 @@ export const getReferralReviewHistory = createServerFn({ method: "GET" })
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (response.status === 401 || response.status === 403) return { status: "denied" };
       if (!response.ok) return { status: "unavailable" };
@@ -87,7 +86,7 @@ export const submitReferralReviewTransition = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ReferralReviewSaveResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
-    if (!localEnabled()) return "unavailable";
+    if (!(await referralReviewEnabled())) return "unavailable";
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -102,7 +101,7 @@ export const submitReferralReviewTransition = createServerFn({ method: "POST" })
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(25_000),
       });
       if (response.status === 401 || response.status === 403) return "denied";
       if (response.status === 409) return "conflict";

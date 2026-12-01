@@ -122,7 +122,7 @@ function AdminLoginPage() {
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             {state === "disabled"
               ? "Administrator access is not enabled. No credentials are accepted, and no administrator session can be created from this page."
-              : "Use your separate administrator sign-in. This local flow does not enable production access."}
+              : "Use your separate administrator sign-in. Participant accounts cannot access this workspace."}
           </p>
           {state !== "disabled" &&
             (state === "signed-in" ? (

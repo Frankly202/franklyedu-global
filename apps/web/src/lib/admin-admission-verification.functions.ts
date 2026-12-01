@@ -14,12 +14,11 @@ type VerificationResult =
 type VerificationSaveResult = "saved" | "invalid" | "denied" | "conflict" | "unavailable";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function localEnabled() {
-  return (
-    import.meta.env.DEV &&
-    process.env["NODE_ENV"] !== "production" &&
-    process.env["ADMIN_READ_LOCAL_ENABLED"] === "true" &&
-    process.env["ADMIN_ADMISSIONS_LOCAL_ENABLED"] === "true"
+async function admissionsEnabled() {
+  const { isAdminFeatureEnabled } = await import("./admin-login.server");
+  return isAdminFeatureEnabled(
+    "ADMIN_ADMISSIONS_LOCAL_ENABLED",
+    "ADMIN_STAGING_ADMISSIONS_ENABLED",
   );
 }
 
@@ -54,7 +53,7 @@ export const getAdmissionVerificationHistory = createServerFn({
   .handler(async ({ data }): Promise<VerificationResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return { status: "invalid" };
-    if (!localEnabled()) return { status: "unavailable" };
+    if (!(await admissionsEnabled())) return { status: "unavailable" };
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -70,7 +69,7 @@ export const getAdmissionVerificationHistory = createServerFn({
           credentials: "omit",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(25_000),
         },
       );
       if (response.status === 401 || response.status === 403) return { status: "denied" };
@@ -97,7 +96,7 @@ export const recordAdmissionVerificationConfirmation = createServerFn({
   .handler(async ({ data }): Promise<VerificationSaveResult> => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!data) return "invalid";
-    if (!localEnabled()) return "unavailable";
+    if (!(await admissionsEnabled())) return "unavailable";
     try {
       const { localAdminReadTransport } = await import("./admin-login.server");
       const connection = await localAdminReadTransport();
@@ -114,7 +113,7 @@ export const recordAdmissionVerificationConfirmation = createServerFn({
           credentials: "omit",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(25_000),
         },
       );
       if (response.status === 401 || response.status === 403) return "denied";

@@ -11,21 +11,34 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
   .validator((input: unknown) => parseAdminReadSearch(input))
   .handler(async ({ data }): Promise<WorkspaceResponse> => {
     setResponseHeader("Cache-Control", "private, no-store");
+    const { isLocalAdminDev, isStagingAdminEnabled } = await import("./admin-login.server");
+    const localDev = isLocalAdminDev();
+    const stagingEnabled = !localDev && isStagingAdminEnabled();
     // Keep mock records and synthetic credentials off the browser and out of deployed builds.
-    if (!import.meta.env.DEV)
+    if (!localDev && !stagingEnabled)
       return {
         session: "disabled",
         data: { search: data, capabilities: [], result: { status: "unavailable" } },
       };
-    const localRead = process.env["ADMIN_READ_LOCAL_ENABLED"];
-    if (localRead && localRead !== "false" && localRead !== "true") {
+
+    const readFlag = stagingEnabled
+      ? process.env["ADMIN_STAGING_READ_ENABLED"]
+      : process.env["ADMIN_READ_LOCAL_ENABLED"];
+    if (readFlag && readFlag !== "false" && readFlag !== "true") {
       console.error(JSON.stringify({ event: "admin_local_read_configuration_invalid" }));
       return {
         session: "unavailable",
         data: { search: data, capabilities: [], result: { status: "unavailable" } },
       };
     }
-    if (localRead === "true") {
+    if (stagingEnabled && readFlag !== "true") {
+      return {
+        session: "disabled",
+        data: { search: data, capabilities: [], result: { status: "unavailable" } },
+      };
+    }
+    if (readFlag === "true") {
+      const source = stagingEnabled ? ("staging-database" as const) : ("local-database" as const);
       try {
         const [
           { loadAdminRead, loadAdminDashboard, loadAdminSettings },
@@ -42,7 +55,7 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
               search: data,
               capabilities: [],
               result: { status: "expired" },
-              source: "local-database",
+              source,
             },
           };
         const workspace = await loadAdminRead(data, connection.transport, connection.credential);
@@ -67,7 +80,7 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
                 search: data,
                 capabilities: [],
                 result: { status: "expired" },
-                source: "local-database",
+                source,
               },
             };
           if (dashboard) {
@@ -78,7 +91,7 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
         }
         return {
           session: workspace.result.status === "expired" ? "signed-out" : "signed-in",
-          data: { ...workspace, source: "local-database" },
+          data: { ...workspace, source },
         };
       } catch (error) {
         console.error(
@@ -93,7 +106,7 @@ export const getAdminReadWorkspace = createServerFn({ method: "GET" })
             search: data,
             capabilities: [],
             result: { status: "unavailable" },
-            source: "local-database",
+            source,
           },
         };
       }
