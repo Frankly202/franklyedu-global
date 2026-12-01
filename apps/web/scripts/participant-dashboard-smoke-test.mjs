@@ -192,8 +192,8 @@ try {
       `Participant dashboard overflows at ${width}px.`,
     );
     const image = page.locator('svg image[href="/background/referral-background.png"]');
-    assert.equal(await image.count(), 1);
-    assert.equal(await image.locator("..").getAttribute("viewBox"), "0 112 690 303");
+    assert.equal(await image.count(), 0);
+    assert.equal(await page.locator("[data-participant-workspace]").count(), 1);
   }
   await page.setViewportSize({ width: 375, height: 900 });
   for (const [locale, verification] of [

@@ -178,6 +178,7 @@ export interface ReferralTranslation {
     policyUnavailable: string;
     policyChanged: string;
     validationError: string;
+    rateLimited: string;
     unavailable: string;
     confirmationRequired: string;
     submit: string;
@@ -210,6 +211,10 @@ export interface ReferralTranslation {
     submit: string;
     submitting: string;
     signedIn: string;
+    emailConfirmed: string;
+    linkExpired: string;
+    linkInvalid: string;
+    forgotPassword: string;
     invalidCredentials: string;
     unavailable: string;
     signOut: string;
@@ -466,6 +471,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       policyChanged:
         "The privacy notice changed. Reload this page and review the current notice before continuing.",
       validationError: "Check your details, matching passwords, and required consent.",
+      rateLimited:
+        "Too many registration attempts were sent recently. Please wait a few minutes and try again.",
       unavailable: "Registration could not be completed. Please try again later.",
       confirmationRequired:
         "Your request was received. If email confirmation is required, complete it and log in; otherwise, log in to continue.",
@@ -502,6 +509,11 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submit: "Log in",
       submitting: "Logging in…",
       signedIn: "You are signed in.",
+      emailConfirmed: "Your email address has been confirmed. Log in below to continue.",
+      linkExpired:
+        "This confirmation link has expired or was already used. If you already confirmed your email, log in below.",
+      linkInvalid: "This link is no longer valid. Log in below or request a new link.",
+      forgotPassword: "Forgot your password?",
       invalidCredentials: "Unable to log in. Check your details or try again later.",
       unavailable: "Login is temporarily unavailable. Please try again later.",
       signOut: "Log out",
@@ -753,6 +765,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       policyChanged:
         "Gizlilik bildirimi değişti. Devam etmeden önce bu sayfayı yenileyip güncel bildirimi inceleyin.",
       validationError: "Bilgilerinizi, eşleşen şifreleri ve gerekli onayı kontrol edin.",
+      rateLimited:
+        "Yakın zamanda çok fazla kayıt denemesi yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.",
       unavailable: "Kayıt tamamlanamadı. Lütfen daha sonra tekrar deneyin.",
       confirmationRequired:
         "İsteğiniz alındı. E-posta onayı gerekiyorsa tamamlayıp giriş yapın; gerekmiyorsa devam etmek için giriş yapın.",
@@ -789,6 +803,12 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submit: "Giriş yap",
       submitting: "Giriş yapılıyor…",
       signedIn: "Giriş yaptınız.",
+      emailConfirmed: "E-posta adresiniz onaylandı. Devam etmek için aşağıdan giriş yapın.",
+      linkExpired:
+        "Bu onay bağlantısının süresi dolmuş veya daha önce kullanılmış. E-postanızı zaten onayladıysanız aşağıdan giriş yapın.",
+      linkInvalid:
+        "Bu bağlantı artık geçerli değil. Aşağıdan giriş yapın veya yeni bağlantı isteyin.",
+      forgotPassword: "Şifrenizi mi unuttunuz?",
       invalidCredentials: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.",
       unavailable: "Giriş geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
       signOut: "Çıkış yap",
@@ -1051,6 +1071,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
         "L’avis de confidentialité a changé. Rechargez cette page et consultez l’avis en vigueur avant de continuer.",
       validationError:
         "Vérifiez vos informations, la concordance des mots de passe et le consentement obligatoire.",
+      rateLimited:
+        "Trop de tentatives d’inscription ont été effectuées récemment. Veuillez patienter quelques minutes avant de réessayer.",
       unavailable: "L’inscription n’a pas abouti. Veuillez réessayer plus tard.",
       confirmationRequired:
         "Votre demande a été reçue. Si une confirmation par e-mail est requise, terminez-la puis connectez-vous ; sinon, connectez-vous pour continuer.",
@@ -1087,6 +1109,13 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submit: "Se connecter",
       submitting: "Connexion…",
       signedIn: "Vous êtes connecté.",
+      emailConfirmed:
+        "Votre adresse e-mail a été confirmée. Connectez-vous ci-dessous pour continuer.",
+      linkExpired:
+        "Ce lien de confirmation a expiré ou a déjà été utilisé. Si votre e-mail est déjà confirmé, connectez-vous ci-dessous.",
+      linkInvalid:
+        "Ce lien n'est plus valide. Connectez-vous ci-dessous ou demandez un nouveau lien.",
+      forgotPassword: "Mot de passe oublié ?",
       invalidCredentials: "Connexion impossible. Vérifiez vos informations ou réessayez plus tard.",
       unavailable: "La connexion est temporairement indisponible. Veuillez réessayer plus tard.",
       signOut: "Se déconnecter",
@@ -1342,6 +1371,8 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       policyChanged:
         "Notisi ya faragha imebadilika. Pakia upya ukurasa huu na usome notisi ya sasa kabla ya kuendelea.",
       validationError: "Kagua maelezo yako, manenosiri yanayolingana na ridhaa inayohitajika.",
+      rateLimited:
+        "Majaribio mengi sana ya usajili yametumwa hivi karibuni. Tafadhali subiri dakika chache kisha ujaribu tena.",
       unavailable: "Usajili haujakamilika. Tafadhali jaribu tena baadaye.",
       confirmationRequired:
         "Ombi lako limepokelewa. Ikiwa uthibitishaji wa barua pepe unahitajika, ukamilishe kisha uingie; la sivyo, ingia ili kuendelea.",
@@ -1378,6 +1409,11 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submit: "Ingia",
       submitting: "Inaingia…",
       signedIn: "Umeingia.",
+      emailConfirmed: "Anwani yako ya barua pepe imethibitishwa. Ingia hapa chini ili kuendelea.",
+      linkExpired:
+        "Kiungo hiki cha uthibitisho kimeisha muda wake au tayari kimetumika. Ikiwa tayari umethibitisha barua pepe yako, ingia hapa chini.",
+      linkInvalid: "Kiungo hiki si halali tena. Ingia hapa chini au omba kiungo kipya.",
+      forgotPassword: "Umesahau nenosiri?",
       invalidCredentials: "Imeshindwa kuingia. Kagua maelezo yako au ujaribu tena baadaye.",
       unavailable: "Kuingia hakupatikani kwa muda. Tafadhali jaribu tena baadaye.",
       signOut: "Toka",

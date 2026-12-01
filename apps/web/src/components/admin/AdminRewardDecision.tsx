@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin-reward-decisions.functions";
 import { adminLabel } from "@/lib/admin-reads";
 import type { RewardHistory, RewardOutcome } from "../../../../api/src/admin-reward-decisions";
+import { AdminConfirmDialog } from "./AdminConfirmDialog";
 
 export function AdminRewardDecision({ id }: { id: string }) {
   const load = useServerFn(getRewardDecisionHistory);
@@ -19,10 +20,13 @@ export function AdminRewardDecision({ id }: { id: string }) {
   const [outcome, setOutcome] = useState<RewardOutcome | "">("");
   const [rationale, setRationale] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [confirmDecisionOpen, setConfirmDecisionOpen] = useState(false);
   const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [internalReference, setInternalReference] = useState("");
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "error">("success");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -65,12 +69,9 @@ export function AdminRewardDecision({ id }: { id: string }) {
         ? "approval"
         : null;
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!history || !stage || !outcome || !rationale.trim() || !confirmed) {
-      setMessage("Choose an outcome, provide a rationale and confirm the decision.");
-      return;
-    }
+  async function executeDecision() {
+    if (!history || !stage || !outcome || !rationale.trim() || !confirmed) return;
+    setConfirmDecisionOpen(false);
     setSaving(true);
     setMessage("");
     let recorded = false;
@@ -83,6 +84,7 @@ export function AdminRewardDecision({ id }: { id: string }) {
         setOutcome("");
         setRationale("");
         setConfirmed(false);
+        setMessageTone("success");
         setMessage(
           (await refresh())
             ? "Reward decision recorded in the audit history."
@@ -90,6 +92,7 @@ export function AdminRewardDecision({ id }: { id: string }) {
         );
       } else {
         if (result === "conflict" || result === "denied") setHistory(null);
+        setMessageTone("error");
         setMessage(
           result === "conflict"
             ? "The reward changed or its prerequisite is unavailable. Reload before continuing."
@@ -108,6 +111,7 @@ export function AdminRewardDecision({ id }: { id: string }) {
         }),
       );
       setHistory(null);
+      setMessageTone("error");
       setMessage(
         recorded
           ? "Decision recorded, but history could not be refreshed."
@@ -118,12 +122,19 @@ export function AdminRewardDecision({ id }: { id: string }) {
     }
   }
 
-  async function submitPayment(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!history || !qualification || !paidAt || !paymentConfirmed) {
-      setMessage("Provide the payment date and confirm the payment record.");
+    if (!history || !stage || !outcome || !rationale.trim() || !confirmed) {
+      setMessageTone("error");
+      setMessage("Choose an outcome, provide a rationale and confirm the decision.");
       return;
     }
+    setConfirmDecisionOpen(true);
+  }
+
+  async function executePayment() {
+    if (!history || !qualification || !paidAt || !paymentConfirmed) return;
+    setConfirmPaymentOpen(false);
     setSavingPayment(true);
     setMessage("");
     let recorded = false;
@@ -141,6 +152,7 @@ export function AdminRewardDecision({ id }: { id: string }) {
         recorded = true;
         setInternalReference("");
         setPaymentConfirmed(false);
+        setMessageTone("success");
         setMessage(
           (await refresh())
             ? "Offline payment recorded in the audit history."
@@ -148,6 +160,7 @@ export function AdminRewardDecision({ id }: { id: string }) {
         );
       } else {
         if (result === "conflict" || result === "denied") setHistory(null);
+        setMessageTone("error");
         setMessage(
           result === "conflict"
             ? "Payment is already recorded or reward changed. Reload before continuing."
@@ -166,6 +179,7 @@ export function AdminRewardDecision({ id }: { id: string }) {
         }),
       );
       setHistory(null);
+      setMessageTone("error");
       setMessage(
         recorded
           ? "Payment recorded, but history could not be refreshed."
@@ -176,19 +190,42 @@ export function AdminRewardDecision({ id }: { id: string }) {
     }
   }
 
+  function submitPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!history || !qualification || !paidAt || !paymentConfirmed) {
+      setMessageTone("error");
+      setMessage("Provide the payment date and confirm the payment record.");
+      return;
+    }
+    setConfirmPaymentOpen(true);
+  }
+
   return (
-    <section className="mt-5 grid gap-4 border-t border-border pt-5" aria-label="Reward decision">
-      <h4 className="font-semibold text-navy">Reward eligibility and approval</h4>
+    <section
+      className="mt-5 grid gap-4 border-t border-slate-200 pt-5"
+      aria-label="Reward decision"
+    >
+      <h4 className="font-semibold text-slate-900">Reward eligibility, approval &amp; payment</h4>
       <p className="text-sm text-slate-600">
-        Local testing only. A manually confirmed registration is required. Existing-student checks
-        and first-valid attribution remain unresolved; this workflow does not establish ownership.
-        Eligibility, approval and payment recording are separate. Recording an offline payment
-        requires an approved reward and reflects a completed transfer; it does not execute a
-        transfer. Do not include names, contact details or evidence documents in the rationale.
+        A manually confirmed university registration is required before reward evaluation.
+        Eligibility, approval, and offline payment recording are separate audited actions. Recording
+        an offline payment logs a completed external transfer and does not initiate a payout. Do not
+        include personal contact details or documents in the rationale.
       </p>
-      {loading && <p role="status">Loading reward history…</p>}
+      {loading && (
+        <p role="status" className="text-sm text-slate-500">
+          Loading reward history…
+        </p>
+      )}
       {message && (
-        <p role="status" className="text-sm text-navy">
+        <p
+          role={messageTone === "error" ? "alert" : "status"}
+          className={
+            messageTone === "error"
+              ? "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+              : "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+          }
+        >
           {message}
         </p>
       )}
@@ -351,6 +388,25 @@ export function AdminRewardDecision({ id }: { id: string }) {
             )}
         </>
       )}
+      <AdminConfirmDialog
+        open={confirmDecisionOpen}
+        title="Confirm reward decision"
+        description={`Permanently record "${outcome ? adminLabel(outcome) : ""}" for this referral? This financial decision is written to the immutable audit history and cannot be undone.`}
+        confirmLabel="Confirm & record decision"
+        tone={outcome === "rejected" || outcome === "ineligible" ? "danger" : "primary"}
+        busy={saving}
+        onCancel={() => setConfirmDecisionOpen(false)}
+        onConfirm={() => void executeDecision()}
+      />
+      <AdminConfirmDialog
+        open={confirmPaymentOpen}
+        title="Confirm offline payment record"
+        description={`Permanently record an offline payment of ${qualification ? `${qualification.amount} ${qualification.currency}` : ""} paid on ${paidAt}? Only confirm if the external transfer has already been completed.`}
+        confirmLabel="Confirm & record payment"
+        busy={savingPayment}
+        onCancel={() => setConfirmPaymentOpen(false)}
+        onConfirm={() => void executePayment()}
+      />
     </section>
   );
 }

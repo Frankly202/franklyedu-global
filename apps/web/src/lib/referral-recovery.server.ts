@@ -4,29 +4,35 @@ import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { createReferralLoginLimit } from "./referral-login-limit";
 import { isRejectedReferralSession } from "./referral-auth-errors";
 import {
-  isLocalRecoveryApproved,
-  localRecoveryCallback,
-  recoveryCookieName,
+  getRecoveryCookieName,
+  resolveRecoveryOrigin,
   validRecoveryHash,
 } from "./referral-recovery-validation";
 
 const allowRequest = createReferralLoginLimit();
 const allowReset = createReferralLoginLimit();
-const cookieOptions = {
-  httpOnly: true,
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 600,
-};
+
+function recoveryCookieOptions(isSecure: boolean) {
+  return {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: 600,
+  };
+}
+
+function resolvedOrigin(requestUrl = getRequest().url): string | null {
+  if (!process.env["SUPABASE_ANON_KEY"]?.trim()) return null;
+  return resolveRecoveryOrigin(
+    requestUrl,
+    process.env["SUPABASE_URL"] ?? "",
+    process.env["NODE_ENV"] === "production",
+  );
+}
 
 function available() {
-  return (
-    isLocalRecoveryApproved(
-      getRequest().url,
-      process.env["SUPABASE_URL"] ?? "",
-      process.env["NODE_ENV"] === "production",
-    ) && Boolean(process.env["SUPABASE_ANON_KEY"])
-  );
+  return resolvedOrigin() !== null;
 }
 
 function privateResponse() {
@@ -40,14 +46,18 @@ function client() {
   });
 }
 
-function clearRecovery(clearAuth = false) {
-  const expired = [serializeCookieHeader(recoveryCookieName, "", { ...cookieOptions, maxAge: 0 })];
+function clearRecovery(isSecure: boolean, clearAuth = false) {
+  const options = recoveryCookieOptions(isSecure);
+  const expired = [
+    serializeCookieHeader(getRecoveryCookieName(isSecure), "", { ...options, maxAge: 0 }),
+  ];
   if (clearAuth) {
     for (const cookie of parseCookieHeader(getRequest().headers.get("cookie") ?? "")) {
-      if (/^franklyedu-referral-auth(?:\.\d+)?$/.test(cookie.name)) {
+      if (/^(?:__Host-)?franklyedu-referral-auth(?:\.\d+)?$/.test(cookie.name)) {
         expired.push(
           serializeCookieHeader(cookie.name, "", {
             httpOnly: true,
+            secure: cookie.name.startsWith("__Host-") || isSecure,
             sameSite: "lax",
             path: "/",
             maxAge: 0,
@@ -76,11 +86,12 @@ export function recoveryAvailability() {
 
 export async function requestRecovery(email: string) {
   privateResponse();
-  if (!available()) return "unavailable" as const;
+  const origin = resolvedOrigin();
+  if (!origin) return "unavailable" as const;
   if (!allowRequest()) return "sent" as const;
   try {
     const { error } = await client().auth.resetPasswordForEmail(email, {
-      redirectTo: localRecoveryCallback,
+      redirectTo: `${origin}/referrals/recovery/callback`,
     });
     if (error) report("request", error);
   } catch (error) {
@@ -92,23 +103,24 @@ export async function requestRecovery(email: string) {
 
 export function receiveRecoveryCallback(request: Request): Response {
   const url = new URL(request.url);
-  const enabled =
-    isLocalRecoveryApproved(
-      request.url,
-      process.env["SUPABASE_URL"] ?? "",
-      process.env["NODE_ENV"] === "production",
-    ) && Boolean(process.env["SUPABASE_ANON_KEY"]);
+  const origin = resolvedOrigin(request.url);
+  const isSecure = origin ? origin.startsWith("https://") : url.protocol === "https:";
+  const hasError = Boolean(url.searchParams.get("error") || url.searchParams.get("error_code"));
   const token = url.searchParams.get("token_hash");
   const accepted =
-    enabled && validRecoveryHash(token) && url.searchParams.get("type") === "recovery";
+    Boolean(origin) &&
+    !hasError &&
+    validRecoveryHash(token) &&
+    url.searchParams.get("type") === "recovery";
+  const options = recoveryCookieOptions(isSecure);
   return new Response(null, {
     status: 303,
     headers: {
       Location: `/referrals/recovery/reset${accepted ? "" : "?status=invalid"}`,
       "Cache-Control": "private, no-store",
       "Referrer-Policy": "no-referrer",
-      "Set-Cookie": serializeCookieHeader(recoveryCookieName, accepted ? token : "", {
-        ...cookieOptions,
+      "Set-Cookie": serializeCookieHeader(getRecoveryCookieName(isSecure), accepted ? token : "", {
+        ...options,
         maxAge: accepted ? 600 : 0,
       }),
     },
@@ -117,14 +129,17 @@ export function receiveRecoveryCallback(request: Request): Response {
 
 export async function resetRecoveryPassword(password: string) {
   privateResponse();
-  if (!available()) return "unavailable" as const;
+  const origin = resolvedOrigin();
+  if (!origin) return "unavailable" as const;
   if (!allowReset()) return "unavailable" as const;
+  const isSecure = origin.startsWith("https://");
+  const cookieName = getRecoveryCookieName(isSecure);
   const token =
     parseCookieHeader(getRequest().headers.get("cookie") ?? "").find(
-      (cookie) => cookie.name === recoveryCookieName,
+      (cookie) => cookie.name === cookieName,
     )?.value ?? null;
   if (!validRecoveryHash(token)) {
-    clearRecovery();
+    clearRecovery(isSecure);
     return "invalid" as const;
   }
   const supabase = client();
@@ -135,11 +150,11 @@ export async function resetRecoveryPassword(password: string) {
         report("verify", error);
         return "unavailable" as const;
       }
-      clearRecovery();
+      clearRecovery(isSecure);
       return "invalid" as const;
     }
     // Consume the link even on update failure; never install a login session in browser cookies.
-    clearRecovery(true);
+    clearRecovery(isSecure, true);
     let updated = false;
     try {
       const { error: updateError } = await supabase.auth.updateUser({ password });

@@ -97,16 +97,57 @@ export interface AdminWorkspaceData {
   search: AdminReadSearch;
   capabilities: AdminCapability[];
   result: AdminQueueResult;
-  source?: "local-database" | "staging-database" | "production-database";
-  overview?: { status: "ready"; data: AdminOverview } | { status: "unavailable" };
-  activity?: AdminQueueResult;
-  settings?: AdminSettings;
+  source?:
+    | "local-database"
+    | "staging-database"
+    | "production-database"
+    | "staging-preview-mock"
+    | undefined;
+  overview?: { status: "ready"; data: AdminOverview } | { status: "unavailable" } | undefined;
+  activity?: AdminQueueResult | undefined;
+  settings?: AdminSettings | undefined;
+}
+
+export interface AdminQueueRouteSearch {
+  filter?: string;
+  cursor?: string;
+  limit?: number;
+  invalid?: boolean;
+}
+
+export function validateAdminQueueRouteSearch(
+  view: AdminArea,
+  value: Record<string, unknown>,
+): AdminQueueRouteSearch {
+  const parsed = parseAdminQueueSearch(view, value);
+  const out: AdminQueueRouteSearch = {};
+  if (parsed.filter) out.filter = parsed.filter;
+  if (parsed.cursor) out.cursor = parsed.cursor;
+  if (parsed.limit !== 5) out.limit = parsed.limit;
+  if (parsed.invalid) out.invalid = true;
+  return out;
 }
 
 export function isLiveAdminDatabase(source?: AdminWorkspaceData["source"]): boolean {
   return (
     source === "local-database" || source === "staging-database" || source === "production-database"
   );
+}
+
+export function isStagingPreviewMock(source?: AdminWorkspaceData["source"]): boolean {
+  return source === "staging-preview-mock";
+}
+
+export function parseAdminQueueSearch(view: AdminArea, value: unknown): AdminReadSearch {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return parseAdminReadSearch({ view });
+  }
+  const raw = value as Record<string, unknown>;
+  const cleaned: Record<string, unknown> = { view };
+  for (const key of ["filter", "cursor", "limit", "invalid"]) {
+    if (key in raw) cleaned[key] = raw[key];
+  }
+  return parseAdminReadSearch(cleaned);
 }
 
 export function canManageProgramme(capabilities: readonly AdminCapability[]) {

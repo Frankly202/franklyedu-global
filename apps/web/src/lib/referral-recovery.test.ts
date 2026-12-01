@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   isLocalRecoveryApproved,
   localRecoveryCallback,
+  resolveRecoveryOrigin,
   validateRecoveryEmail,
   validateRecoveryPassword,
   validRecoveryHash,
@@ -48,6 +49,33 @@ test("recovery validators reject extra identities and unsafe password input", ()
   ])
     assert.throws(() => validateRecoveryPassword(value));
   assert.equal(validRecoveryHash("a".repeat(56)), true);
+  assert.equal(validRecoveryHash(`pkce_${"a".repeat(56)}`), true);
   for (const hash of [null, "", "invalid", "a".repeat(57)])
     assert.equal(validRecoveryHash(hash), false);
+});
+test("hosted recovery activation is restricted to approved HTTPS origins and Supabase hosts", () => {
+  assert.equal(
+    resolveRecoveryOrigin(
+      "https://franklyedu.com/referrals/recovery",
+      "https://cycqebrgtwptjhupkoir.supabase.co",
+      true,
+    ),
+    "https://franklyedu.com",
+  );
+  assert.equal(
+    resolveRecoveryOrigin(
+      "https://franklyedu-global-git-develop-frank-edu.vercel.app/referrals/recovery",
+      "https://cycqebrgtwptjhupkoir.supabase.co",
+      true,
+    ),
+    "https://franklyedu-global-git-develop-frank-edu.vercel.app",
+  );
+  for (const [origin, provider] of [
+    ["https://evil.example/referrals/recovery", "https://cycqebrgtwptjhupkoir.supabase.co"],
+    ["http://franklyedu.com/referrals/recovery", "https://cycqebrgtwptjhupkoir.supabase.co"],
+    ["https://franklyedu.com/referrals/recovery", "https://evil.example"],
+    ["https://franklyedu.com/referrals/recovery", "http://cycqebrgtwptjhupkoir.supabase.co"],
+  ] as const) {
+    assert.equal(resolveRecoveryOrigin(origin, provider, true), null);
+  }
 });

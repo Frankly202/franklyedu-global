@@ -8,6 +8,10 @@ export const Route = createFileRoute("/referrals_/recovery_/reset")({
     status: value["status"] === "invalid" ? "invalid" : undefined,
   }),
   loader: () => getRecoveryAvailability(),
+  staleTime: 0,
+  gcTime: 0,
+  preload: false,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => pageMeta("Reset password", "Reset an existing account password.", { noindex: true }),
   component: ResetPage,
 });

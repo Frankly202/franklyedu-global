@@ -110,9 +110,10 @@ async function run() {
         return;
       }
       const proof = req.headers.authorization?.replace(/^Bearer /, "");
+      const requestNowMs = Date.now() + timeOffset;
       const verifier = createAdminProofService(
         { ADMIN_SESSION_PROOF_SECRET: secret },
-        () => Date.now() + timeOffset,
+        () => requestNowMs,
       );
       if (
         req.headers["x-admin-user-token"] !== token ||
@@ -165,7 +166,11 @@ async function run() {
       ].includes(url.pathname)
     ) {
       const proof = req.headers.authorization?.replace(/^Bearer /, "");
-      const verifier = createAdminProofService({ ADMIN_SESSION_PROOF_SECRET: secret });
+      const requestNowMs = Date.now() + timeOffset;
+      const verifier = createAdminProofService(
+        { ADMIN_SESSION_PROOF_SECRET: secret },
+        () => requestNowMs,
+      );
       if (
         req.headers["x-admin-user-token"] !== token ||
         req.headers.cookie ||
@@ -512,12 +517,17 @@ async function run() {
       await page.getByLabel("Password").fill(password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
     };
-    const loginRequestPromise = page.waitForRequest(
-      (request) => request.method() === "POST" && request.url().startsWith(reservedOrigin),
+    const loginResponsePromise = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && response.url().startsWith(reservedOrigin),
     );
     await login("wrong-password");
-    const loginRequest = await loginRequestPromise;
-    await page.getByRole("alert").getByText("Sign-in was not accepted.").waitFor();
+    const loginResponse = await loginResponsePromise;
+    const loginRequest = loginResponse.request();
+    assert.equal(loginResponse.status(), 401);
+    const invalidAlert = page.getByRole("alert").getByText("Sign-in was not accepted.");
+    await invalidAlert.waitFor();
+    assert.match((await invalidAlert.getAttribute("class")) ?? "", /bg-red-50/);
     const headers = { ...loginRequest.headers(), origin: "https://untrusted.invalid" };
     delete headers.host;
     delete headers["content-length"];
@@ -538,11 +548,17 @@ async function run() {
       },
       data: loginRequest.postData(),
     });
-    assert.equal(ambiguous.status(), 200);
+    assert.equal(ambiguous.status(), 503);
     assert.match(await ambiguous.text(), /unavailable/);
     assert.equal(paths.length, callsBeforeCsrf);
     role = "participant";
+    const forbiddenResponsePromise = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && response.url().startsWith(reservedOrigin),
+    );
     await login();
+    const forbiddenResponse = await forbiddenResponsePromise;
+    assert.equal(forbiddenResponse.status(), 403);
     await page.getByRole("alert").getByText("Sign-in was not accepted.").waitFor();
     assert.equal(
       (await page.context().cookies()).some((cookie) => cookie.name === "franklyedu-admin-auth"),
@@ -550,17 +566,17 @@ async function run() {
     );
     role = "admin";
     await login();
-    await page.waitForURL("**/admin?**");
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
-    await page.getByText("FE-AAAAAAAAAAAAAAAAAAAAAAAA").first().waitFor();
+    await page.waitForURL((url) => url.pathname === "/admin");
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
     await page.getByText("€340.00", { exact: true }).waitFor();
     await page.getByText("Referral Created", { exact: true }).waitFor();
+    await page.goto(`${reservedOrigin}/admin/settings`, { waitUntil: "networkidle" });
     await page.locator("#settings").getByText("€170.00 EUR", { exact: true }).waitFor();
     await page.locator("#settings").getByText("Configuration pending", { exact: true }).waitFor();
     assert.ok(paths.includes("/admin/v1/settings/student-reward"));
     assert.ok(paths.includes("/admin/v1/settings/partner-commission"));
     privacyEnabled = true;
-    await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
+    await page.goto(`${reservedOrigin}/admin/privacy`, { waitUntil: "networkidle" });
     const privacy = page.locator("#privacy-requests");
     await privacy.getByRole("button", { name: /PR-00000017/ }).click();
     const resolution = privacy
@@ -584,7 +600,7 @@ async function run() {
     await privacy.getByRole("button", { name: "Resolve request" }).click();
     await privacy.getByText(/Resolution: Partially Fulfilled/).waitFor();
     privacyEnabled = false;
-    await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
+    await page.goto(`${reservedOrigin}/admin/settings`, { waitUntil: "networkidle" });
     const studentForm = page.locator("#settings article").filter({
       has: page.getByRole("heading", { name: "Student referral reward", exact: true }),
     });
@@ -594,10 +610,11 @@ async function run() {
     await studentForm.getByText(/Enter a positive amount/).waitFor();
     await studentForm.getByLabel("Approved amount").fill("175.25");
     await studentForm.getByRole("button", { name: "Save approved setting" }).click();
+    await page.getByRole("button", { name: "Confirm & save setting" }).click();
     await studentForm.getByText("€175.25 EUR", { exact: true }).waitFor();
     assert.equal(studentSetting.amount, "175.25");
     settingsOnly = true;
-    await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
+    await page.goto(`${reservedOrigin}/admin/settings`, { waitUntil: "networkidle" });
     await page.locator("#settings").getByText("€175.25 EUR", { exact: true }).waitFor();
     assert.equal(
       await page
@@ -609,8 +626,9 @@ async function run() {
     settingsOnly = false;
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`${reservedOrigin}/admin?view=duplicates`, { waitUntil: "networkidle" });
+    assert.equal(new URL(page.url()).pathname, "/admin/duplicates");
     await page
-      .getByRole("button", { name: /^Read actions for/ })
+      .getByRole("button", { name: /^Actions for / })
       .first()
       .click();
     await page.getByRole("menuitem", { name: "View read summary" }).click();
@@ -682,9 +700,9 @@ async function run() {
       };
       verificationHistory.items.length = 0;
       rewardHistory = { registrationConfirmed: false, qualification: null, items: [] };
-      await page.goto(`${reservedOrigin}/admin?view=referrals`, { waitUntil: "networkidle" });
+      await page.goto(`${reservedOrigin}/admin/referrals`, { waitUntil: "networkidle" });
       await page
-        .getByRole("button", { name: /^Read actions for/ })
+        .getByRole("button", { name: /^Actions for / })
         .first()
         .click();
       await page.getByRole("menuitem", { name: "View read summary" }).click();
@@ -729,7 +747,7 @@ async function run() {
       assert.equal(verificationHistory.items.length, 2);
       await page.getByRole("button", { name: "Close summary" }).click();
       await page
-        .getByRole("button", { name: /^Read actions for/ })
+        .getByRole("button", { name: /^Actions for / })
         .first()
         .click();
       await page.getByRole("menuitem", { name: "View read summary" }).click();
@@ -741,16 +759,19 @@ async function run() {
         .fill("Registration confirmed and reviewed");
       await reward.getByLabel(/I confirm this decision/).check();
       await reward.getByRole("button", { name: "Record decision" }).click();
+      await page.getByRole("button", { name: "Confirm & record decision" }).click();
       await reward.getByText(/Eligibility: Qualified · Approval: Pending/).waitFor();
       await reward.locator("select").selectOption("approved");
       await reward.getByLabel("Non-sensitive rationale").fill("Reward approval reviewed");
       await reward.getByLabel(/I confirm this decision/).check();
       await reward.getByRole("button", { name: "Record decision" }).click();
+      await page.getByRole("button", { name: "Confirm & record decision" }).click();
       await reward.getByText(/Approval: Approved.*Payment: Not recorded/).waitFor();
       await reward.getByLabel("Payment date").fill("2026-01-01");
       await reward.getByLabel("Internal reference (optional)").fill("OFFLINE-REF-001");
       await reward.getByLabel(/has already occurred/).check();
       await reward.getByRole("button", { name: "Record offline payment" }).click();
+      await page.getByRole("button", { name: "Confirm & record payment" }).click();
       await reward.getByText(/Approval: Approved.*Payment: Recorded/).waitFor();
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -760,10 +781,12 @@ async function run() {
     }
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
+    assert.equal(await page.getByText("Unavailable", { exact: true }).count(), 5);
+    await page.goto(`${reservedOrigin}/admin/referrals`, { waitUntil: "networkidle" });
     await page.getByText("FE-AAAAAAAAAAAAAAAAAAAAAAAA").first().waitFor();
-    assert.equal(await page.getByText("Not yet available", { exact: true }).count(), 5);
     await page
-      .getByRole("button", { name: /^Read actions for/ })
+      .getByRole("button", { name: /^Actions for / })
       .first()
       .click();
     await page.getByRole("menuitem", { name: "View read summary" }).click();
@@ -771,7 +794,7 @@ async function run() {
     assert.equal(await page.getByText("Synthetic, read-only record.", { exact: false }).count(), 0);
     await page.getByRole("button", { name: "Close summary" }).click();
     assert.ok(paths.includes("/admin/v1/referrals"));
-    assert.ok((await page.content()).includes("Local database reads"));
+    assert.ok((await page.content()).includes("Local database"));
     assert.ok(!(await page.content()).includes(token));
     const cookies = await page.context().cookies();
     assert.ok(cookies.some((cookie) => cookie.name === "franklyedu-admin-auth" && cookie.httpOnly));
@@ -802,8 +825,8 @@ async function run() {
         sameSite: "Lax",
       },
     ]);
-    await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
+    await page.goto(`${reservedOrigin}/admin/referrals`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Referrals", exact: true }).waitFor();
     await page.getByText("FE-AAAAAAAAAAAAAAAAAAAAAAAA").first().waitFor();
     assert.ok(paths.filter((path) => path === "/auth/v1/token").length >= 4);
     const refreshedCookies = (await page.context().cookies())
@@ -822,7 +845,7 @@ async function run() {
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.waitForURL("**/admin/login");
     await login();
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
     failAuthorization = true;
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Admin workspace unavailable" }).waitFor();
@@ -830,26 +853,26 @@ async function run() {
     failAuthorization = false;
     await page.goto(`${reservedOrigin}/admin/login`, { waitUntil: "networkidle" });
     await login();
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
     role = "participant";
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.waitForURL("**/admin/login");
     role = "admin";
     await login();
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
-    timeOffset = 301_000;
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
+    timeOffset = 305_000;
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.waitForURL("**/admin/login");
     timeOffset = 0;
     await login();
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
     active = false;
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.waitForURL("**/admin/login");
     active = true;
     await login();
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
+    await page.locator("[data-admin-sidebar]").getByRole("button", { name: "Sign out" }).click();
     await page.waitForURL("**/admin/login");
     await page.waitForLoadState("networkidle");
     assert.ok(
@@ -862,12 +885,12 @@ async function run() {
       false,
     );
     await login();
-    await page.getByRole("heading", { name: "Programme operations" }).waitFor();
+    await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
     failLogout = true;
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.locator("[data-admin-sidebar]").getByRole("button", { name: "Sign out" }).click();
     await page
       .getByRole("alert")
-      .getByText(/provider sign-out is unconfirmed/)
+      .getByText(/provider sign-out could not be confirmed/)
       .waitFor();
     assert.equal(
       (await page.context().cookies()).some((cookie) =>

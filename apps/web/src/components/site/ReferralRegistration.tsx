@@ -18,6 +18,7 @@ type PolicyState = "loading" | "unavailable" | "closed" | ParticipantRegistratio
 type RegistrationMessage =
   | "invalid"
   | "policy-changed"
+  | "rate-limited"
   | "unavailable"
   | "consent-required"
   | "password-too-short"
@@ -37,6 +38,9 @@ export function ReferralRegistration({
   const [message, setMessage] = useState<RegistrationMessage | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(initialAuthState === "signed-in");
+  useEffect(() => {
+    setIsSignedIn(initialAuthState === "signed-in");
+  }, [initialAuthState]);
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -133,6 +137,8 @@ export function ReferralRegistration({
       } else if (result === "consent-required") {
         setIsSignedIn(true);
         setMessage("unavailable");
+      } else if (result === "rate-limited") {
+        setMessage("rate-limited");
       } else if (result === "invalid") {
         setIsSignedIn(false);
         setMessage("invalid");
@@ -161,9 +167,11 @@ export function ReferralRegistration({
               ? referral.registration.passwordMismatch
               : message === "policy-changed"
                 ? referral.registration.policyChanged
-                : message === "unavailable"
-                  ? referral.registration.unavailable
-                  : null;
+                : message === "rate-limited"
+                  ? referral.registration.rateLimited
+                  : message === "unavailable"
+                    ? referral.registration.unavailable
+                    : null;
 
   return (
     <>

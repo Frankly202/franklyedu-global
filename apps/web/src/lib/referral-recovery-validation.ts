@@ -2,6 +2,16 @@ import { validateReferralPassword } from "./referral-auth-validation";
 
 export const localRecoveryCallback = "http://localhost:5173/referrals/recovery/callback";
 export const recoveryCookieName = "franklyedu-recovery";
+export const secureRecoveryCookieName = "__Host-franklyedu-recovery";
+
+const approvedHostedRecoveryOrigins = new Set([
+  "https://franklyedu.com",
+  "https://franklyedu-global-git-develop-frank-edu.vercel.app",
+]);
+
+export function getRecoveryCookieName(isSecure: boolean): string {
+  return isSecure ? secureRecoveryCookieName : recoveryCookieName;
+}
 
 export function isLocalRecoveryApproved(
   requestUrl: string,
@@ -24,6 +34,35 @@ export function isLocalRecoveryApproved(
     );
   } catch {
     return false;
+  }
+}
+
+export function resolveRecoveryOrigin(
+  requestUrl: string,
+  supabaseUrl: string,
+  production: boolean,
+): string | null {
+  if (isLocalRecoveryApproved(requestUrl, supabaseUrl, production)) {
+    return new URL(localRecoveryCallback).origin;
+  }
+  try {
+    const requestOrigin = new URL(requestUrl).origin;
+    if (!approvedHostedRecoveryOrigins.has(requestOrigin)) return null;
+    const provider = new URL(supabaseUrl);
+    if (
+      provider.protocol !== "https:" ||
+      !provider.hostname.endsWith(".supabase.co") ||
+      provider.pathname !== "/" ||
+      provider.username ||
+      provider.password ||
+      provider.search ||
+      provider.hash
+    ) {
+      return null;
+    }
+    return requestOrigin;
+  } catch {
+    return null;
   }
 }
 
@@ -58,5 +97,5 @@ export function validateRecoveryPassword(value: unknown): { password: string } {
 }
 
 export function validRecoveryHash(value: string | null): value is string {
-  return value !== null && /^[a-f0-9]{56}$/.test(value);
+  return value !== null && /^(?:pkce_)?[a-f0-9]{56}$/.test(value);
 }

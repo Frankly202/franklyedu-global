@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -8,10 +8,40 @@ import { PageHero, Section } from "./Section";
 
 type ReferralAuthState = "signed-in" | "signed-out" | "unavailable";
 
-export function ReferralLogin({ initialState }: { initialState: ReferralAuthState }) {
+export function ReferralLogin({
+  initialState,
+  emailConfirmed = false,
+  linkStatus,
+}: {
+  initialState: ReferralAuthState;
+  emailConfirmed?: boolean;
+  linkStatus?: "expired" | "invalid" | undefined;
+}) {
   const { common, referral } = useTranslations();
   const navigate = useNavigate();
   const [authState, setAuthState] = useState(initialState);
+  const [resolvedLinkStatus, setResolvedLinkStatus] = useState<"expired" | "invalid" | null>(
+    linkStatus ?? null,
+  );
+  useEffect(() => {
+    setAuthState(initialState);
+  }, [initialState]);
+  useEffect(() => {
+    if (linkStatus) setResolvedLinkStatus(linkStatus);
+  }, [linkStatus]);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const hashErrorCode = hashParams.get("error_code");
+    const hashError = hashParams.get("error");
+    if (hashErrorCode === "otp_expired") {
+      setResolvedLinkStatus("expired");
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    } else if (hashErrorCode || hashError) {
+      setResolvedLinkStatus("invalid");
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
   const [message, setMessage] = useState<"invalid" | "unavailable" | null>(
     initialState === "unavailable" ? "unavailable" : null,
   );
@@ -73,6 +103,24 @@ export function ReferralLogin({ initialState }: { initialState: ReferralAuthStat
             data-referral-panel
             className="w-full rounded-3xl border border-border bg-white p-5 shadow-panel sm:p-8 lg:p-10"
           >
+            {emailConfirmed && !resolvedLinkStatus && authState !== "signed-in" && (
+              <p
+                role="status"
+                className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-relaxed text-emerald-900"
+              >
+                {referral.authForm.emailConfirmed}
+              </p>
+            )}
+            {resolvedLinkStatus && authState !== "signed-in" && (
+              <p
+                role="alert"
+                className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm leading-relaxed text-amber-950"
+              >
+                {resolvedLinkStatus === "expired"
+                  ? referral.authForm.linkExpired
+                  : referral.authForm.linkInvalid}
+              </p>
+            )}
             {authState === "signed-in" ? (
               <div className="grid gap-4">
                 <p className="text-sm leading-relaxed text-muted-foreground" role="status">
@@ -157,6 +205,14 @@ export function ReferralLogin({ initialState }: { initialState: ReferralAuthStat
                 >
                   {isSubmitting ? referral.authForm.submitting : referral.authForm.submit}
                 </button>
+                <div className="text-right">
+                  <Link
+                    to="/referrals/recovery"
+                    className="inline-flex min-h-10 items-center text-sm font-medium text-sky underline underline-offset-4 hover:text-navy"
+                  >
+                    {referral.authForm.forgotPassword}
+                  </Link>
+                </div>
               </form>
             )}
             {message && authState === "signed-in" && (

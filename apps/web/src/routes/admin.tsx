@@ -1,36 +1,45 @@
 import {
   createFileRoute,
-  redirect,
-  useRouterState,
-  useRouter,
   Link,
+  Outlet,
+  redirect,
+  useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { AdminWorkspace } from "@/components/admin/AdminWorkspace";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminQueueLoading } from "@/components/admin/AdminReadQueue";
-import { getAdminReadWorkspace } from "@/lib/admin-read.functions";
-import { isLiveAdminDatabase, parseAdminReadSearch } from "@/lib/admin-reads";
+import { getAdminShellSession } from "@/lib/admin-read.functions";
+import { isLiveAdminDatabase, isStagingPreviewMock } from "@/lib/admin-reads";
 import { getAdminWorkspaceMode } from "@/lib/admin-preview";
 import { pageMeta } from "@/lib/seo";
 import { brand } from "@/data/site";
 
 export const Route = createFileRoute("/admin")({
-  validateSearch: parseAdminReadSearch,
-  loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
-    const { session, data } = await getAdminReadWorkspace({ data: deps });
-    if (session === "disabled") throw redirect({ to: "/admin/login" });
-    if (isLiveAdminDatabase(data.source) && session === "signed-out")
+  loader: async () => {
+    const result = await getAdminShellSession();
+    if (result.session === "disabled") throw redirect({ to: "/admin/login" });
+    if (
+      (isLiveAdminDatabase(result.source) || isStagingPreviewMock(result.source)) &&
+      result.session === "signed-out"
+    ) {
       throw redirect({ to: "/admin/login" });
-    if (session === "unavailable") throw new Error("Administrator session is unavailable.");
+    }
+    if (result.session === "unavailable") {
+      throw new Error("Administrator session is unavailable.");
+    }
     const mode =
-      data.source === "production-database"
+      result.source === "production-database"
         ? "production"
-        : data.source === "staging-database"
+        : result.source === "staging-database" || result.source === "staging-preview-mock"
           ? "staging"
           : getAdminWorkspaceMode(import.meta.env.DEV);
     if (mode === "disabled") throw redirect({ to: "/admin/login" });
-    return { mode, data, authenticated: session === "signed-in" };
+    return {
+      mode,
+      capabilities: result.capabilities,
+      source: result.source,
+      authenticated: result.authenticated,
+    };
   },
   staleTime: 0,
   gcTime: 0,
@@ -40,39 +49,46 @@ export const Route = createFileRoute("/admin")({
   errorComponent: AdminRouteError,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
-    pageMeta("Admin workspace", "FranklyEdu administrator operations workspace.", {
-      noindex: true,
-    }),
-  component: AdminPage,
+    pageMeta(
+      "Admin Workspace",
+      "FranklyEdu Referral Programme administrator operations workspace.",
+      {
+        noindex: true,
+      },
+    ),
+  component: AdminLayout,
 });
 
-function AdminPage() {
-  const { mode, data, authenticated } = Route.useLoaderData();
-  const loading = useRouterState({
-    select: (state) => state.isLoading || state.matches.some((match) => Boolean(match.isFetching)),
-  });
-  return <AdminWorkspace mode={mode} data={data} loading={loading} authenticated={authenticated} />;
+function AdminLayout() {
+  const { capabilities, source, authenticated } = Route.useLoaderData();
+  return (
+    <AdminShell capabilities={capabilities} source={source} authenticated={authenticated}>
+      <Outlet />
+    </AdminShell>
+  );
 }
 
 function AdminRouteError({ reset }: ErrorComponentProps) {
   const router = useRouter();
   return (
-    <main className="grid min-h-screen place-items-center bg-muted p-5">
+    <main className="grid min-h-screen place-items-center bg-slate-50 p-5">
       <section
         role="alert"
-        className="w-full max-w-lg rounded-3xl border border-border bg-white p-6 shadow-panel sm:p-10"
+        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
       >
         <img
           src={brand.markImage}
           alt={brand.name}
           width={brand.markWidth}
           height={brand.markHeight}
-          className="h-14 w-auto"
+          className="h-12 w-auto"
         />
-        <h1 className="mt-6 text-2xl font-semibold text-navy">Admin workspace unavailable</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        <h1 className="mt-5 font-display text-2xl font-bold text-slate-900">
+          Admin workspace unavailable
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
           The workspace could not be loaded safely. No records are displayed. Retry, or return to
-          administrator sign-in information.
+          administrator sign-in.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button
@@ -85,8 +101,8 @@ function AdminRouteError({ reset }: ErrorComponentProps) {
           >
             Retry workspace
           </button>
-          <Link to="/admin/login" className="btn border border-border text-navy">
-            Admin sign-in information
+          <Link to="/admin/login" className="btn border border-slate-300 bg-white text-slate-700">
+            Administrator sign-in
           </Link>
         </div>
       </section>

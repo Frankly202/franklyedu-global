@@ -233,9 +233,9 @@ try {
   await page.locator("#recovery-password").fill(newPassword);
   await page.locator("#recovery-confirmPassword").fill(newPassword);
   await page.locator("main button[type=submit]").click();
-  await page.getByRole("status").waitFor();
+  await page.getByRole("alert").waitFor();
   assert.equal(
-    await page.getByRole("status").innerText(),
+    await page.getByRole("alert").innerText(),
     "This recovery link is invalid or expired. Request a new link.",
   );
   assert.equal(

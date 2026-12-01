@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { brand } from "@/data/site";
@@ -8,6 +8,9 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin_/login")({
   loader: () => getAdminSession(),
+  staleTime: 0,
+  gcTime: 0,
+  preload: false,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta(
@@ -21,7 +24,11 @@ export const Route = createFileRoute("/admin_/login")({
 function AdminLoginPage() {
   const initialState = Route.useLoaderData();
   const [state, setState] = useState(initialState);
+  useEffect(() => {
+    setState(initialState);
+  }, [initialState]);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"error" | "info">("error");
   const [busy, setBusy] = useState(false);
   const login = useServerFn(logInAdmin);
   const logout = useServerFn(logOutAdmin);
@@ -31,6 +38,7 @@ function AdminLoginPage() {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setMessageTone("error");
     const form = new FormData(event.currentTarget);
     try {
       const result = await login({
@@ -43,15 +51,30 @@ function AdminLoginPage() {
       if (result === "signed-in") {
         await router.navigate({
           to: "/admin",
-          search: { view: "referrals", filter: "", cursor: "", limit: 5, invalid: false },
         });
       } else {
+        setMessageTone("error");
         setMessage(
           result === "signed-out" ? "Sign-in was not accepted." : "Sign-in is unavailable.",
         );
       }
-    } catch {
-      setMessage("Sign-in is unavailable.");
+    } catch (error: unknown) {
+      setMessageTone("error");
+      const status =
+        error instanceof Response
+          ? error.status
+          : typeof error === "object" &&
+              error !== null &&
+              "status" in error &&
+              typeof error.status === "number"
+            ? error.status
+            : undefined;
+      if (error === "signed-out" || status === 401 || status === 403) {
+        setState("signed-out");
+        setMessage("Sign-in was not accepted.");
+      } else {
+        setMessage("Sign-in is unavailable.");
+      }
     } finally {
       setBusy(false);
     }
@@ -62,12 +85,14 @@ function AdminLoginPage() {
     try {
       const result = await logout();
       setState(result === "signed-out" ? result : "unavailable");
+      setMessageTone(result === "signed-out" ? "info" : "error");
       setMessage(
         result === "signed-out"
           ? "Signed out."
           : "Local access cleared; provider sign-out is unconfirmed.",
       );
     } catch {
+      setMessageTone("error");
       setMessage("Sign-out is unavailable.");
     } finally {
       setBusy(false);
@@ -127,11 +152,7 @@ function AdminLoginPage() {
           {state !== "disabled" &&
             (state === "signed-in" ? (
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  to="/admin"
-                  search={{ view: "referrals", filter: "", cursor: "", limit: 5, invalid: false }}
-                  className="btn btn-primary min-h-11"
-                >
+                <Link to="/admin" className="btn btn-primary min-h-11">
                   Open workspace
                 </Link>
                 <button
@@ -173,7 +194,14 @@ function AdminLoginPage() {
               </form>
             ))}
           {message && (
-            <p role="alert" className="mt-4 text-sm text-navy">
+            <p
+              role="alert"
+              className={
+                messageTone === "error"
+                  ? "mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                  : "mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+              }
+            >
               {message}
             </p>
           )}

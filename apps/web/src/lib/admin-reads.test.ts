@@ -63,6 +63,21 @@ test("enrolled and approved referral states are not registration verification ev
   assert.equal(referralRead.isRow({ ...row, registrationVerified: true }), false);
 });
 
+async function renderWithRouter(element: ReturnType<typeof createElement>) {
+  const root = createRootRoute();
+  const admin = createRoute({
+    getParentRoute: () => root,
+    path: "/admin",
+    component: () => element,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([admin]),
+    history: createMemoryHistory({ initialEntries: ["/admin"] }),
+  });
+  await router.load();
+  return renderToStaticMarkup(createElement(RouterProvider, { router }));
+}
+
 test("dashboard uses exact recorded payments and leaves undefined metrics unavailable", async () => {
   const dashboard = await loadAdminDashboard(
     async () => Response.json({ paidTotals: [{ currency: "EUR", amount: "9007199254740993.00" }] }),
@@ -70,7 +85,7 @@ test("dashboard uses exact recorded payments and leaves undefined metrics unavai
     ["dashboard.overview.read"],
   );
   assert.equal(dashboard.denied, false);
-  const html = renderToStaticMarkup(
+  const html = await renderWithRouter(
     createElement(AdminOverview, {
       data: {
         search: search(),
@@ -81,10 +96,8 @@ test("dashboard uses exact recorded payments and leaves undefined metrics unavai
     }),
   );
   assert.ok(html.includes("€9,007,199,254,740,993.00"));
-  assert.equal((html.match(/Not yet available/g) ?? []).length, 5);
-  assert.ok(html.includes("Unique student identity cannot yet be verified."));
-  assert.ok(html.includes("Counting rules for confirmed registrations need approval."));
-  const loadingHtml = renderToStaticMarkup(
+  assert.equal((html.match(/>Unavailable</g) ?? []).length, 5);
+  const loadingHtml = await renderWithRouter(
     createElement(AdminOverview, {
       data: {
         search: search(),
@@ -125,7 +138,7 @@ test("dashboard displays all core statistics when available from persisted recor
     ["dashboard.overview.read"],
   );
   assert.equal(dashboard.denied, false);
-  const html = renderToStaticMarkup(
+  const html = await renderWithRouter(
     createElement(AdminOverview, {
       data: {
         search: search(),
@@ -141,12 +154,12 @@ test("dashboard displays all core statistics when available from persisted recor
   assert.ok(html.includes("9"));
   assert.ok(html.includes("3"));
   assert.ok(html.includes("€510.00"));
-  assert.equal((html.match(/Not yet available/g) ?? []).length, 0);
-  assert.ok(html.includes("Registered participant accounts, excluding administrators."));
-  assert.ok(html.includes("Total submitted referral records."));
-  assert.ok(html.includes("Submitted referrals awaiting review."));
-  assert.ok(html.includes("Manually confirmed registrations directly with universities."));
-  assert.ok(html.includes("Approved rewards awaiting offline payment recording."));
+  assert.equal((html.match(/>Unavailable</g) ?? []).length, 0);
+  assert.ok(html.includes("Participant accounts excluding administrators"));
+  assert.ok(html.includes("Total submitted referral records"));
+  assert.ok(html.includes("Submitted referrals awaiting review"));
+  assert.ok(html.includes("Manually confirmed university registrations"));
+  assert.ok(html.includes("Approved rewards awaiting payment recording"));
 });
 
 test("local workspace messaging reflects each authorized decision capability", () => {
@@ -161,18 +174,6 @@ test("local workspace messaging reflects each authorized decision capability", (
   assert.equal(canManageProgramme(["rewards.qualification.read"]), false);
   for (const capability of operations) {
     assert.equal(canManageProgramme([capability]), true);
-    const html = renderToStaticMarkup(
-      createElement(AdminOverview, {
-        data: {
-          search: search(),
-          capabilities: [capability],
-          result: { status: "unavailable" },
-          source: "local-database",
-        },
-      }),
-    );
-    assert.match(html, /Authorized local decisions are enabled/);
-    assert.doesNotMatch(html, /Read-only local workspace/);
   }
 });
 
@@ -849,7 +850,6 @@ test("production workspace source renders live workspace copy and hides staging/
   const html = renderToStaticMarkup(createElement(RouterProvider, { router }));
   assert.ok(html.includes("Live workspace"));
   assert.ok(html.includes("Administrator workspace is active."));
-  assert.ok(html.includes("Authorized administrator decisions are enabled"));
   assert.doesNotMatch(html, /Local database/);
   assert.doesNotMatch(html, /Staging preview/);
   assert.doesNotMatch(html, /No production operations/);

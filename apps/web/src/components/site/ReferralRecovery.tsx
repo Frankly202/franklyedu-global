@@ -1,5 +1,5 @@
 import { CircleHelp } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslations } from "@/data/translations";
@@ -23,6 +23,19 @@ export function ReferralRecovery({
     "ready" | "sent" | "success" | "invalid" | "unavailable" | "validation"
   >(invalid ? "invalid" : "ready");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (invalid) setState("invalid");
+  }, [invalid]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (hashParams.get("error") || hashParams.get("error_code")) {
+      setState("invalid");
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
   const send = useServerFn(requestReferralAccountRecovery);
   const update = useServerFn(updateRecoveryPassword);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -80,12 +93,14 @@ export function ReferralRecovery({
             <>
               {state !== "ready" && (
                 <p
-                  role={done ? "status" : "alert"}
-                  aria-live={done ? "polite" : "assertive"}
+                  role={state === "sent" || state === "success" ? "status" : "alert"}
+                  aria-live={state === "sent" || state === "success" ? "polite" : "assertive"}
                   className={`mb-4 rounded-xl border p-4 text-sm leading-relaxed ${
-                    done
-                      ? "border-sky/30 bg-sky/10 text-navy"
-                      : "border-red-200 bg-red-50 text-red-800"
+                    state === "success"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                      : state === "sent"
+                        ? "border-sky/30 bg-sky/10 text-navy"
+                        : "border-red-200 bg-red-50 text-red-800"
                   }`}
                 >
                   {copy[state]}

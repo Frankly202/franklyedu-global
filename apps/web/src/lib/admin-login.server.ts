@@ -1,5 +1,5 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { createAdminProofService } from "../../../api/src/admin-proof";
 import { ADMIN_CAPABILITIES } from "../../../api/src/admin-auth";
 import { parseVerifiedSession } from "../../../api/src/admin-session";
@@ -64,6 +64,14 @@ export function isStagingAdminEnabled(): boolean {
     process.env["VERCEL_ENV"] !== "production" &&
     process.env["ADMIN_STAGING_ENABLED"] === "true" &&
     process.env["ADMIN_PRODUCTION_ENABLED"] !== "true"
+  );
+}
+
+export function isStagingPreviewMockEnabled(): boolean {
+  return (
+    isStagingAdminEnabled() &&
+    process.env["ADMIN_STAGING_PREVIEW_MOCK"] === "true" &&
+    process.env["ADMIN_STAGING_READ_ENABLED"] !== "true"
   );
 }
 
@@ -198,14 +206,19 @@ function client(config: NonNullable<ReturnType<typeof configuration>>, pending: 
   });
 }
 
-async function authorize(apiOrigin: string, proof: string, token: string): Promise<boolean> {
+async function authorize(
+  apiOrigin: string,
+  proof: string,
+  token: string,
+): Promise<"authorized" | "unauthenticated" | "forbidden"> {
   const response = await fetch(`${apiOrigin}/admin/session`, {
     headers: { authorization: `Bearer ${proof}`, "x-admin-user-token": token },
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(adminApiTimeoutMs),
   });
-  if (response.status === 401 || response.status === 403) return false;
+  if (response.status === 401) return "unauthenticated";
+  if (response.status === 403) return "forbidden";
   if (!response.ok) throw new Error("Administrator authorization is unavailable.");
   const body: unknown = await response.json();
   if (
@@ -225,7 +238,7 @@ async function authorize(apiOrigin: string, proof: string, token: string): Promi
     new Set(body.capabilities).size !== body.capabilities.length
   )
     throw new Error("Invalid administrator authorization response.");
-  return true;
+  return "authorized";
 }
 
 function setCookies(cookies: string[]) {
@@ -235,8 +248,21 @@ function setCookies(cookies: string[]) {
 export async function adminLogin(credentials: ReferralLoginCredentials): Promise<AdminAuthState> {
   privateResponse();
   const config = configuration();
-  if (!config) return "disabled";
-  if (!allowLogin()) return "unavailable";
+  if (!config) {
+    setResponseStatus(403);
+    return "disabled";
+  }
+  if (!allowLogin()) {
+    setResponseStatus(429);
+    console.warn(
+      JSON.stringify({
+        event: "admin_login_rejected",
+        reason: "rate_limited",
+        status: 429,
+      }),
+    );
+    return "unavailable";
+  }
   const pending: string[] = [];
   let supabase: ReturnType<typeof client> | undefined;
   let createdSession = false;
@@ -246,6 +272,14 @@ export async function adminLogin(credentials: ReferralLoginCredentials): Promise
     const { data, error } = await supabase.auth.signInWithPassword(credentials);
     if (error) {
       if (error.status === 400 || error.status === 401 || error.status === 403) {
+        console.warn(
+          JSON.stringify({
+            event: "admin_login_rejected",
+            reason: "invalid_credentials",
+            status: 401,
+          }),
+        );
+        setResponseStatus(401);
         setCookies(clearCookies(config.isSecure));
         return "signed-out";
       }
@@ -262,10 +296,19 @@ export async function adminLogin(credentials: ReferralLoginCredentials): Promise
     if (!binding) throw new Error("Administrator session binding is unavailable.");
     stage = "authorize";
     const proof = createAdminProofService().issue(binding);
-    if (!(await authorize(config.apiOrigin, proof, data.session.access_token))) {
+    const authStatus = await authorize(config.apiOrigin, proof, data.session.access_token);
+    if (authStatus !== "authorized") {
       const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
       if (signOutError) throw new Error("Administrator session cleanup is unavailable.");
       createdSession = false;
+      console.warn(
+        JSON.stringify({
+          event: "admin_login_rejected",
+          reason: "unauthorized_role",
+          status: 403,
+        }),
+      );
+      setResponseStatus(403);
       setCookies(clearCookies(config.isSecure));
       return "signed-out";
     }
@@ -297,6 +340,7 @@ export async function adminLogin(credentials: ReferralLoginCredentials): Promise
         );
       }
     }
+    setResponseStatus(503);
     setCookies(clearCookies(config.isSecure));
     return "unavailable";
   }
@@ -322,7 +366,7 @@ export async function adminSession(): Promise<AdminAuthState> {
       return "signed-out";
     }
     const token = session.data.session.access_token;
-    if (!(await authorize(config.apiOrigin, proof, token))) {
+    if ((await authorize(config.apiOrigin, proof, token)) !== "authorized") {
       setCookies(clearCookies(config.isSecure));
       return "signed-out";
     }
@@ -347,7 +391,23 @@ export async function adminSession(): Promise<AdminAuthState> {
   }
 }
 
-export async function localAdminReadTransport() {
+type LocalAdminConnection = {
+  credential: string;
+  transport: (path: string, init: RequestInit) => Promise<Response>;
+};
+
+const requestTransportCache = new WeakMap<Request, Promise<LocalAdminConnection | null>>();
+
+export function localAdminReadTransport(): Promise<LocalAdminConnection | null> {
+  const request = getRequest();
+  const cached = requestTransportCache.get(request);
+  if (cached) return cached;
+  const promise = resolveLocalAdminReadTransport();
+  requestTransportCache.set(request, promise);
+  return promise;
+}
+
+async function resolveLocalAdminReadTransport(): Promise<LocalAdminConnection | null> {
   const config = configuration();
   if (!config) throw new Error("Administrator reads are unavailable.");
   const proof = readAdminSessionCredential(
@@ -366,7 +426,7 @@ export async function localAdminReadTransport() {
       return null;
     }
     const token = session.data.session.access_token;
-    if (!(await authorize(config.apiOrigin, proof, token))) {
+    if ((await authorize(config.apiOrigin, proof, token)) !== "authorized") {
       setCookies(clearCookies(config.isSecure));
       return null;
     }
