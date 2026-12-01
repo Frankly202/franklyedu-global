@@ -60,14 +60,14 @@ function Index() {
         </div>
 
         <div className="container-site relative z-10 py-12 sm:py-16 lg:py-20">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
             {/* Left Column: Headlines, Value Prop, Search & CTAs */}
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-sky-contrast">
+            <div className="min-w-0 space-y-6 lg:col-span-7">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-sky-contrast">
                 <span>{t.hero.eyebrow}</span>
               </div>
 
-              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="break-words text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
                 <span className="block text-white">{t.hero.titleLine1}</span>
                 <span className="block text-sky-contrast">{t.hero.titleHighlight}</span>
               </h1>
@@ -127,7 +127,7 @@ function Index() {
 
               {/* Interactive Search Filter Box */}
               <form
-                className="mt-6 grid gap-3 rounded-2xl border-2 border-cream bg-white p-4 text-navy shadow-panel sm:grid-cols-[1fr_auto] sm:items-end"
+                className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border-2 border-cream bg-white p-4 text-navy shadow-panel sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
                 onSubmit={(e) => {
                   e.preventDefault();
                   navigate({
@@ -136,14 +136,14 @@ function Index() {
                   });
                 }}
               >
-                <label className="grid gap-1">
+                <label className="grid min-w-0 gap-1">
                   <span className="eyebrow text-[0.7rem] font-bold text-muted-foreground">
                     {t.hero.search.destinationLabel}
                   </span>
                   <select
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    className="field py-2.5 text-sm font-medium"
+                    className="field w-full min-w-0 py-2.5 text-sm font-medium"
                   >
                     <option value="">{t.hero.search.destinationPlaceholder}</option>
                     {localizedDestinations.map((d) => (
@@ -153,14 +153,14 @@ function Index() {
                     ))}
                   </select>
                 </label>
-                <button type="submit" className="btn btn-primary font-bold">
+                <button type="submit" className="btn btn-primary w-full font-bold sm:w-auto">
                   {t.hero.search.submitBtn}
                 </button>
               </form>
             </div>
 
             {/* Right Column: Brand image and enquiry information */}
-            <div className="lg:col-span-5" data-home-hero-image-column>
+            <div className="min-w-0 lg:col-span-5" data-home-hero-image-column>
               <div
                 data-referral-marquee
                 data-paused={referralAnnouncementPaused}
@@ -251,9 +251,9 @@ function Index() {
       <Section className="border-b border-border bg-white py-10 sm:py-14">
         <div
           data-home-referral-section
-          className="grid items-center gap-6 rounded-3xl bg-cream p-5 sm:p-8 lg:grid-cols-[1fr_auto] lg:gap-10 lg:p-10"
+          className="grid grid-cols-1 items-center gap-6 rounded-3xl bg-cream p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 lg:p-10"
         >
-          <div className="max-w-3xl">
+          <div className="min-w-0 max-w-3xl">
             <p className="eyebrow text-sky">{referral.homePromo.eyebrow}</p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               {referral.homePromo.title}
@@ -288,7 +288,7 @@ function Index() {
           </div>
           <Link
             to="/services"
-            className="btn btn-outline-dark inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-semibold"
+            className="btn btn-outline-dark inline-flex max-w-full items-center gap-1.5 self-start text-sm font-semibold sm:whitespace-nowrap"
           >
             <span>{t.services.exploreAll}</span>
             <ArrowRight className="h-4 w-4" />
@@ -403,7 +403,7 @@ function Index() {
           </div>
           <Link
             to="/countries"
-            className="btn btn-outline-dark inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-semibold"
+            className="btn btn-outline-dark inline-flex max-w-full items-center gap-1.5 self-start text-sm font-semibold sm:whitespace-nowrap"
           >
             <span>{t.destinations.viewAll}</span>
             <ArrowRight className="h-4 w-4" />
@@ -445,7 +445,7 @@ function Index() {
           </div>
           <Link
             to="/universities"
-            className="btn btn-outline-light inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-semibold"
+            className="btn btn-outline-light inline-flex max-w-full items-center gap-1.5 self-start text-sm font-semibold sm:whitespace-nowrap"
           >
             <span>{t.universities.browseAll}</span>
             <ArrowRight className="h-4 w-4" />
@@ -471,7 +471,7 @@ function Index() {
           </div>
           <Link
             to="/real-estate"
-            className="btn btn-outline-dark inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-semibold"
+            className="btn btn-outline-dark inline-flex max-w-full items-center gap-1.5 self-start text-sm font-semibold sm:whitespace-nowrap"
           >
             <span>{t.properties.viewAll}</span>
             <ArrowRight className="h-4 w-4" />
