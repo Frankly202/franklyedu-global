@@ -2,7 +2,7 @@ create extension if not exists pgtap with schema extensions;
 
 begin;
 
-select extensions.plan(33);
+select extensions.plan(37);
 
 grant referral_admin_read to postgres with set true;
 grant usage on schema extensions to referral_admin_read;
@@ -38,6 +38,8 @@ insert into public.referral_reward_qualifications (referral_id)
 values ('00000000-0000-4000-8000-000000000921'), ('00000000-0000-4000-8000-000000000922');
 insert into public.referral_duplicate_review_flags (referral_id, candidate_referral_id, flag_source)
 values ('00000000-0000-4000-8000-000000000921', '00000000-0000-4000-8000-000000000922', 'automated_check');
+insert into public.referral_qa_exclusions (entity_type, entity_id, reason)
+values ('referral', '00000000-0000-4000-8000-000000000921', 'qa_rls_test');
 
 select extensions.ok(
   (select not rolcanlogin and not rolsuper and not rolcreaterole and not rolcreatedb
@@ -131,10 +133,21 @@ select extensions.is((select count(id)::integer from public.referrals), 0, 'part
 select extensions.is((select count(id)::integer from public.referral_duplicate_review_flags), 0, 'participant identity is denied duplicate records');
 select extensions.is((select count(id)::integer from public.referral_reward_qualifications), 0, 'participant identity is denied programme-wide rewards');
 select extensions.is((select count(id)::integer from public.referral_audit_events), 0, 'participant identity is denied audit records');
+select extensions.is((select count(*)::integer from public.referral_qa_exclusions), 0, 'participant identity is denied QA exclusions');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000903', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000903","session_id":"00000000-0000-4000-8000-000000000913"}', true);
 select extensions.is((select count(id)::integer from public.referrals), 2, 'active admin can read both owners');
+select extensions.is((select count(*)::integer from public.referral_qa_exclusions where reason = 'qa_rls_test'), 1, 'active admin can read QA exclusions');
+select extensions.is(
+  (select count(r.id)::integer from public.referrals r
+   where r.id in ('00000000-0000-4000-8000-000000000921', '00000000-0000-4000-8000-000000000922')
+     and not exists (
+       select 1 from public.referral_qa_exclusions qa
+       where qa.entity_type = 'referral' and qa.entity_id = r.id::text
+     )),
+  1, 'active admin operational referral query excludes QA referrals'
+);
 select extensions.is((select count(id)::integer from public.referral_duplicate_review_flags), 1, 'active admin can read duplicate flags');
 select extensions.is((select count(id)::integer from public.referral_reward_qualifications), 2, 'active admin can read programme-wide qualifications');
 select extensions.ok((select count(id) > 0 from public.referral_audit_events), 'active admin can read audit event metadata');
@@ -163,6 +176,10 @@ set local role anon;
 select extensions.throws_ok(
   $$select id from public.referrals$$,
   '42501', null, 'anonymous users cannot read referrals'
+);
+select extensions.throws_ok(
+  $$select entity_id from public.referral_qa_exclusions$$,
+  '42501', null, 'anonymous users cannot read QA exclusions'
 );
 reset role;
 set local role referral_admin_read;

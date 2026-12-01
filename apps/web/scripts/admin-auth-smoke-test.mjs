@@ -110,9 +110,10 @@ async function run() {
         return;
       }
       const proof = req.headers.authorization?.replace(/^Bearer /, "");
+      const requestNowMs = Date.now() + timeOffset;
       const verifier = createAdminProofService(
         { ADMIN_SESSION_PROOF_SECRET: secret },
-        () => Date.now() + timeOffset,
+        () => requestNowMs,
       );
       if (
         req.headers["x-admin-user-token"] !== token ||
@@ -165,7 +166,11 @@ async function run() {
       ].includes(url.pathname)
     ) {
       const proof = req.headers.authorization?.replace(/^Bearer /, "");
-      const verifier = createAdminProofService({ ADMIN_SESSION_PROOF_SECRET: secret });
+      const requestNowMs = Date.now() + timeOffset;
+      const verifier = createAdminProofService(
+        { ADMIN_SESSION_PROOF_SECRET: secret },
+        () => requestNowMs,
+      );
       if (
         req.headers["x-admin-user-token"] !== token ||
         req.headers.cookie ||
@@ -855,7 +860,7 @@ async function run() {
     role = "admin";
     await login();
     await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
-    timeOffset = 301_000;
+    timeOffset = 305_000;
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.waitForURL("**/admin/login");
     timeOffset = 0;

@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { brand } from "@/data/site";
@@ -8,6 +8,9 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin_/login")({
   loader: () => getAdminSession(),
+  staleTime: 0,
+  gcTime: 0,
+  preload: false,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta(
@@ -21,6 +24,9 @@ export const Route = createFileRoute("/admin_/login")({
 function AdminLoginPage() {
   const initialState = Route.useLoaderData();
   const [state, setState] = useState(initialState);
+  useEffect(() => {
+    setState(initialState);
+  }, [initialState]);
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<"error" | "info">("error");
   const [busy, setBusy] = useState(false);
