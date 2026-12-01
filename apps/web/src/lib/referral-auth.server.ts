@@ -1160,6 +1160,8 @@ export async function receiveSignupConfirmationCallback(request: Request): Promi
   const code = url.searchParams.get("code")?.trim();
   const tokenHash = url.searchParams.get("token_hash")?.trim();
   const type = url.searchParams.get("type")?.trim();
+  const errorCode = url.searchParams.get("error_code")?.trim();
+  const errorParam = url.searchParams.get("error")?.trim();
 
   const headers = new Headers({
     "Cache-Control": "private, no-store, max-age=0",
@@ -1170,6 +1172,13 @@ export async function receiveSignupConfirmationCallback(request: Request): Promi
     headers.set("Location", location);
     return new Response(null, { status: 303, headers });
   };
+
+  if (errorCode === "otp_expired") {
+    return redirectTo("/login?linkStatus=expired");
+  }
+  if (errorCode || errorParam) {
+    return redirectTo("/login?linkStatus=invalid");
+  }
 
   if (!code && (!tokenHash || (type !== "signup" && type !== "email"))) {
     return redirectTo("/login");

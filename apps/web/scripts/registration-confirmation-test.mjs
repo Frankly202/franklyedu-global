@@ -354,6 +354,33 @@ async function run() {
     assert.equal(new URL(tokenPage.url()).pathname, "/login");
     await tokenHashContext.close();
 
+    // 6. Expired/reused link handling in a fresh unauthenticated browser context
+    const expiredContext = await browser.newContext();
+    const expiredPage = await expiredContext.newPage();
+
+    // Expired OTP query param on callback -> /login?linkStatus=expired with clear alert
+    await expiredPage.goto(
+      `${webOrigin}/signup/callback?error=access_denied&error_code=otp_expired`,
+      { waitUntil: "networkidle" },
+    );
+    assert.equal(new URL(expiredPage.url()).pathname, "/login");
+    assert.equal(new URL(expiredPage.url()).searchParams.get("linkStatus"), "expired");
+    await expiredPage
+      .getByRole("alert")
+      .getByText(/expired or was already used/i)
+      .waitFor({ state: "visible" });
+
+    // Expired OTP fragment preserved across redirect -> cleaned from hash and alert shown
+    await expiredPage.goto(`${webOrigin}/login#error=access_denied&error_code=otp_expired`, {
+      waitUntil: "networkidle",
+    });
+    await expiredPage
+      .getByRole("alert")
+      .getByText(/expired or was already used/i)
+      .waitFor({ state: "visible" });
+    assert.equal(new URL(expiredPage.url()).hash, "");
+    await expiredContext.close();
+
     console.log(
       "Registration confirmation callback tests passed (rate-limit, PKCE same-browser, cross-device, token_hash, consent completion, and login).",
     );

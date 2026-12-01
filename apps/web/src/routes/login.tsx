@@ -4,11 +4,19 @@ import { pageMeta } from "@/lib/seo";
 import { getReferralAuthState } from "@/lib/referral-auth.functions";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { confirmed?: boolean } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { confirmed?: boolean; linkStatus?: "expired" | "invalid" } => {
+    const out: { confirmed?: boolean; linkStatus?: "expired" | "invalid" } = {};
     if (search["confirmed"] === "1" || search["confirmed"] === 1 || search["confirmed"] === true) {
-      return { confirmed: true };
+      out.confirmed = true;
     }
-    return {};
+    if (search["linkStatus"] === "expired" || search["error_code"] === "otp_expired") {
+      out.linkStatus = "expired";
+    } else if (search["linkStatus"] === "invalid" || search["error"]) {
+      out.linkStatus = "invalid";
+    }
+    return out;
   },
   loader: () => getReferralAuthState(),
   staleTime: 0,
@@ -26,6 +34,12 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const initialState = Route.useLoaderData();
-  const { confirmed } = Route.useSearch();
-  return <ReferralLogin initialState={initialState} emailConfirmed={Boolean(confirmed)} />;
+  const { confirmed, linkStatus } = Route.useSearch();
+  return (
+    <ReferralLogin
+      initialState={initialState}
+      emailConfirmed={Boolean(confirmed)}
+      linkStatus={linkStatus}
+    />
+  );
 }

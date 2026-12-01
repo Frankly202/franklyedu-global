@@ -5,6 +5,10 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/referrals_/recovery")({
   loader: () => getRecoveryAvailability(),
+  staleTime: 0,
+  gcTime: 0,
+  preload: false,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta("Account recovery", "Recover access to an existing account.", { noindex: true }),
   component: RecoveryPage,

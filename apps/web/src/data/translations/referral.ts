@@ -212,6 +212,9 @@ export interface ReferralTranslation {
     submitting: string;
     signedIn: string;
     emailConfirmed: string;
+    linkExpired: string;
+    linkInvalid: string;
+    forgotPassword: string;
     invalidCredentials: string;
     unavailable: string;
     signOut: string;
@@ -507,6 +510,10 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submitting: "Logging in…",
       signedIn: "You are signed in.",
       emailConfirmed: "Your email address has been confirmed. Log in below to continue.",
+      linkExpired:
+        "This confirmation link has expired or was already used. If you already confirmed your email, log in below.",
+      linkInvalid: "This link is no longer valid. Log in below or request a new link.",
+      forgotPassword: "Forgot your password?",
       invalidCredentials: "Unable to log in. Check your details or try again later.",
       unavailable: "Login is temporarily unavailable. Please try again later.",
       signOut: "Log out",
@@ -797,6 +804,11 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submitting: "Giriş yapılıyor…",
       signedIn: "Giriş yaptınız.",
       emailConfirmed: "E-posta adresiniz onaylandı. Devam etmek için aşağıdan giriş yapın.",
+      linkExpired:
+        "Bu onay bağlantısının süresi dolmuş veya daha önce kullanılmış. E-postanızı zaten onayladıysanız aşağıdan giriş yapın.",
+      linkInvalid:
+        "Bu bağlantı artık geçerli değil. Aşağıdan giriş yapın veya yeni bağlantı isteyin.",
+      forgotPassword: "Şifrenizi mi unuttunuz?",
       invalidCredentials: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.",
       unavailable: "Giriş geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
       signOut: "Çıkış yap",
@@ -1099,6 +1111,11 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       signedIn: "Vous êtes connecté.",
       emailConfirmed:
         "Votre adresse e-mail a été confirmée. Connectez-vous ci-dessous pour continuer.",
+      linkExpired:
+        "Ce lien de confirmation a expiré ou a déjà été utilisé. Si votre e-mail est déjà confirmé, connectez-vous ci-dessous.",
+      linkInvalid:
+        "Ce lien n'est plus valide. Connectez-vous ci-dessous ou demandez un nouveau lien.",
+      forgotPassword: "Mot de passe oublié ?",
       invalidCredentials: "Connexion impossible. Vérifiez vos informations ou réessayez plus tard.",
       unavailable: "La connexion est temporairement indisponible. Veuillez réessayer plus tard.",
       signOut: "Se déconnecter",
@@ -1393,6 +1410,10 @@ export const referralTranslations: Record<Locale, ReferralTranslation> = {
       submitting: "Inaingia…",
       signedIn: "Umeingia.",
       emailConfirmed: "Anwani yako ya barua pepe imethibitishwa. Ingia hapa chini ili kuendelea.",
+      linkExpired:
+        "Kiungo hiki cha uthibitisho kimeisha muda wake au tayari kimetumika. Ikiwa tayari umethibitisha barua pepe yako, ingia hapa chini.",
+      linkInvalid: "Kiungo hiki si halali tena. Ingia hapa chini au omba kiungo kipya.",
+      forgotPassword: "Umesahau nenosiri?",
       invalidCredentials: "Imeshindwa kuingia. Kagua maelezo yako au ujaribu tena baadaye.",
       unavailable: "Kuingia hakupatikani kwa muda. Tafadhali jaribu tena baadaye.",
       signOut: "Toka",
