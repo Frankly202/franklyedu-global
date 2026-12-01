@@ -5,6 +5,10 @@ import { getReferralAuthState } from "@/lib/referral-auth.functions";
 
 export const Route = createFileRoute("/signup")({
   loader: () => getReferralAuthState(),
+  staleTime: 0,
+  gcTime: 0,
+  preload: false,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta(
       "Referral Programme Registration",

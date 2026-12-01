@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -18,6 +18,9 @@ export function ReferralLogin({
   const { common, referral } = useTranslations();
   const navigate = useNavigate();
   const [authState, setAuthState] = useState(initialState);
+  useEffect(() => {
+    setAuthState(initialState);
+  }, [initialState]);
   const [message, setMessage] = useState<"invalid" | "unavailable" | null>(
     initialState === "unavailable" ? "unavailable" : null,
   );

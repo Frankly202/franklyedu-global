@@ -11,6 +11,10 @@ export const Route = createFileRoute("/login")({
     return {};
   },
   loader: () => getReferralAuthState(),
+  staleTime: 0,
+  gcTime: 0,
+  preload: false,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta(
       "Referral Programme Login",

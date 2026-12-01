@@ -38,6 +38,9 @@ export function ReferralRegistration({
   const [message, setMessage] = useState<RegistrationMessage | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(initialAuthState === "signed-in");
+  useEffect(() => {
+    setIsSignedIn(initialAuthState === "signed-in");
+  }, [initialAuthState]);
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");

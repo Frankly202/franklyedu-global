@@ -14,6 +14,7 @@
     "test:smoke": "bun scripts/smoke-test.mjs",
     "test:admin-smoke": "bun scripts/admin-smoke-test.mjs",
     "test:admin-auth-smoke": "bun scripts/admin-auth-smoke-test.mjs",
+    "test:registration-confirmation": "bun scripts/registration-confirmation-test.mjs",
     "test:auth:local": "bun run --cwd ../api build && bun scripts/auth-test.mjs",
     "test:recovery:local": "bun scripts/recovery-test.mjs",
     "test:unit": "bun test src/lib/*.test.ts"
