@@ -114,7 +114,7 @@ export function createApiApp({
   getParticipantRegistrationPolicy,
   registerParticipantConsent,
   submitParticipantReferral,
-  authSessionRateLimit = { limit: 30, windowMs: 60_000 },
+  authSessionRateLimit = { limit: 120, windowMs: 60_000 },
   referralSubmissionRateLimit = { limit: 5, windowMs: 15 * 60_000 },
   log,
 }: ApiAppOptions) {
