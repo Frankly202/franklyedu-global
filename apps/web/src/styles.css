@@ -429,3 +429,44 @@
     );
   }
 }
+
+/* Native modal dialogs & accessible admin drawer (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.admin-drawer {
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.admin-drawer::backdrop {
+  background: rgba(10, 37, 64, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.admin-drawer-sheet {
+  width: min(19rem, 84dvw);
+  height: 100svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.admin-table-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}

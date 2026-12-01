@@ -107,6 +107,36 @@ function sessionCapabilities(value: unknown): AdminCapability[] | null {
   return capabilities.length ? capabilities : null;
 }
 
+export async function loadAdminSessionCapabilities(
+  transport: AdminReadTransport,
+  credential: string,
+): Promise<
+  { status: "authorized"; capabilities: AdminCapability[] } | { status: AdminReadFailure }
+> {
+  try {
+    const response = await transport("/admin/session", {
+      method: "GET",
+      headers: { authorization: `Bearer ${credential}`, accept: "application/json" },
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!response.ok) return { status: failure(response.status) };
+    const capabilities = sessionCapabilities(await response.json());
+    if (!capabilities) return { status: "error" };
+    return { status: "authorized", capabilities };
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        event: "admin_session_read_failure",
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      }),
+    );
+    return { status: "unavailable" };
+  }
+}
+
 export async function loadAdminDashboard(
   transport: AdminReadTransport,
   credential: string,

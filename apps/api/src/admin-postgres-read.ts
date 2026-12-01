@@ -19,6 +19,11 @@ function rewardStatement(includeRewardStates: boolean): string {
     join public.referrals r on r.id = q.referral_id
     where ($1::text is null or q.decision::text = $1)
       and ($2::timestamptz is null or (q.created_at, q.id) < ($2::timestamptz, $3::uuid))
+      and not exists (
+        select 1 from public.referral_qa_exclusions qa
+        where (qa.entity_type = 'reward_qualification' and qa.entity_id = q.id::text)
+           or (qa.entity_type = 'referral' and qa.entity_id = q.referral_id::text)
+      )
     order by q.created_at desc, q.id desc limit $4::integer`;
 }
 const statements = {
@@ -30,6 +35,10 @@ const statements = {
     from public.referrals r
     where ($1::text is null or r.admission_status::text = $1)
       and ($2::timestamptz is null or (r.created_at, r.id) < ($2::timestamptz, $3::uuid))
+      and not exists (
+        select 1 from public.referral_qa_exclusions qa
+        where qa.entity_type = 'referral' and qa.entity_id = r.id::text
+      )
     order by r.created_at desc, r.id desc limit $4::integer`,
   duplicates: `
     select d.id::text as "id",
@@ -48,6 +57,11 @@ const statements = {
     join public.referrals candidate on candidate.id = d.candidate_referral_id
     where ($1::text is null or d.review_status::text = $1)
       and ($2::timestamptz is null or (d.flagged_at, d.id) < ($2::timestamptz, $3::bigint))
+      and not exists (
+        select 1 from public.referral_qa_exclusions qa
+        where (qa.entity_type = 'duplicate_review' and qa.entity_id = d.id::text)
+           or (qa.entity_type = 'referral' and qa.entity_id in (d.referral_id::text, d.candidate_referral_id::text))
+      )
     order by d.flagged_at desc, d.id desc limit $4::integer`,
   rewards: rewardStatement(false),
   audit: `
@@ -60,6 +74,10 @@ const statements = {
     from public.referral_audit_events e
     where ($1::text is null or e.entity_type = $1)
       and ($2::timestamptz is null or (e.occurred_at, e.id) < ($2::timestamptz, $3::bigint))
+      and not exists (
+        select 1 from public.referral_qa_exclusions qa
+        where qa.entity_type = 'audit_event' and qa.entity_id = e.id::text
+      )
     order by e.occurred_at desc, e.id desc limit $4::integer`,
 } as const;
 
@@ -206,11 +224,21 @@ export function createAdminPostgresReadServices(
             approvedUnpaidRewards: number | null;
           }>(`
             select
-              (select count(*)::integer from public.referrals) as "submittedReferrals",
-              (select count(*)::integer from public.referrals where review_status = 'pending') as "referralsAwaitingReview",
-              (select count(*)::integer from public.referral_reward_qualifications where decision = 'qualified' and approval_status = 'approved' and not public.referral_admin_reward_paid(id)) as "approvedUnpaidRewards",
-              (select count(distinct entity_id)::integer from public.referral_audit_events where event_type = 'referral.registration_confirmed') as "confirmedRegistrations",
-              (select count(distinct actor_user_id)::integer from public.referral_audit_events where event_type = 'participant.account_bootstrapped') as "participantAccounts"
+              (select count(*)::integer from public.referrals r
+                where not exists (select 1 from public.referral_qa_exclusions qa where qa.entity_type = 'referral' and qa.entity_id = r.id::text)) as "submittedReferrals",
+              (select count(*)::integer from public.referrals r
+                where r.review_status = 'pending'
+                  and not exists (select 1 from public.referral_qa_exclusions qa where qa.entity_type = 'referral' and qa.entity_id = r.id::text)) as "referralsAwaitingReview",
+              (select count(*)::integer from public.referral_reward_qualifications q
+                where q.decision = 'qualified' and q.approval_status = 'approved'
+                  and not public.referral_admin_reward_paid(q.id)
+                  and not exists (select 1 from public.referral_qa_exclusions qa where (qa.entity_type = 'reward_qualification' and qa.entity_id = q.id::text) or (qa.entity_type = 'referral' and qa.entity_id = q.referral_id::text))) as "approvedUnpaidRewards",
+              (select count(distinct e.entity_id)::integer from public.referral_audit_events e
+                where e.event_type = 'referral.registration_confirmed'
+                  and not exists (select 1 from public.referral_qa_exclusions qa where (qa.entity_type = 'audit_event' and qa.entity_id = e.id::text) or (qa.entity_type = 'referral' and qa.entity_id = e.entity_id))) as "confirmedRegistrations",
+              (select count(distinct e.actor_user_id)::integer from public.referral_audit_events e
+                where e.event_type = 'participant.account_bootstrapped'
+                  and not exists (select 1 from public.referral_qa_exclusions qa where (qa.entity_type = 'audit_event' and qa.entity_id = e.id::text) or (qa.entity_type = 'participant' and qa.entity_id = e.actor_user_id::text))) as "participantAccounts"
           `);
           if (counts.rowCount === 1) {
             const row = counts.rows[0];

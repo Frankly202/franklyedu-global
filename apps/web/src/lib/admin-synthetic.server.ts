@@ -39,6 +39,7 @@ const rows = Array.from({ length: 12 }, (_, index) => {
 });
 
 export const syntheticAdminCapabilities: AdminCapability[] = [
+  "dashboard.overview.read",
   "referrals.list.read",
   "duplicates.queue.read",
   "rewards.qualification.read",
@@ -123,6 +124,19 @@ export function createSyntheticAdminTransport(
     const url = new URL(path, "https://synthetic.invalid");
     if (url.pathname === "/admin/session")
       return respond({ status: "authorized", capabilities: context.capabilities });
+    if (url.pathname === "/admin/v1/overview") {
+      if (!hasAdminCapability(context, "dashboard.overview.read"))
+        return respond({ error: "Forbidden." }, 403);
+      if (url.search) return respond({ error: "Invalid request." }, 400);
+      return respond({
+        participantAccounts: 8,
+        submittedReferrals: 12,
+        referralsAwaitingReview: 6,
+        confirmedRegistrations: 4,
+        approvedUnpaidRewards: 2,
+        paidTotals: [{ currency: "EUR", amount: "340.00" }],
+      });
+    }
     if (url.pathname === "/admin/v1/settings/student-reward") {
       if (!hasAdminCapability(context, "settings.student_reward.read"))
         return respond({ error: "Forbidden." }, 403);

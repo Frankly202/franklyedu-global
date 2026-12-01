@@ -8,7 +8,13 @@ import { PageHero, Section } from "./Section";
 
 type ReferralAuthState = "signed-in" | "signed-out" | "unavailable";
 
-export function ReferralLogin({ initialState }: { initialState: ReferralAuthState }) {
+export function ReferralLogin({
+  initialState,
+  emailConfirmed = false,
+}: {
+  initialState: ReferralAuthState;
+  emailConfirmed?: boolean;
+}) {
   const { common, referral } = useTranslations();
   const navigate = useNavigate();
   const [authState, setAuthState] = useState(initialState);
@@ -73,6 +79,14 @@ export function ReferralLogin({ initialState }: { initialState: ReferralAuthStat
             data-referral-panel
             className="w-full rounded-3xl border border-border bg-white p-5 shadow-panel sm:p-8 lg:p-10"
           >
+            {emailConfirmed && authState !== "signed-in" && (
+              <p
+                role="status"
+                className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-relaxed text-emerald-900"
+              >
+                {referral.authForm.emailConfirmed}
+              </p>
+            )}
             {authState === "signed-in" ? (
               <div className="grid gap-4">
                 <p className="text-sm leading-relaxed text-muted-foreground" role="status">

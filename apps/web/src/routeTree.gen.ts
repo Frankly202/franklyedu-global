@@ -27,10 +27,20 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as UniversitiesRouteImport } from './routes/universities'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAuditRouteImport } from './routes/admin.audit'
+import { Route as AdminDuplicatesRouteImport } from './routes/admin.duplicates'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminPrivacyRouteImport } from './routes/admin.privacy'
+import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
+import { Route as AdminRewardsRouteImport } from './routes/admin.rewards'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminVerificationsRouteImport } from './routes/admin.verifications'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as ParticipantReferRouteImport } from './routes/participant_.refer'
 import { Route as RealEstateSlugRouteImport } from './routes/real-estate_.$slug'
 import { Route as ReferralsRecoveryRouteImport } from './routes/referrals_.recovery'
+import { Route as SignupCallbackRouteImport } from './routes/signup_.callback'
 import { Route as ReferralsRecoveryCallbackRouteImport } from './routes/referrals_.recovery_.callback'
 import { Route as ReferralsRecoveryResetRouteImport } from './routes/referrals_.recovery_.reset'
 
@@ -124,6 +134,51 @@ const UniversitiesRoute = UniversitiesRouteImport.update({
   path: '/universities',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDuplicatesRoute = AdminDuplicatesRouteImport.update({
+  id: '/duplicates',
+  path: '/duplicates',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPrivacyRoute = AdminPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReferralsRoute = AdminReferralsRouteImport.update({
+  id: '/referrals',
+  path: '/referrals',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRewardsRoute = AdminRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminVerificationsRoute = AdminVerificationsRouteImport.update({
+  id: '/verifications',
+  path: '/verifications',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin_/login',
   path: '/admin/login',
@@ -144,6 +199,11 @@ const ReferralsRecoveryRoute = ReferralsRecoveryRouteImport.update({
   path: '/referrals/recovery',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupCallbackRoute = SignupCallbackRouteImport.update({
+  id: '/signup_/callback',
+  path: '/signup/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReferralsRecoveryCallbackRoute =
   ReferralsRecoveryCallbackRouteImport.update({
     id: '/referrals_/recovery_/callback',
@@ -160,7 +220,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accommodation': typeof AccommodationRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/application': typeof ApplicationRoute
   '/contact': typeof ContactRoute
   '/countries': typeof CountriesRoute
@@ -175,10 +235,20 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/duplicates': typeof AdminDuplicatesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/privacy': typeof AdminPrivacyRoute
+  '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/rewards': typeof AdminRewardsRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/verifications': typeof AdminVerificationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/participant/refer': typeof ParticipantReferRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/referrals/recovery': typeof ReferralsRecoveryRoute
+  '/signup/callback': typeof SignupCallbackRoute
+  '/admin/': typeof AdminIndexRoute
   '/referrals/recovery/callback': typeof ReferralsRecoveryCallbackRoute
   '/referrals/recovery/reset': typeof ReferralsRecoveryResetRoute
 }
@@ -186,7 +256,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accommodation': typeof AccommodationRoute
-  '/admin': typeof AdminRoute
   '/application': typeof ApplicationRoute
   '/contact': typeof ContactRoute
   '/countries': typeof CountriesRoute
@@ -201,10 +270,20 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/duplicates': typeof AdminDuplicatesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/privacy': typeof AdminPrivacyRoute
+  '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/rewards': typeof AdminRewardsRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/verifications': typeof AdminVerificationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/participant/refer': typeof ParticipantReferRoute
   '/real-estate/$slug': typeof RealEstateSlugRoute
   '/referrals/recovery': typeof ReferralsRecoveryRoute
+  '/signup/callback': typeof SignupCallbackRoute
+  '/admin': typeof AdminIndexRoute
   '/referrals/recovery/callback': typeof ReferralsRecoveryCallbackRoute
   '/referrals/recovery/reset': typeof ReferralsRecoveryResetRoute
 }
@@ -213,7 +292,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accommodation': typeof AccommodationRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/application': typeof ApplicationRoute
   '/contact': typeof ContactRoute
   '/countries': typeof CountriesRoute
@@ -228,10 +307,20 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/duplicates': typeof AdminDuplicatesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/privacy': typeof AdminPrivacyRoute
+  '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/rewards': typeof AdminRewardsRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/verifications': typeof AdminVerificationsRoute
   '/admin_/login': typeof AdminLoginRoute
   '/participant_/refer': typeof ParticipantReferRoute
   '/real-estate_/$slug': typeof RealEstateSlugRoute
   '/referrals_/recovery': typeof ReferralsRecoveryRoute
+  '/signup_/callback': typeof SignupCallbackRoute
+  '/admin/': typeof AdminIndexRoute
   '/referrals_/recovery_/callback': typeof ReferralsRecoveryCallbackRoute
   '/referrals_/recovery_/reset': typeof ReferralsRecoveryResetRoute
 }
@@ -256,10 +345,20 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/audit'
+    | '/admin/duplicates'
+    | '/admin/payments'
+    | '/admin/privacy'
+    | '/admin/referrals'
+    | '/admin/rewards'
+    | '/admin/settings'
+    | '/admin/verifications'
     | '/admin/login'
     | '/participant/refer'
     | '/real-estate/$slug'
     | '/referrals/recovery'
+    | '/signup/callback'
+    | '/admin/'
     | '/referrals/recovery/callback'
     | '/referrals/recovery/reset'
   fileRoutesByTo: FileRoutesByTo
@@ -267,7 +366,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/accommodation'
-    | '/admin'
     | '/application'
     | '/contact'
     | '/countries'
@@ -282,10 +380,20 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/audit'
+    | '/admin/duplicates'
+    | '/admin/payments'
+    | '/admin/privacy'
+    | '/admin/referrals'
+    | '/admin/rewards'
+    | '/admin/settings'
+    | '/admin/verifications'
     | '/admin/login'
     | '/participant/refer'
     | '/real-estate/$slug'
     | '/referrals/recovery'
+    | '/signup/callback'
+    | '/admin'
     | '/referrals/recovery/callback'
     | '/referrals/recovery/reset'
   id:
@@ -308,10 +416,20 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/audit'
+    | '/admin/duplicates'
+    | '/admin/payments'
+    | '/admin/privacy'
+    | '/admin/referrals'
+    | '/admin/rewards'
+    | '/admin/settings'
+    | '/admin/verifications'
     | '/admin_/login'
     | '/participant_/refer'
     | '/real-estate_/$slug'
     | '/referrals_/recovery'
+    | '/signup_/callback'
+    | '/admin/'
     | '/referrals_/recovery_/callback'
     | '/referrals_/recovery_/reset'
   fileRoutesById: FileRoutesById
@@ -320,7 +438,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccommodationRoute: typeof AccommodationRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   ApplicationRoute: typeof ApplicationRoute
   ContactRoute: typeof ContactRoute
   CountriesRoute: typeof CountriesRoute
@@ -339,6 +457,7 @@ export interface RootRouteChildren {
   ParticipantReferRoute: typeof ParticipantReferRoute
   RealEstateSlugRoute: typeof RealEstateSlugRoute
   ReferralsRecoveryRoute: typeof ReferralsRecoveryRoute
+  SignupCallbackRoute: typeof SignupCallbackRoute
   ReferralsRecoveryCallbackRoute: typeof ReferralsRecoveryCallbackRoute
   ReferralsRecoveryResetRoute: typeof ReferralsRecoveryResetRoute
 }
@@ -471,6 +590,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UniversitiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/duplicates': {
+      id: '/admin/duplicates'
+      path: '/duplicates'
+      fullPath: '/admin/duplicates'
+      preLoaderRoute: typeof AdminDuplicatesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/privacy': {
+      id: '/admin/privacy'
+      path: '/privacy'
+      fullPath: '/admin/privacy'
+      preLoaderRoute: typeof AdminPrivacyRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/referrals': {
+      id: '/admin/referrals'
+      path: '/referrals'
+      fullPath: '/admin/referrals'
+      preLoaderRoute: typeof AdminReferralsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/rewards': {
+      id: '/admin/rewards'
+      path: '/rewards'
+      fullPath: '/admin/rewards'
+      preLoaderRoute: typeof AdminRewardsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/verifications': {
+      id: '/admin/verifications'
+      path: '/verifications'
+      fullPath: '/admin/verifications'
+      preLoaderRoute: typeof AdminVerificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin_/login': {
       id: '/admin_/login'
       path: '/admin/login'
@@ -499,6 +681,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReferralsRecoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup_/callback': {
+      id: '/signup_/callback'
+      path: '/signup/callback'
+      fullPath: '/signup/callback'
+      preLoaderRoute: typeof SignupCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/referrals_/recovery_/callback': {
       id: '/referrals_/recovery_/callback'
       path: '/referrals/recovery/callback'
@@ -516,11 +705,37 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminAuditRoute: typeof AdminAuditRoute
+  AdminDuplicatesRoute: typeof AdminDuplicatesRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminPrivacyRoute: typeof AdminPrivacyRoute
+  AdminReferralsRoute: typeof AdminReferralsRoute
+  AdminRewardsRoute: typeof AdminRewardsRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminVerificationsRoute: typeof AdminVerificationsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAuditRoute: AdminAuditRoute,
+  AdminDuplicatesRoute: AdminDuplicatesRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminPrivacyRoute: AdminPrivacyRoute,
+  AdminReferralsRoute: AdminReferralsRoute,
+  AdminRewardsRoute: AdminRewardsRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminVerificationsRoute: AdminVerificationsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccommodationRoute: AccommodationRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   ApplicationRoute: ApplicationRoute,
   ContactRoute: ContactRoute,
   CountriesRoute: CountriesRoute,
@@ -539,6 +754,7 @@ const rootRouteChildren: RootRouteChildren = {
   ParticipantReferRoute: ParticipantReferRoute,
   RealEstateSlugRoute: RealEstateSlugRoute,
   ReferralsRecoveryRoute: ReferralsRecoveryRoute,
+  SignupCallbackRoute: SignupCallbackRoute,
   ReferralsRecoveryCallbackRoute: ReferralsRecoveryCallbackRoute,
   ReferralsRecoveryResetRoute: ReferralsRecoveryResetRoute,
 }

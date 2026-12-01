@@ -1,24 +1,18 @@
 import {
   Activity,
+  ArrowRight,
   CheckCircle2,
   Clock3,
-  Globe2,
+  CopyCheck,
+  CreditCard,
   GraduationCap,
-  Handshake,
-  Headphones,
-  ShieldCheck,
-  Star,
-  TrendingUp,
   Trophy,
   Users,
   Wallet,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import {
-  canManageProgramme,
-  isLiveAdminDatabase,
-  type AdminWorkspaceData,
-} from "@/lib/admin-reads";
+import type { AdminWorkspaceData } from "@/lib/admin-reads";
+import { AdminStatusBadge } from "./AdminStatusBadge";
 
 function formatAmount(amount: string, currency: string) {
   const separator = amount.indexOf(".");
@@ -38,34 +32,33 @@ export function AdminOverview({
   const totals = overviewData?.paidTotals ?? null;
   const paid =
     totals === null
-      ? "Not yet available"
+      ? "Unavailable"
       : totals.length
         ? totals.map(({ amount, currency }) => formatAmount(amount, currency)).join(" · ")
-        : "No recorded payments";
+        : "€0.00";
+
   const cards = [
     {
-      title: "Total Registered Referrers",
+      title: "Registered Referrers",
       icon: Users,
       value:
         typeof overviewData?.participantAccounts === "number"
           ? String(overviewData.participantAccounts)
-          : undefined,
-      explanation:
-        typeof overviewData?.participantAccounts === "number"
-          ? "Registered participant accounts, excluding administrators."
-          : "Referrer inclusion rules need approval.",
+          : "Unavailable",
+      helper: "Participant accounts excluding administrators",
+      to: "/admin/referrals" as const,
+      visible: true,
     },
     {
-      title: "Total Referred Students",
+      title: "Referred Students",
       icon: GraduationCap,
       value:
         typeof overviewData?.submittedReferrals === "number"
           ? String(overviewData.submittedReferrals)
-          : undefined,
-      explanation:
-        typeof overviewData?.submittedReferrals === "number"
-          ? "Total submitted referral records."
-          : "Unique student identity cannot yet be verified.",
+          : "Unavailable",
+      helper: "Total submitted referral records",
+      to: "/admin/referrals" as const,
+      visible: true,
     },
     {
       title: "Pending Referrals",
@@ -73,11 +66,11 @@ export function AdminOverview({
       value:
         typeof overviewData?.referralsAwaitingReview === "number"
           ? String(overviewData.referralsAwaitingReview)
-          : undefined,
-      explanation:
-        typeof overviewData?.referralsAwaitingReview === "number"
-          ? "Submitted referrals awaiting review."
-          : "Pending status mapping needs approval.",
+          : "Unavailable",
+      helper: "Submitted referrals awaiting review",
+      to: "/admin/referrals" as const,
+      highlight: (overviewData?.referralsAwaitingReview ?? 0) > 0,
+      visible: true,
     },
     {
       title: "Successful Registrations",
@@ -85,17 +78,21 @@ export function AdminOverview({
       value:
         typeof overviewData?.confirmedRegistrations === "number"
           ? String(overviewData.confirmedRegistrations)
-          : undefined,
-      explanation:
-        typeof overviewData?.confirmedRegistrations === "number"
-          ? "Manually confirmed registrations directly with universities."
-          : "Counting rules for confirmed registrations need approval.",
+          : "Unavailable",
+      helper: "Manually confirmed university registrations",
+      to: "/admin/verifications" as const,
+      visible: true,
     },
     {
       title: "Total Rewards Paid",
       icon: Trophy,
       value: paid,
-      explanation: "Recorded student reward payments, not transfers.",
+      helper:
+        totals && totals.length === 0
+          ? "No recorded offline payments yet"
+          : "Recorded student reward payments",
+      to: "/admin/payments" as const,
+      visible: true,
     },
     {
       title: "Outstanding Rewards",
@@ -103,97 +100,198 @@ export function AdminOverview({
       value:
         typeof overviewData?.approvedUnpaidRewards === "number"
           ? String(overviewData.approvedUnpaidRewards)
-          : undefined,
-      explanation:
-        typeof overviewData?.approvedUnpaidRewards === "number"
-          ? "Approved rewards awaiting offline payment recording."
-          : "Outstanding reward calculation needs approval.",
+          : "Unavailable",
+      helper: "Approved rewards awaiting payment recording",
+      to: "/admin/payments" as const,
+      highlight: (overviewData?.approvedUnpaidRewards ?? 0) > 0,
+      visible: true,
     },
   ];
+
   const activity = !loading && data.activity?.status === "ready" ? data.activity.rows : null;
 
+  const quickActions = [
+    {
+      label: "Review pending referrals",
+      detail:
+        typeof overviewData?.referralsAwaitingReview === "number"
+          ? overviewData.referralsAwaitingReview === 0
+            ? "All caught up — no pending referrals"
+            : `${overviewData.referralsAwaitingReview} awaiting initial review`
+          : "Inspect and update referral intake statuses",
+      to: "/admin/referrals" as const,
+      icon: Clock3,
+      enabled: data.capabilities.includes("referrals.list.read"),
+    },
+    {
+      label: "Check duplicate flags",
+      detail: "Review automatically flagged potential duplicate submissions",
+      to: "/admin/duplicates" as const,
+      icon: CopyCheck,
+      enabled: data.capabilities.includes("duplicates.queue.read"),
+    },
+    {
+      label: "Confirm university registrations",
+      detail: "Record manual admission and registration verifications",
+      to: "/admin/verifications" as const,
+      icon: CheckCircle2,
+      enabled: data.capabilities.includes("referrals.list.read"),
+    },
+    {
+      label: "Record offline payments",
+      detail:
+        typeof overviewData?.approvedUnpaidRewards === "number"
+          ? overviewData.approvedUnpaidRewards === 0
+            ? "No approved rewards awaiting payment"
+            : `${overviewData.approvedUnpaidRewards} approved reward(s) awaiting payment`
+          : "Manage completed offline reward payment records",
+      to: "/admin/payments" as const,
+      icon: CreditCard,
+      enabled:
+        data.capabilities.includes("rewards.qualification.read") ||
+        data.capabilities.includes("payments.record.create"),
+    },
+  ].filter((item) => item.enabled);
+
   return (
-    <>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(270px,1fr)]">
-        <section
-          className="min-w-0 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6"
-          aria-labelledby="admin-dashboard-title"
-        >
-          <div className="flex items-center gap-3 text-blue-800">
-            <Activity aria-hidden="true" className="h-8 w-8 shrink-0" />
-            <h2
-              id="admin-dashboard-title"
-              className="font-display text-2xl font-bold text-navy sm:text-3xl"
-            >
-              Programme Dashboard
-            </h2>
-          </div>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map(({ title, icon: Icon, explanation, value }) => (
-              <article
-                key={title}
-                className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-4 text-center"
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
+            Programme Overview
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Live operational metrics, pending workflow items, and recent programme activity.
+          </p>
+        </div>
+      </div>
+
+      {/* KPI Grid */}
+      <section
+        aria-label="Key programme metrics"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      >
+        {cards.map(({ title, icon: Icon, value, helper, to, highlight }) => (
+          <Link
+            key={title}
+            to={to}
+            className={`group flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition-colors hover:border-navy/40 ${
+              highlight ? "border-amber-300 bg-amber-50/30" : "border-slate-200"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-semibold text-slate-600">{title}</p>
+              <span
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  highlight ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-navy"
+                }`}
               >
-                <Icon aria-hidden="true" className="mx-auto h-7 w-7 text-blue-700" />
-                <h3 className="mt-2 text-sm font-bold text-navy">{title}</h3>
-                <p className="mt-1 break-words font-display text-lg font-bold text-navy">
-                  {value ?? "Not yet available"}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">{explanation}</p>
-              </article>
-            ))}
-          </div>
-          <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="flex items-center gap-2 font-display text-xl font-bold text-navy">
-              <Activity aria-hidden="true" className="h-6 w-6 text-blue-800" /> Recent activity
-            </h3>
+                <Icon aria-hidden="true" className="h-5 w-5" />
+              </span>
+            </div>
+            <p className="mt-3 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {loading ? "…" : value}
+            </p>
+            <p className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span>{helper}</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-navy"
+              />
+            </p>
+          </Link>
+        ))}
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        {/* Recent Activity */}
+        <section
+          aria-labelledby="admin-recent-activity-title"
+          className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Activity aria-hidden="true" className="h-5 w-5 text-navy" />
+              <h2
+                id="admin-recent-activity-title"
+                className="font-display text-lg font-bold text-slate-900"
+              >
+                Recent Activity
+              </h2>
+            </div>
             {data.capabilities.includes("audit.history.read") && (
               <Link
-                to="/admin"
-                search={{ view: "audit", filter: "", cursor: "", limit: 5, invalid: false }}
-                className="text-sm font-bold text-blue-700 underline-offset-4 hover:underline"
+                to="/admin/audit"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-navy hover:underline"
               >
-                View all audit history →
+                View all audit history
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-600">
-            Recent recorded audit events; event labels are not approval or payment status.
+          <p className="mt-1 text-xs text-slate-500">
+            Latest recorded operational events. Audit labels do not imply reward approval or
+            payment.
           </p>
-          {activity === null ? (
-            <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-              Recent activity is not yet available.
+
+          {loading ? (
+            <p role="status" className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+              Loading recent activity…
+            </p>
+          ) : activity === null ? (
+            <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Recent activity is currently unavailable.
             </p>
           ) : activity.length === 0 ? (
-            <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-              No recorded activity.
-            </p>
+            <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center">
+              <p className="text-sm font-semibold text-slate-800">
+                No recent operational activity yet
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                New referral submissions, reviews, verifications, and reward decisions will appear
+                here.
+              </p>
+            </div>
           ) : (
-            <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-              <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="bg-slate-100 text-navy">
-                  <tr>
-                    <th className="p-3">Date &amp; time (UTC)</th>
-                    <th className="p-3">Activity</th>
-                    <th className="p-3">Event</th>
-                    <th className="p-3">Record</th>
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="admin-recent-activity-title"
+              className="admin-table-region mt-4 rounded-xl border border-slate-200"
+            >
+              <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+                <thead className="sticky top-0 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+                  <tr className="border-b border-slate-200">
+                    <th scope="col" className="px-4 py-3">
+                      Timestamp (UTC)
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Activity
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Record
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      State
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-200 bg-white">
                   {activity.map((row) => (
-                    <tr key={row.id} className="border-t border-slate-200">
-                      <td className="whitespace-nowrap p-3">
+                    <tr key={row.id} className="hover:bg-slate-50/80">
+                      <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
                         <time dateTime={row.timestamp}>
-                          {row.timestamp.replace("T", " ").replace("Z", " UTC")}
+                          {row.timestamp
+                            .replace("T", " ")
+                            .replace(/\.\d+Z$/, " UTC")
+                            .replace("Z", " UTC")}
                         </time>
                       </td>
-                      <td className="p-3">{row.status}</td>
-                      <td className="p-3">
-                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-900">
-                          Recorded
-                        </span>
+                      <td className="px-4 py-3 font-medium text-slate-900">{row.status}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">{row.title}</td>
+                      <td className="px-4 py-3">
+                        <AdminStatusBadge status="recorded" label="Recorded" />
                       </td>
-                      <td className="p-3">{row.title}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -201,88 +299,54 @@ export function AdminOverview({
             </div>
           )}
         </section>
-        <aside className="grid content-start gap-5">
-          <section className="rounded-2xl bg-blue-800 p-6 text-white shadow-sm">
-            <h2 className="flex items-center gap-3 font-display text-xl font-bold">
-              <ShieldCheck aria-hidden="true" className="h-8 w-8" /> Secure &amp; Transparent
-            </h2>
-            <ul className="mt-4 space-y-3 text-sm">
-              {(isLiveAdminDatabase(data.source)
-                ? [
-                    "Administrator access is checked",
-                    "Participant records remain owner-scoped",
-                    "Activity is recorded",
-                    canManageProgramme(data.capabilities)
-                      ? data.source === "production-database"
-                        ? "Authorized administrator decisions are enabled"
-                        : data.source === "staging-database"
-                          ? "Authorized staging decisions are enabled"
-                          : "Authorized local decisions are enabled"
-                      : "Read-only local workspace",
-                  ]
-                : [
-                    "Synthetic administrator session",
-                    "No participant records used",
-                    "Synthetic preview activity",
-                    "Read-only local workspace",
-                  ]
-              ).map((item) => (
-                <li key={item} className="flex gap-2">
-                  <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-300" />
-                  {item}
-                </li>
-              ))}
+
+        {/* Pending Work & Quick Navigation */}
+        <section
+          aria-labelledby="admin-pending-work-title"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+        >
+          <h2
+            id="admin-pending-work-title"
+            className="font-display text-lg font-bold text-slate-900"
+          >
+            Operational Queues
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Jump directly into active review and verification workflows.
+          </p>
+          {quickActions.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-600">
+              No operational queues are assigned to your account.
+            </p>
+          ) : (
+            <ul className="mt-4 grid gap-2.5">
+              {quickActions.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      className="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition-colors hover:border-navy/40 hover:bg-slate-50"
+                    >
+                      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-navy">
+                        <Icon aria-hidden="true" className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-slate-900">
+                          {item.label}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-slate-600">
+                          {item.detail}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
-          </section>
-          <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
-            <h2 className="flex items-center gap-3 font-display text-xl font-bold text-navy">
-              <Star aria-hidden="true" className="h-7 w-7 text-amber-500" /> Referral process
-            </h2>
-            <ol className="mt-4 space-y-3 text-sm text-navy">
-              {[
-                "Submit a referral",
-                "Details are reviewed",
-                "Registration and eligibility are confirmed separately",
-                "Approved rewards are recorded separately from payment",
-              ].map((item, index) => (
-                <li key={item} className="flex gap-3">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-blue-800 text-xs font-bold text-white">
-                    {index + 1}
-                  </span>
-                  {item}
-                </li>
-              ))}
-            </ol>
-          </section>
-        </aside>
+          )}
+        </section>
       </div>
-      <section
-        aria-label="Programme information"
-        className="grid gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        {[
-          {
-            icon: Globe2,
-            title: "Global opportunities",
-            description: "Explore study destinations",
-          },
-          { icon: Handshake, title: "Trusted partner", description: "Supporting your journey" },
-          { icon: Headphones, title: "Support", description: "Help when you need it" },
-          {
-            icon: TrendingUp,
-            title: "A better future",
-            description: "For students and communities",
-          },
-        ].map(({ icon: Icon, title, description }) => (
-          <div key={title} className="flex items-center gap-3">
-            <Icon aria-hidden="true" className="h-9 w-9 shrink-0 text-blue-800" />
-            <div>
-              <h2 className="font-bold text-blue-900">{title}</h2>
-              <p className="text-sm text-navy">{description}</p>
-            </div>
-          </div>
-        ))}
-      </section>
-    </>
+    </div>
   );
 }

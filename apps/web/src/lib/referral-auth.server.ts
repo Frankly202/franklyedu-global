@@ -36,6 +36,7 @@ export type ParticipantRegistrationActionResult =
   | "confirmation-required"
   | "consent-required"
   | "policy-changed"
+  | "rate-limited"
   | "invalid"
   | "unavailable";
 export interface ParticipantOverview {
@@ -128,6 +129,13 @@ function reportAuthFailure(stage: string, error: unknown, source: ReferralAuthFa
       stage,
       category: classifyReferralAuthFailure(error, source),
       errorType: error instanceof Error ? error.name : "UnknownError",
+      code:
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.code
+          : undefined,
       status:
         typeof error === "object" &&
         error !== null &&
@@ -356,18 +364,47 @@ export async function registerReferralUser(
   markPrivateResponse();
   if (!allowLoginAttempt()) {
     console.info(JSON.stringify({ event: "referral_registration_throttled", scope: "process" }));
-    return "unavailable";
+    return "rate-limited";
   }
   const supabase = createReferralSupabaseClient();
   const requestOrigin = resolveRequestOrigin();
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
-    ...(requestOrigin ? { options: { emailRedirectTo: `${requestOrigin}/login` } } : {}),
+    ...(requestOrigin ? { options: { emailRedirectTo: `${requestOrigin}/signup/callback` } } : {}),
   });
   if (error) {
     reportAuthFailure("sign_up", error, "supabase");
+    const code =
+      typeof error === "object" && "code" in error && typeof error.code === "string"
+        ? error.code
+        : undefined;
+    if (
+      error.status === 429 ||
+      code === "over_email_send_rate_limit" ||
+      code === "over_request_rate_limit"
+    ) {
+      return "rate-limited";
+    }
+    if (code === "user_already_exists") {
+      return "confirmation-required";
+    }
+    if (
+      code === "email_address_invalid" ||
+      code === "weak_password" ||
+      code === "validation_failed"
+    ) {
+      return "invalid";
+    }
     return "unavailable";
+  }
+  if (
+    !data.session &&
+    data.user &&
+    Array.isArray(data.user.identities) &&
+    data.user.identities.length === 0
+  ) {
+    return "confirmation-required";
   }
   if (!data.session || !data.user) return "confirmation-required";
 
@@ -1116,6 +1153,103 @@ export async function logOutReferralUser(): Promise<ReferralAuthState> {
     return "unavailable";
   }
   return "signed-out";
+}
+
+export async function receiveSignupConfirmationCallback(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code")?.trim();
+  const tokenHash = url.searchParams.get("token_hash")?.trim();
+  const type = url.searchParams.get("type")?.trim();
+
+  const headers = new Headers({
+    "Cache-Control": "private, no-store, max-age=0",
+    Pragma: "no-cache",
+    Expires: "0",
+  });
+  const redirectTo = (location: string) => {
+    headers.set("Location", location);
+    return new Response(null, { status: 303, headers });
+  };
+
+  if (!code && (!tokenHash || (type !== "signup" && type !== "email"))) {
+    return redirectTo("/login");
+  }
+
+  try {
+    const isProduction = process.env["NODE_ENV"] === "production";
+    const cookieOptions = getReferralCookieOptions(isProduction);
+    const supabase = createServerClient(
+      validateOrigin(requiredServerValue("SUPABASE_URL"), "SUPABASE_URL"),
+      requiredServerValue("SUPABASE_ANON_KEY"),
+      {
+        auth: {
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          flowType: "pkce",
+          persistSession: true,
+        },
+        cookieOptions,
+        cookies: {
+          getAll: () => parseCookieHeader(request.headers.get("cookie") ?? ""),
+          setAll: (cookiesToSet) => {
+            for (const { name, value, options } of cookiesToSet) {
+              headers.append(
+                "Set-Cookie",
+                serializeCookieHeader(name, value, {
+                  ...options,
+                  httpOnly: true,
+                  secure: isProduction,
+                  sameSite: "lax",
+                  path: "/",
+                }),
+              );
+            }
+          },
+        },
+      },
+    );
+
+    const authResult = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.verifyOtp({
+          token_hash: tokenHash!,
+          type: type === "email" ? "email" : "signup",
+        });
+
+    if (authResult.error || !authResult.data.session || !authResult.data.user) {
+      if (authResult.error)
+        reportAuthFailure("signup_confirmation_callback", authResult.error, "supabase");
+      // Cross-device PKCE confirmation still confirms the email on Supabase; direct user to log in.
+      return redirectTo("/login?confirmed=1");
+    }
+
+    const verifiedUserId = await verifyAccessTokenWithApi(authResult.data.session.access_token);
+    if (verifiedUserId !== authResult.data.user.id) {
+      return redirectTo("/login?confirmed=1");
+    }
+
+    const apiOrigin = requiredApiOrigin();
+    const bootstrapRes = await fetch(`${apiOrigin}/participant/bootstrap`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${authResult.data.session.access_token}`,
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(referralApiTimeoutMs),
+    });
+    if (bootstrapRes.ok) {
+      return redirectTo("/participant");
+    }
+    if (bootstrapRes.status === 409) {
+      return redirectTo("/signup");
+    }
+    return redirectTo("/login?confirmed=1");
+  } catch (error) {
+    reportAuthFailure("signup_confirmation_callback", error, "supabase");
+    return redirectTo("/login?confirmed=1");
+  }
 }
 
 export function rejectDeferredReferralAccountAction(

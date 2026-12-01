@@ -10,6 +10,7 @@ import {
 import { isLiveAdminDatabase, type AdminWorkspaceData } from "@/lib/admin-reads";
 import { runPrivacyRequestOperation } from "@/lib/admin-privacy-requests.functions";
 import type { PrivacyOperation } from "@/lib/admin-privacy-requests.functions";
+import { AdminConfirmDialog } from "./AdminConfirmDialog";
 
 const requestTypes: { value: PrivacyRequestType; label: string }[] = [
   { value: "access", label: "Access" },
@@ -74,6 +75,7 @@ function PrivacyRegister({ data, loading }: { data: AdminWorkspaceData; loading:
     "fulfilled" | "partially_fulfilled" | "withdrawn_by_requester" | "unable_to_complete"
   >("fulfilled");
   const [busy, setBusy] = useState(false);
+  const [confirmEraseOpen, setConfirmEraseOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [loadingList, setLoadingList] = useState(true);
   const [listUnavailable, setListUnavailable] = useState(false);
@@ -554,33 +556,47 @@ function PrivacyRegister({ data, loading }: { data: AdminWorkspaceData; loading:
                 selected.requestType === "erasure" &&
                 selected.status === "in_progress" &&
                 selected.identityVerified && (
-                  <form
-                    onSubmit={(event) => {
-                      if (!selectedCase) return;
-                      if (
-                        !window.confirm(
-                          "Anonymize the verified record's direct personal data? This cannot be undone. Financial, consent, referral-status and audit records will remain.",
-                        )
-                      ) {
-                        event.preventDefault();
-                        return;
-                      }
-                      void submit(event, { kind: "erase", caseNumber: selectedCase });
-                    }}
-                    className="mt-5 border-t border-slate-200 pt-4"
-                  >
+                  <div className="mt-5 border-t border-slate-200 pt-4">
                     <p className="mb-3 text-xs leading-relaxed text-slate-600">
                       The database uses the target bound during identity verification. It will not
                       accept a different target at erasure time.
                     </p>
                     <button
-                      type="submit"
+                      type="button"
                       disabled={busy}
-                      className="min-h-11 rounded-lg bg-amber-700 px-4 text-sm font-semibold text-white disabled:opacity-60"
+                      onClick={() => setConfirmEraseOpen(true)}
+                      className="min-h-11 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
                     >
                       Anonymize verified record
                     </button>
-                  </form>
+                    <AdminConfirmDialog
+                      open={confirmEraseOpen}
+                      title="Confirm personal data anonymization"
+                      description="Anonymize the verified record's direct personal data? This irreversible action cannot be undone. Financial, consent, referral-status, and audit history records will remain."
+                      confirmLabel="Anonymize personal data"
+                      tone="danger"
+                      busy={busy}
+                      onCancel={() => setConfirmEraseOpen(false)}
+                      onConfirm={() => {
+                        setConfirmEraseOpen(false);
+                        if (!selectedCase) return;
+                        void run({ data: { kind: "erase", caseNumber: selectedCase } }).then(
+                          async (result) => {
+                            if (result.status !== "success") {
+                              setMessage(messageFor(result.status));
+                              return;
+                            }
+                            setMessage(
+                              "Anonymization completed and recorded in the audit history.",
+                            );
+                            await loadList();
+                            await router.invalidate();
+                            if (selectedCase) await loadHistory(selectedCase);
+                          },
+                        );
+                      }}
+                    />
+                  </div>
                 )}
             </>
           )}
