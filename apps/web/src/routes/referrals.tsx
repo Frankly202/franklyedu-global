@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, CircleHelp, ShieldCheck, UsersRound } from "lucide-react";
-import { PageHero, Section, SectionHeading } from "@/components/site/Section";
+import { Section, SectionHeading } from "@/components/site/Section";
 import { useTranslations } from "@/data/translations";
 import { pageMeta } from "@/lib/seo";
 
@@ -20,19 +20,36 @@ function ReferralsPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow={referral.landing.eyebrow}
-        title={referral.landing.title}
-        subtitle={referral.landing.subtitle}
-      >
-        <a
-          href="#programme-journey"
-          className="btn btn-light min-h-11 w-full justify-center gap-2 sm:w-auto"
-        >
-          {content.journeyTitle}
-          <ArrowDown aria-hidden="true" className="h-4 w-4" />
-        </a>
-      </PageHero>
+      <section className="overflow-hidden bg-navy-deep text-white">
+        <div className="mx-auto grid max-w-7xl md:grid-cols-2">
+          <div className="relative h-56 overflow-hidden sm:h-72 md:h-auto md:min-h-80">
+            <img
+              src="/background/referral-background.png"
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-navy-deep/70 via-navy-deep/20 to-transparent md:bg-gradient-to-r md:from-transparent md:via-navy-deep/20 md:to-navy-deep" />
+          </div>
+          <div className="flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-14">
+            <p className="eyebrow text-gold-contrast">{referral.landing.eyebrow}</p>
+            <h1 className="mt-3 text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.08]">
+              {referral.landing.title}
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-navy-muted sm:text-lg">
+              {referral.landing.subtitle}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href="#programme-journey"
+                className="btn btn-light min-h-11 w-full justify-center gap-2 sm:w-auto"
+              >
+                {content.journeyTitle}
+                <ArrowDown aria-hidden="true" className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <Section className="py-8 sm:py-12">
         <div

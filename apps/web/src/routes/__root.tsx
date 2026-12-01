@@ -139,18 +139,20 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isParticipantArea = pathname === "/participant" || pathname.startsWith("/participant/");
+  const isAppShell = isAdminArea || isParticipantArea;
 
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
         <LocalizedMetadata pathname={pathname} />
         <div className="flex min-h-screen flex-col">
-          {!isAdminArea && <Navbar />}
+          {!isAppShell && <Navbar />}
           <main className="flex-1">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
-          {!isAdminArea && <Footer />}
+          {!isAppShell && <Footer />}
         </div>
       </LocaleProvider>
     </QueryClientProvider>
