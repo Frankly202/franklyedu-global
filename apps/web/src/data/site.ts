@@ -76,6 +76,11 @@ export const contact = {
   },
 };
 
+export const externalServices = {
+  /** Future dedicated Real Estate website URL. Leave undefined to route enquiries to Contact. */
+  realEstateUrl: undefined as string | undefined,
+};
+
 export const whatsappLink = (message: string = contact.whatsappDefaultMessage) =>
   `https://wa.me/${contact.whatsappNumber}?text=${encodeURIComponent(message)}`;
 
@@ -85,8 +90,6 @@ export const mainNav: NavItem[] = [
   { label: "Courses", to: "/courses" },
   { label: "Countries", to: "/countries" },
   { label: "Scholarships", to: "/scholarships" },
-  { label: "Services", to: "/services" },
-  { label: "Marketplace", to: "/marketplace" },
   { label: "About", to: "/about" },
 ];
 
@@ -102,18 +105,7 @@ export const footerNav: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Students",
-    items: [
-      { label: "Start an application", to: "/application" },
-      { label: "Services", to: "/services" },
-    ],
-  },
-  {
-    title: "Marketplace",
-    items: [
-      { label: "Marketplace", to: "/marketplace" },
-      { label: "Accommodation", to: "/accommodation" },
-      { label: "Real Estate", to: "/real-estate" },
-    ],
+    items: [{ label: "Start an application", to: "/application" }],
   },
   {
     title: "Company",

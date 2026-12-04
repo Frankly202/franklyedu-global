@@ -20,15 +20,7 @@ export function Footer() {
       title: common.footer.studentsTitle,
       items: [
         { label: common.footer.startApplication, to: "/application" as const },
-        { label: common.footer.services, to: "/services" as const },
-      ],
-    },
-    {
-      title: common.footer.marketplaceTitle,
-      items: [
-        { label: common.nav.marketplace, to: "/marketplace" as const },
-        { label: common.footer.accommodation, to: "/accommodation" as const },
-        { label: common.footer.realEstate, to: "/real-estate" as const },
+        { label: common.nav.referrals, to: "/referrals" as const },
       ],
     },
     {
@@ -54,7 +46,7 @@ export function Footer() {
         />
       </div>
 
-      <div className="container-site relative z-10 grid gap-8 py-14 sm:grid-cols-2 md:gap-10 lg:grid-cols-3 xl:grid-cols-[1.4fr_repeat(4,1fr)]">
+      <div className="container-site relative z-10 grid gap-8 py-14 sm:grid-cols-2 md:gap-10 lg:grid-cols-3 xl:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-4">
           <Logo onDark />
           <p className="max-w-xs text-sm leading-relaxed text-navy-muted sm:text-[15px]">
@@ -113,7 +105,7 @@ export function Footer() {
 
         <div
           data-footer-groups
-          className="grid grid-cols-2 gap-8 sm:col-span-2 lg:col-span-2 xl:col-span-4 xl:grid-cols-4"
+          className="grid grid-cols-2 gap-8 sm:col-span-2 lg:col-span-2 xl:col-span-3 xl:grid-cols-3"
         >
           {footerGroups.map((group, index) => (
             <div key={group.title} data-footer-group={index}>

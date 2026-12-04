@@ -106,17 +106,17 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
         href: "/universities",
       },
       properties: {
-        title: "Property information",
-        tagline: "Property information",
+        title: "Real Estate",
+        tagline: "Property enquiries",
         description:
-          "Ask about the property listing shown on this site. Availability, price, and particulars need current confirmation.",
+          "Ask about current real estate opportunities and property guidance. Availability, price, and particulars are confirmed directly per enquiry.",
         points: [
           "Current availability on enquiry",
           "Details should be confirmed before proceeding",
           "Independent advice may be appropriate",
         ],
-        ctaLabel: "Explore Properties",
-        href: "/real-estate",
+        ctaLabel: "Enquire about Real Estate",
+        href: "/contact",
       },
       creative: {
         title: "Digital services",
@@ -127,7 +127,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
           "Pricing discussed before work begins",
         ],
         ctaLabel: "Get a Quote",
-        href: "/services",
+        href: "/contact",
       },
     },
     destinations: {
@@ -158,7 +158,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
       eyebrow: "Get in touch",
       title: "Have a question about your next step?",
       subtitle:
-        "Contact Frankedu Global to discuss study information, a property listing, or digital services.",
+        "Contact Frankedu Global to discuss study information, real estate enquiries, or digital services.",
       whatsappCta: "Chat on WhatsApp",
       consultationCta: "Contact us",
       applyCta: "Contact us",
@@ -204,17 +204,17 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
         href: "/universities",
       },
       properties: {
-        title: "Gayrimenkul bilgileri",
-        tagline: "Gayrimenkul bilgileri",
+        title: "Gayrimenkul",
+        tagline: "Gayrimenkul danışmanlığı",
         description:
-          "Bu sitedeki gayrimenkul ilanı hakkında bilgi alın. Uygunluk, fiyat ve ayrıntılar güncel olarak teyit edilmelidir.",
+          "Güncel gayrimenkul fırsatları ve mülk danışmanlığı hakkında bilgi alın. Uygunluk, fiyat ve ayrıntılar talebe göre teyit edilir.",
         points: [
           "Güncel uygunluk için bilgi alın",
           "İlerlemeye karar vermeden önce ayrıntıları teyit edin",
           "Bağımsız danışmanlık almayı değerlendirin",
         ],
-        ctaLabel: "Mülkleri İncele",
-        href: "/real-estate",
+        ctaLabel: "Gayrimenkul Hakkında Sorun",
+        href: "/contact",
       },
       creative: {
         title: "Dijital hizmetler",
@@ -225,7 +225,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
           "Fiyatlandırma işe başlamadan önce görüşülür",
         ],
         ctaLabel: "Fiyat Teklifi Alın",
-        href: "/services",
+        href: "/contact",
       },
     },
     destinations: {
@@ -254,7 +254,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
       eyebrow: "İletişim",
       title: "Bir sonraki adımınız hakkında sorunuz mu var?",
       subtitle:
-        "Eğitim bilgileri, gayrimenkul ilanı veya dijital hizmetler hakkında Frankedu Global ile iletişime geçin.",
+        "Eğitim bilgileri, gayrimenkul danışmanlığı veya dijital hizmetler hakkında Frankedu Global ile iletişime geçin.",
       whatsappCta: "WhatsApp ile İletişim",
       consultationCta: "Bize ulaşın",
       applyCta: "Bize ulaşın",

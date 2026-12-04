@@ -11,22 +11,26 @@ const routes = [
   "/universities",
   "/countries",
   "/scholarships",
-  "/services",
-  "/marketplace",
-  "/accommodation",
-  "/real-estate",
   "/application",
-  "/real-estate/sarcon-87-renovated-villa-north-cyprus",
 ];
 
 const retiredRoutes = ["/student"];
+const retiredRedirects = [
+  { from: "/services", toPathname: "/about", toHash: "#contact" },
+  { from: "/real-estate", toPathname: "/about", toHash: "#contact" },
+  {
+    from: "/real-estate/sarcon-87-renovated-villa-north-cyprus",
+    toPathname: "/about",
+    toHash: "#contact",
+  },
+  { from: "/accommodation", toPathname: "/", toHash: "" },
+  { from: "/marketplace", toPathname: "/", toHash: "" },
+];
 const pageHeroBackgrounds = {
   "/universities": { name: "campus", asset: "/background/campus-background.png" },
   "/courses": { name: "campus", asset: "/background/campus-background.png" },
   "/scholarships": { name: "campus", asset: "/background/campus-background.png" },
   "/about": { name: "contact", asset: "/background/contact-background.png" },
-  "/services": { name: "contact", asset: "/background/contact-background.png" },
-  "/marketplace": { name: "marketplace", asset: "/background/marketplace-background.png" },
   "/countries": { name: "marketplace", asset: "/background/marketplace-background.png" },
 };
 const checkedHeroAssets = new Set();
@@ -418,25 +422,9 @@ async function verifyProductionArtifacts() {
     "Responsive variants of the optimized hero photograph must be in the production bundle.",
   );
   assert.equal(
-    assets.filter(
-      (asset) =>
-        asset.startsWith("sarcon-") &&
-        !asset.includes("-preview-") &&
-        !asset.includes("-thumb-") &&
-        asset.endsWith(".webp"),
-    ).length,
-    5,
-    "All full-resolution property gallery images must use the optimized WebP variants.",
-  );
-  assert.equal(
-    assets.filter((asset) => asset.startsWith("sarcon-") && asset.includes("-preview-")).length,
-    5,
-    "All property gallery images must have responsive preview variants.",
-  );
-  assert.equal(
-    assets.filter((asset) => asset.startsWith("sarcon-") && asset.includes("-thumb-")).length,
-    5,
-    "All property gallery thumbnails must use the reduced-size variants.",
+    assets.filter((asset) => asset.startsWith("sarcon-")).length,
+    0,
+    "Archived Sarcon property images must not be bundled into the active production output.",
   );
   console.log(
     "✓ Cloudflare output, public assets, robots.txt, sitemap.xml, security and asset cache headers",
@@ -2155,6 +2143,20 @@ async function runSmokeTests() {
         `${route} must not render an account form or preview dashboard.`,
       );
     }
+    for (const { from, toPathname, toHash } of retiredRedirects) {
+      const serverResponse = await fetch(`${baseUrl}${from}`, { redirect: "manual" });
+      assert.ok(
+        serverResponse.status >= 300 && serverResponse.status < 400,
+        `${from} must return a server-side redirect response.`,
+      );
+      const locationUrl = new URL(serverResponse.headers.get("location"), baseUrl);
+      assert.equal(
+        locationUrl.pathname,
+        toPathname,
+        `${from} must redirect to ${toPathname}${toHash}.`,
+      );
+      assert.equal(locationUrl.hash, toHash, `${from} must preserve redirect hash ${toHash}.`);
+    }
     console.log("Checking localized referral information and consent-gated signup...");
     const referralPageCopy = {
       en: {
@@ -2374,7 +2376,7 @@ async function runSmokeTests() {
             0,
             "The desktop navigation must not contain a separate Contact item.",
           );
-          const desktopReferral = page.getByRole("link", {
+          const desktopReferral = page.locator("header").getByRole("link", {
             name: referralNavLabels[locale],
             exact: true,
           });
@@ -2903,19 +2905,6 @@ async function runSmokeTests() {
       );
       await page.setViewportSize({ width: 1440, height: 1000 });
 
-      await gotoReady(page, `${baseUrl}/services`);
-      const servicesCopy = await page.locator("main").innerText();
-      assert.match(
-        servicesCopy,
-        /Final International University|Final Uluslararası Üniversitesi|FIU/,
-        `${locale} service copy must scope scholarship information to FIU.`,
-      );
-      assert.doesNotMatch(
-        servicesCopy,
-        /selected institutions|établissements sélectionnés|taasisi zilizochaguliwa|9\+ supported destinations|plus de 9 destinations|destinations zaidi ya 9/i,
-        `${locale} service copy must not imply unconfirmed institutional coverage.`,
-      );
-
       await gotoReady(page, `${baseUrl}/scholarships`);
       const scholarshipCards = page.locator("main article[data-scholarship-status]");
       assert.equal(await scholarshipCards.count(), 17);
@@ -3158,11 +3147,7 @@ async function runSmokeTests() {
     );
 
     console.log("Checking page heading hierarchy on listing pages...");
-    for (const [route, heading] of [
-      ["/universities", "Final International University (FIU)"],
-      ["/accommodation", "No marketplace listings"],
-      ["/real-estate", "Sarcon №87 Property Listing"],
-    ]) {
+    for (const [route, heading] of [["/universities", "Final International University (FIU)"]]) {
       await gotoReady(page, `${baseUrl}${route}`);
       await page.getByRole("heading", { name: heading, level: 2 }).waitFor();
     }
@@ -3181,19 +3166,26 @@ async function runSmokeTests() {
       ["Courses", "/courses"],
       ["Countries", "/countries"],
       ["Scholarships", "/scholarships"],
-      ["Services", "/services"],
-      ["Marketplace", "/marketplace"],
+      ["Referral Programme", "/referrals"],
       ["About", "/about"],
     ]) {
       await desktopNav.getByRole("link", { name: label }).click();
       await page.waitForFunction((pathname) => window.location.pathname === pathname, route);
       await page.locator("main h1").waitFor();
     }
-    assert.equal(
-      await desktopNav.locator('a[href="/contact"]').count(),
-      0,
-      "The desktop navigation must not expose a separate Contact item.",
-    );
+    for (const removedHref of [
+      "/contact",
+      "/services",
+      "/marketplace",
+      "/accommodation",
+      "/real-estate",
+    ]) {
+      assert.equal(
+        await desktopNav.locator(`a[href="${removedHref}"]`).count(),
+        0,
+        `The desktop navigation must not expose ${removedHref}.`,
+      );
+    }
 
     await gotoReady(page, `${baseUrl}/`);
     await desktopNav.getByRole("link", { name: "Universities" }).click();
@@ -4549,36 +4541,23 @@ async function runSmokeTests() {
       "✓ University modal mobile touch isolation, internal scrolling, backdrop dismissal, and unmount cleanup",
     );
 
-    console.log("Checking contextual listing CTAs and contact form validation...");
-    await gotoReady(page, `${baseUrl}/accommodation`);
-    await page.getByRole("heading", { name: "No marketplace listings", level: 2 }).waitFor();
-    assert.equal(
-      await page.getByRole("link", { name: "Ask about availability" }).count(),
-      0,
-      "The accommodation page must not offer a reservation for an unpublished listing.",
+    console.log(
+      "Checking homepage real estate service CTA and absence of retired property listings...",
     );
-    assert.equal(
-      await page.getByRole("link", { name: "Contact us", exact: true }).getAttribute("href"),
-      "/contact",
-    );
-
-    await gotoReady(page, `${baseUrl}/real-estate`);
-    const propertyEnquiry = page.getByRole("link", { name: "Ask about this listing" });
-    const propertyEnquiryUrl = new URL(await propertyEnquiry.getAttribute("href"));
-    assert.match(propertyEnquiryUrl.hostname, /^wa\.me$/);
-    assert.match(
-      propertyEnquiryUrl.searchParams.get("text") ?? "",
-      /Sarcon №87 Property Listing/,
-      "The published property enquiry must retain its contextual WhatsApp message.",
-    );
-
-    console.log("✓ Listing-specific WhatsApp enquiry and contact email fallback");
-
     await gotoReady(page, `${baseUrl}/`);
+    assert.equal(
+      await page.getByText(/Sarcon/i).count(),
+      0,
+      "The homepage must not display archived Sarcon property listings.",
+    );
+    const realEstateServiceCta = page.getByRole("link", { name: "Enquire about Real Estate" });
+    assert.equal(await realEstateServiceCta.getAttribute("href"), "/about#contact");
+    console.log("✓ Real Estate service CTA routes to contact and archived listings are absent");
+
     const footerGroups = page.locator("[data-footer-group]");
     for (const width of [375, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      assert.equal(await footerGroups.count(), 4);
+      assert.equal(await footerGroups.count(), 3);
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -4597,15 +4576,12 @@ async function runSmokeTests() {
       assert.ok(bounds[0].x < bounds[1].x);
       if (width < 1280) {
         assert.ok(bounds[2].y > bounds[0].y);
-        assert.ok(sameRow(bounds[2], bounds[3]));
-        assert.ok(bounds[2].x < bounds[3].x);
       } else {
         assert.ok(sameRow(bounds[0], bounds[2]));
-        assert.ok(sameRow(bounds[2], bounds[3]));
       }
     }
     console.log(
-      "✓ Two-column mobile footer groups at 375, 390, and 768px; desktop layout at 1440px",
+      "✓ Three-column desktop footer and two-column mobile footer at 375, 390, 768, and 1440px",
     );
 
     assert.deepEqual(
