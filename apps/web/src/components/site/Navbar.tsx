@@ -236,8 +236,6 @@ export function Navbar() {
     { label: common.nav.countries, to: "/countries" as const },
     { label: common.nav.scholarships, to: "/scholarships" as const },
     { label: common.nav.referrals, to: "/referrals" as const },
-    { label: common.nav.services, to: "/services" as const },
-    { label: common.nav.marketplace, to: "/marketplace" as const },
     { label: common.nav.about, to: "/about" as const },
   ];
 
@@ -274,31 +272,6 @@ export function Navbar() {
       ],
     },
     {
-      title: common.mobileDrawer.servicesLivingTitle,
-      items: [
-        {
-          label: common.nav.services,
-          to: "/services" as const,
-          desc: common.mobileDrawer.studentServicesDesc,
-        },
-        {
-          label: common.nav.marketplace,
-          to: "/marketplace" as const,
-          desc: common.mobileDrawer.marketplaceDesc,
-        },
-        {
-          label: common.footer.accommodation,
-          to: "/accommodation" as const,
-          desc: common.mobileDrawer.accommodationDesc,
-        },
-        {
-          label: common.footer.realEstate,
-          to: "/real-estate" as const,
-          desc: common.mobileDrawer.realEstateDesc,
-        },
-      ],
-    },
-    {
       title: common.mobileDrawer.companyTitle,
       items: [
         {
@@ -312,19 +285,19 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 relative border-b border-border bg-white text-foreground shadow-xs">
-      <div className="container-site relative z-10 flex h-16 items-center justify-between gap-3 md:h-18 lg:gap-4 xl:gap-2">
+      <div className="container-site relative z-10 flex h-16 items-center justify-between gap-3 md:h-18 lg:gap-4 xl:gap-5">
         <Logo />
 
         {/* Desktop Navigation */}
         <nav
-          className="hidden shrink-0 items-center gap-0 xl:flex 2xl:gap-1"
+          className="hidden shrink-0 items-center gap-1.5 xl:flex 2xl:gap-2.5"
           aria-label={common.nav.mainNavigationLabel}
         >
           {desktopNavItems.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="rounded-md px-2 py-2 text-xs font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-primary"
+              className="rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-primary 2xl:text-[15px]"
               activeProps={{
                 className: "bg-primary !text-primary-foreground font-semibold shadow-xs",
               }}
@@ -398,25 +371,27 @@ export function Navbar() {
             </div>
 
             {/* Categorized Navigation Groups */}
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="mt-6 grid gap-7 sm:grid-cols-2">
               {mobileNavGroups.map((group) => (
-                <div key={group.title} className="space-y-2">
+                <div key={group.title} className="space-y-2.5">
                   <p className="eyebrow text-xs font-bold tracking-wider text-sky-contrast">
                     {group.title}
                   </p>
-                  <div className="grid gap-1">
+                  <div className="grid gap-1.5">
                     {group.items.map((item) => (
                       <Link
                         key={item.to}
                         to={item.to}
                         onClick={() => setOpen(false)}
-                        className="rounded-lg p-2.5 transition-colors hover:bg-white/10 active:bg-white/15"
+                        className="rounded-lg p-3 transition-colors hover:bg-white/10 active:bg-white/15"
                         activeProps={{
                           className: "bg-white/15 text-white font-semibold shadow-xs",
                         }}
                       >
-                        <p className="text-[15px] font-semibold text-white">{item.label}</p>
-                        <p className="text-xs leading-relaxed text-navy-muted">{item.desc}</p>
+                        <p className="text-base font-semibold text-white">{item.label}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-navy-muted">
+                          {item.desc}
+                        </p>
                       </Link>
                     ))}
                   </div>

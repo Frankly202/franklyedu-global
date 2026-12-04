@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Section } from "@/components/site/Section";
-import { UniversityCard, ListingCard } from "@/components/site/ListingCards";
-import { destinations, realEstateListings, universities } from "@/data/content";
-import { images, whatsappLink } from "@/data/site";
+import { UniversityCard } from "@/components/site/ListingCards";
+import { destinations, universities } from "@/data/content";
+import { externalServices, images, whatsappLink } from "@/data/site";
 import { pageMeta } from "@/lib/seo";
 import { useTranslations } from "@/data/translations";
 import { localizeText, localizeTree } from "@/data/translations/localize";
@@ -37,7 +37,6 @@ function Index() {
     locale,
     universities.filter((university) => university.showOnHome !== false),
   );
-  const localizedProperties = localizeTree(locale, realEstateListings);
 
   const [country, setCountry] = useState("");
   const [referralAnnouncementPaused, setReferralAnnouncementPaused] = useState(false);
@@ -286,13 +285,6 @@ function Index() {
             </h2>
             <p className="mt-3 text-base text-muted-foreground sm:text-lg">{t.services.subtitle}</p>
           </div>
-          <Link
-            to="/services"
-            className="btn btn-outline-dark inline-flex max-w-full items-center gap-1.5 self-start text-sm font-semibold sm:whitespace-nowrap"
-          >
-            <span>{t.services.exploreAll}</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -348,13 +340,26 @@ function Index() {
               ))}
             </ul>
             <div className="mt-auto pt-6">
-              <Link
-                to={t.services.properties.href}
-                className="btn btn-primary flex w-full items-center justify-center gap-1.5 text-xs font-bold"
-              >
-                <span>{t.services.properties.ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              {externalServices.realEstateUrl ? (
+                <a
+                  href={externalServices.realEstateUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary flex w-full items-center justify-center gap-1.5 text-xs font-bold"
+                >
+                  <span>{t.services.properties.ctaLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              ) : (
+                <Link
+                  to="/about"
+                  hash="contact"
+                  className="btn btn-primary flex w-full items-center justify-center gap-1.5 text-xs font-bold"
+                >
+                  <span>{t.services.properties.ctaLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </div>
 
@@ -380,7 +385,8 @@ function Index() {
             </ul>
             <div className="mt-auto pt-6">
               <Link
-                to={t.services.creative.href}
+                to="/about"
+                hash="contact"
                 className="btn btn-primary flex w-full items-center justify-center gap-1.5 text-xs font-bold"
               >
                 <span>{t.services.creative.ctaLabel}</span>
@@ -459,35 +465,7 @@ function Index() {
         </div>
       </Section>
 
-      {/* 5. Featured Properties */}
-      <Section className="py-14 sm:py-20">
-        <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <p className="eyebrow text-sky">{t.properties.eyebrow}</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-navy sm:text-4xl">
-              {t.properties.title}
-            </h2>
-            <p className="mt-3 text-base text-muted-foreground">{t.properties.subtitle}</p>
-          </div>
-          <Link
-            to="/real-estate"
-            className="btn btn-outline-dark inline-flex max-w-full items-center gap-1.5 self-start text-sm font-semibold sm:whitespace-nowrap"
-          >
-            <span>{t.properties.viewAll}</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          {localizedProperties.slice(0, 2).map((l) => (
-            <ListingCard key={l.slug} l={l} />
-          ))}
-        </div>
-
-        <p className="mt-6 text-xs italic text-muted-foreground">{t.properties.disclaimer}</p>
-      </Section>
-
-      {/* 6. Closing Consultation CTA Banner */}
+      {/* 5. Closing Consultation CTA Banner */}
       <section className="relative overflow-hidden bg-navy text-white">
         {/* Subtle Watermark */}
         <div

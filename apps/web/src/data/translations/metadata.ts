@@ -1,6 +1,4 @@
 import type { Locale } from "@/lib/locale";
-import { propertyDetails } from "@/data/content";
-import { localizeText } from "./localize";
 
 type RouteMetadata = { title: string; description: string };
 
@@ -388,16 +386,5 @@ const metadata: Record<Locale, Record<string, RouteMetadata>> = {
 };
 
 export function getLocalizedRouteMetadata(locale: Locale, pathname: string): RouteMetadata {
-  if (pathname.startsWith("/real-estate/")) {
-    const slug = pathname.slice("/real-estate/".length);
-    const property = propertyDetails.find((listing) => listing.slug === slug);
-    if (property) {
-      return {
-        title: localizeText(locale, property.seoTitle),
-        description: localizeText(locale, property.seoDescription),
-      };
-    }
-  }
-  const route = pathname.startsWith("/real-estate/") ? "property" : pathname;
-  return metadata[locale][route] ?? metadata[locale]["/"]!;
+  return metadata[locale][pathname] ?? metadata[locale]["/"]!;
 }
