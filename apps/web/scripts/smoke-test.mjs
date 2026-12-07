@@ -38,6 +38,23 @@ const siteUrl = "https://franklyedu.com";
 const indexableRoutes = routes;
 const canonicalUrl = (route) => (route === "/" ? `${siteUrl}/` : `${siteUrl}${route}`);
 
+async function assertApplicationAuthGate(page, baseUrl, expectedNextPath = "/application") {
+  await page.locator("[data-application-auth-gate]").waitFor({ state: "visible" });
+  assert.equal(
+    await page.locator("main form").count(),
+    0,
+    "Unauthenticated visitors must not see or submit the application form.",
+  );
+  const loginHref = await page.locator("[data-application-gate-login]").getAttribute("href");
+  const signupHref = await page.locator("[data-application-gate-signup]").getAttribute("href");
+  assert.ok(loginHref, "Application auth gate must expose a Sign in link.");
+  assert.ok(signupHref, "Application auth gate must expose a Sign up link.");
+  assert.equal(new URL(loginHref, baseUrl).pathname, "/login");
+  assert.equal(new URL(loginHref, baseUrl).searchParams.get("next"), expectedNextPath);
+  assert.equal(new URL(signupHref, baseUrl).pathname, "/signup");
+  assert.equal(new URL(signupHref, baseUrl).searchParams.get("next"), expectedNextPath);
+}
+
 async function getAvailablePort() {
   const server = createServer();
   await new Promise((resolve, reject) => {
@@ -938,28 +955,15 @@ async function checkCiuCatalogue(page, baseUrl, locale) {
     .locator('a[href="/application?university=cyprus-international-university"]')
     .click();
   await page.waitForURL("**/application?university=cyprus-international-university");
-  const form = page.locator("form");
-  await form.locator('input[autocomplete="name"]').fill("CIU Catalogue Test");
-  await form.locator('input[type="email"]').fill("catalogue@example.test");
-  await form.locator('button[type="submit"]').click();
-  assert.equal(await form.locator("select").nth(0).inputValue(), "cyprus");
-  assert.equal(await form.locator("select").nth(1).inputValue(), "cyprus-international-university");
-  assert.equal(await form.locator("select").nth(2).inputValue(), "");
-  assert.equal(
-    await form.locator("select").nth(2).locator('option[value]:not([value=""])').count(),
-    0,
+  await assertApplicationAuthGate(
+    page,
+    baseUrl,
+    "/application?university=cyprus-international-university",
   );
-  await form.locator("select").nth(3).selectOption("January 2027");
-  await form.locator('button[type="submit"]').click();
-  await form.locator('button[type="submit"]').click();
-  assert.match(await form.innerText(), /Cyprus International University/);
-  await page.route("https://wa.me/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "handoff intercepted" }),
+  assert.match(
+    await page.locator("[data-application-preserved-selection]").innerText(),
+    /Cyprus International University/,
   );
-  await form.locator('button[type="submit"]').click();
-  await page.waitForURL("https://wa.me/**");
-  assert.match(new URL(page.url()).searchParams.get("text"), /Cyprus International University/);
-  await page.unroute("https://wa.me/**");
 }
 
 async function assertNeuModal(dialog, locale) {
@@ -1188,25 +1192,7 @@ async function checkNeuCatalogue(page, baseUrl, locale) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await section.locator(`a[href="/application?university=${slug}"]`).click();
   await page.waitForURL(`**/application?university=${slug}`);
-  const form = page.locator("form");
-  await form.locator('input[autocomplete="name"]').fill("NEU Catalogue Test");
-  await form.locator('input[type="email"]').fill("neu@example.test");
-  await form.locator('button[type="submit"]').click();
-  assert.equal(await form.locator("select").nth(1).inputValue(), slug);
-  assert.equal(
-    await form.locator("select").nth(2).locator('option[value]:not([value=""])').count(),
-    0,
-  );
-  await form.locator("select").nth(3).selectOption("January 2027");
-  await form.locator('button[type="submit"]').click();
-  await form.locator('button[type="submit"]').click();
-  await page.route("https://wa.me/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "handoff intercepted" }),
-  );
-  await form.locator('button[type="submit"]').click();
-  await page.waitForURL("https://wa.me/**");
-  assert.match(new URL(page.url()).searchParams.get("text"), /Near East University/);
-  await page.unroute("https://wa.me/**");
+  await assertApplicationAuthGate(page, baseUrl, `/application?university=${slug}`);
   await gotoReady(page, `${baseUrl}/courses`);
   assert.equal(await section.locator("li").count(), 31);
   assert.equal(
@@ -1411,26 +1397,7 @@ async function checkFloridaCatalogue(page, baseUrl, locale) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await section.locator(`a[href="/application?university=${slug}"]`).click();
   await page.waitForURL(`**/application?university=${slug}`);
-  const form = page.locator("form");
-  await form.locator('input[autocomplete="name"]').fill("Florida Catalogue Test");
-  await form.locator('input[type="email"]').fill("florida@example.test");
-  await form.locator('button[type="submit"]').click();
-  assert.equal(await form.locator("select").nth(0).inputValue(), "united-states");
-  assert.equal(await form.locator("select").nth(1).inputValue(), slug);
-  assert.equal(
-    await form.locator("select").nth(2).locator('option[value]:not([value=""])').count(),
-    0,
-  );
-  await form.locator("select").nth(3).selectOption("January 2027");
-  await form.locator('button[type="submit"]').click();
-  await form.locator('button[type="submit"]').click();
-  await page.route("https://wa.me/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "intercepted" }),
-  );
-  await form.locator('button[type="submit"]').click();
-  await page.waitForURL("https://wa.me/**");
-  assert.match(new URL(page.url()).searchParams.get("text"), /Florida International University/);
-  await page.unroute("https://wa.me/**");
+  await assertApplicationAuthGate(page, baseUrl, `/application?university=${slug}`);
   await gotoReady(page, `${baseUrl}/courses`);
   assert.equal(await section.locator("li").count(), 23);
   assert.equal(await page.locator("main article.card-light").count(), 3);
@@ -1550,15 +1517,7 @@ async function checkUniversityRefinement(page, baseUrl, university) {
     await dialog.locator(`a[href="/application?university=${slug}"]`).click();
     await page.waitForURL(`**/application?university=${slug}`);
     assert.notEqual(await page.locator("body").evaluate((body) => body.style.position), "fixed");
-    const form = page.locator("form");
-    await form.locator('input[autocomplete="name"]').fill("University Prefill Test");
-    await form.locator('input[type="email"]').fill("prefill@example.test");
-    await form.locator('button[type="submit"]').click();
-    assert.equal(
-      await form.locator("select").nth(0).inputValue(),
-      slug === "florida-international-university" ? "united-states" : "cyprus",
-    );
-    assert.equal(await form.locator("select").nth(1).inputValue(), slug);
+    await assertApplicationAuthGate(page, baseUrl, `/application?university=${slug}`);
     await gotoReady(page, `${baseUrl}/courses?university=${slug}`);
     assert.equal(await page.locator("main article.card-light").count(), 0);
     if (slug === "cyprus-international-university") await checkCiuCatalogue(page, baseUrl, locale);
@@ -1783,13 +1742,10 @@ async function checkScholarshipDirectory(page, baseUrl) {
       `${code} scholarship listing must not overflow at 320px.`,
     );
     await gotoReady(page, `${baseUrl}/application?university=cyprus-international-university`);
-    await page.locator('input[autocomplete="name"]').fill("Scholarship Prefill Check");
-    await page.locator('input[type="email"]').fill("scholarship@example.test");
-    await page.locator('form button[type="submit"]').click();
-    assert.equal(await page.locator("form select").nth(0).inputValue(), "cyprus");
-    assert.equal(
-      await page.locator("form select").nth(1).inputValue(),
-      "cyprus-international-university",
+    await assertApplicationAuthGate(
+      page,
+      baseUrl,
+      "/application?university=cyprus-international-university",
     );
     await page.setViewportSize({ width: 1440, height: 1000 });
     console.log(
@@ -2243,7 +2199,7 @@ async function runSmokeTests() {
               1,
             );
           }
-          assert.ok(await page.getByRole("link", { name: copy.login }).isVisible());
+          assert.ok(await page.locator("main").getByRole("link", { name: copy.login }).isVisible());
           assert.ok(
             await page
               .getByRole("link", {
@@ -2264,11 +2220,11 @@ async function runSmokeTests() {
           assert.equal(await page.locator("[data-referral-faq] details").count(), 5);
           assert.equal(await page.locator("main form, main input").count(), 0);
           assert.equal(
-            await page.getByRole("link", { name: copy.join }).getAttribute("href"),
+            await page.locator("main").getByRole("link", { name: copy.join }).getAttribute("href"),
             "/signup",
           );
           assert.equal(
-            await page.getByRole("link", { name: copy.login }).getAttribute("href"),
+            await page.locator("main").getByRole("link", { name: copy.login }).getAttribute("href"),
             "/login",
           );
         }
@@ -2748,9 +2704,14 @@ async function runSmokeTests() {
     await gotoReady(page, `${baseUrl}/`);
     await selectLanguage(page, "English", "en");
     assert.equal(
-      await page.locator('a[href="/student"], a[href="/login"], a[href="/signup"]').count(),
+      await page.locator('a[href="/student"]').count(),
       0,
-      "Public navigation and footer must not link to retired student or account routes.",
+      "Public navigation and footer must not link to the retired /student route.",
+    );
+    assert.equal(
+      await page.locator('header a[href="/login"]').count(),
+      1,
+      "Desktop header must expose the platform Sign in link.",
     );
     const footerCopy = await page.locator("footer").innerText();
     assert.ok(
@@ -2767,11 +2728,14 @@ async function runSmokeTests() {
     await mobileMenuButton.click();
     const mobileNavigation = page.locator("#mobile-navigation");
     assert.equal(
-      await mobileNavigation
-        .locator('a[href="/student"], a[href="/login"], a[href="/signup"]')
-        .count(),
+      await mobileNavigation.locator('a[href="/student"]').count(),
       0,
-      "The mobile menu must not link to retired student or account routes.",
+      "The mobile menu must not link to the retired /student route.",
+    );
+    assert.equal(
+      await mobileNavigation.locator('a[href="/login"]').count(),
+      1,
+      "The mobile menu must expose the platform Sign in link.",
     );
     assert.ok(
       (await mobileNavigation.innerText()).includes("Lefkoşa, North Cyprus"),
@@ -3847,36 +3811,11 @@ async function runSmokeTests() {
           "fixed",
           "Applying through FranklyEdu must release the modal scroll lock.",
         );
-        const form = page.locator("form");
-        await form.locator('input[autocomplete="name"]').fill("Prefill Test");
-        await form.locator('input[type="email"]').fill("prefill@example.test");
-        await form.locator('button[type="submit"]').click();
-        const studyPlan = form.locator("select");
-        assert.equal(
-          await studyPlan.nth(0).inputValue(),
-          ["university-of-memphis", "pace-university", "florida-international-university"].includes(
-            university.slug,
-          )
-            ? "united-states"
-            : university.slug === "university-of-sunderland"
-              ? "united-kingdom"
-              : university.slug === "hof-university-of-applied-sciences" ||
-                  university.slug === "oth-regensburg" ||
-                  university.slug === "evangelische-hochschule-dresden"
-                ? "germany"
-                : "cyprus",
+        await assertApplicationAuthGate(
+          page,
+          baseUrl,
+          `/application?university=${university.slug}`,
         );
-        assert.equal(
-          await studyPlan.nth(1).inputValue(),
-          university.slug,
-          `${locale} ${university.name} modal must prefill its university.`,
-        );
-        assert.equal(await studyPlan.nth(2).inputValue(), "");
-        await studyPlan.nth(3).selectOption("January 2027");
-        await form.locator('button[type="submit"]').click();
-        await form.locator('button[type="submit"]').click();
-        assert.ok((await form.innerText()).includes(university.name));
-        assert.ok((await form.innerText()).includes(guidanceNote));
         await gotoReady(page, `${baseUrl}/universities`);
       }
 
@@ -4059,44 +3998,28 @@ async function runSmokeTests() {
         .first()
         .getAttribute("href");
       assert.ok(universityApplicationHref, `${locale} university card must link to application.`);
-      let applicationSelects = await openApplicationStudyPlan(
-        new URL(universityApplicationHref, baseUrl).href,
-      );
-      assert.equal(await applicationSelects.nth(0).inputValue(), "cyprus");
-      assert.equal(
-        await applicationSelects.nth(1).inputValue(),
-        "final-international-university",
-        `${locale} application route must prefill the university from its query.`,
-      );
+      await gotoReady(page, new URL(universityApplicationHref, baseUrl).href);
+      await assertApplicationAuthGate(page, baseUrl, universityApplicationHref);
 
       for (const unitedStatesUniversity of expectedUniversities.filter(({ slug }) =>
         ["university-of-memphis", "pace-university", "florida-international-university"].includes(
           slug,
         ),
       )) {
-        applicationSelects = await openApplicationStudyPlan(
-          `${baseUrl}/application?university=${unitedStatesUniversity.slug}`,
-        );
-        assert.equal(
-          await applicationSelects.nth(0).inputValue(),
-          "united-states",
-          `${locale} ${unitedStatesUniversity.name} must prefill a supported US destination.`,
-        );
-        assert.equal(
-          await applicationSelects.nth(1).inputValue(),
-          unitedStatesUniversity.slug,
-          `${locale} ${unitedStatesUniversity.name} must prefill in the application form.`,
-        );
+        const usPath = `/application?university=${unitedStatesUniversity.slug}`;
+        await gotoReady(page, `${baseUrl}${usPath}`);
+        await assertApplicationAuthGate(page, baseUrl, usPath);
       }
 
-      applicationSelects = await openApplicationStudyPlan(
+      // Unknown course slug must be dropped from the preserved next redirect
+      await gotoReady(
+        page,
         `${baseUrl}/application?university=final-international-university&course=unpublished-course`,
       );
-      assert.equal(await applicationSelects.nth(1).inputValue(), "final-international-university");
-      assert.equal(
-        await applicationSelects.nth(2).inputValue(),
-        "",
-        `${locale} unknown course query must not prefill an unavailable course.`,
+      await assertApplicationAuthGate(
+        page,
+        baseUrl,
+        "/application?university=final-international-university",
       );
 
       await gotoReady(page, `${baseUrl}/courses`);
@@ -4257,149 +4180,12 @@ async function runSmokeTests() {
       if ((await courseApplicationLink.count()) > 0) {
         const courseApplicationHref = await courseApplicationLink.getAttribute("href");
         assert.ok(courseApplicationHref, `${locale} course card must link to application.`);
-        applicationSelects = await openApplicationStudyPlan(
-          new URL(courseApplicationHref, baseUrl).href,
-        );
-        assert.equal(
-          await page.locator("form select").nth(2).inputValue(),
-          new URL(courseApplicationHref, baseUrl).searchParams.get("course"),
-          `${locale} application route must prefill a course from its card CTA.`,
-        );
+        await gotoReady(page, new URL(courseApplicationHref, baseUrl).href);
+        await assertApplicationAuthGate(page, baseUrl, courseApplicationHref);
       }
 
       await gotoReady(page, `${baseUrl}/application`);
-      const applicationForm = page.locator("form");
-      const submitButton = applicationForm.locator('button[type="submit"]');
-      const initialStep = await applicationForm.locator("h2").innerText();
-      assert.equal(
-        await applicationForm.evaluate((form) => form.checkValidity()),
-        false,
-        `${locale} application must require name, email, destination, and intake.`,
-      );
-      await submitButton.click();
-      assert.equal(await applicationForm.locator("h2").innerText(), initialStep);
-
-      await applicationForm.locator("input").nth(0).fill("Zoë Test & Applicant");
-      await applicationForm.locator('input[type="email"]').fill("smoke.applicant@example.test");
-      await applicationForm.locator('input[type="tel"]').fill("+90 555 010 2030");
-      await applicationForm.locator("input").nth(3).fill("Test nationality");
-      await submitButton.click();
-
-      applicationSelects = applicationForm.locator("select");
-      assert.deepEqual(
-        await applicationSelects
-          .nth(3)
-          .locator("option")
-          .evaluateAll((options) => options.map((option) => option.value)),
-        ["", "January 2027", "February 2027"],
-        `${locale} application must not offer expired intake dates.`,
-      );
-      assert.equal(
-        await applicationForm.evaluate((form) => form.checkValidity()),
-        false,
-        `${locale} destination and intake must be required.`,
-      );
-      const studyPlanStep = await applicationForm.locator("h2").innerText();
-      await submitButton.click();
-      assert.equal(await applicationForm.locator("h2").innerText(), studyPlanStep);
-
-      await applicationSelects.nth(0).selectOption("cyprus");
-      await applicationSelects.nth(1).selectOption("final-international-university");
-      await applicationSelects.nth(3).selectOption("January 2027");
-      assert.equal(
-        await applicationForm.evaluate((form) => form.checkValidity()),
-        true,
-        `${locale} application should be valid once required fields are filled.`,
-      );
-      await submitButton.click();
-      await applicationForm
-        .getByText(
-          locale === "en"
-            ? "Passport copy"
-            : locale === "tr"
-              ? "Pasaport Fotokopisi"
-              : locale === "fr"
-                ? "Copie du passeport"
-                : "Nakala ya pasipoti",
-        )
-        .waitFor();
-      assert.equal(await page.locator('input[type="file"]').count(), 0);
-      assert.match(
-        await applicationForm.innerText(),
-        /No documents are uploaded|belge yüklenmez|Aucun document n’est téléversé|Hakuna nyaraka zinazopakiwa/i,
-        `${locale} application must explain that documents are not uploaded or sent.`,
-      );
-
-      const documentsStep = await applicationForm.locator("h2").innerText();
-      await applicationForm.getByRole("button", { name: /Back|Geri|Retour|Rudi/ }).click();
-      assert.equal(await applicationForm.locator("h2").innerText(), studyPlanStep);
-      assert.equal(await applicationSelects.nth(0).inputValue(), "cyprus");
-      assert.equal(await applicationSelects.nth(1).inputValue(), "final-international-university");
-      assert.equal(await applicationSelects.nth(3).inputValue(), "January 2027");
-      await submitButton.click();
-      assert.equal(await applicationForm.locator("h2").innerText(), documentsStep);
-      await submitButton.click();
-      assert.notEqual(await applicationForm.locator("h2").innerText(), documentsStep);
-      const reviewRows = await applicationForm.locator("dl > div").evaluateAll((rows) =>
-        rows.map((row) => ({
-          label: row.querySelector("dt")?.textContent?.trim(),
-          value: row.querySelector("dd")?.textContent?.trim(),
-        })),
-      );
-      const messageRows = reviewRows.filter((row) => row.value && row.value !== "—");
-      assert.equal(
-        messageRows.length,
-        7,
-        `${locale} WhatsApp review should include all seven available applicant and study details; found labels: ${messageRows.map((row) => row.label).join(", ")}.`,
-      );
-      assert.ok(messageRows.some((row) => row.value === "Zoë Test & Applicant"));
-      assert.ok(messageRows.some((row) => row.value === "smoke.applicant@example.test"));
-      assert.ok(messageRows.some((row) => row.value === "+90 555 010 2030"));
-      assert.ok(messageRows.some((row) => row.value === "Test nationality"));
-      assert.ok(messageRows.some((row) => row.value === "Final International University (FIU)"));
-      const localizedJanuary = {
-        en: "January 2027",
-        tr: "Ocak 2027",
-        fr: "Janvier 2027",
-        sw: "Januari 2027",
-      }[locale];
-      assert.ok(messageRows.some((row) => row.value === localizedJanuary));
-
-      const localizedIntro = {
-        en: "Hello Frankedu Global, I'd like guidance with my study application.",
-        tr: "Merhaba Frankedu Global, eğitim başvurum için rehberlik almak istiyorum.",
-        fr: "Bonjour Frankedu Global, je souhaite être accompagné dans ma candidature aux études.",
-        sw: "Habari Frankedu Global, ningependa kupata mwongozo kuhusu maombi yangu ya masomo.",
-      }[locale];
-      const expectedMessage = `${localizedIntro}\n\n${messageRows
-        .map(({ label, value }) => `${label}: ${value}`)
-        .join("\n")}`;
-
-      let whatsappUrl;
-      await page.route("https://wa.me/**", async (route) => {
-        whatsappUrl = route.request().url();
-        await route.fulfill({ status: 200, contentType: "text/html", body: "handoff intercepted" });
-      });
-      await submitButton.click();
-      await page.waitForURL("https://wa.me/**");
-      const handoffUrl = new URL(whatsappUrl);
-      assert.equal(handoffUrl.searchParams.get("text"), expectedMessage);
-      assert.match(
-        handoffUrl.search,
-        /%0A/i,
-        `${locale} WhatsApp handoff must encode message line breaks.`,
-      );
-      assert.match(
-        handoffUrl.search,
-        /%26/i,
-        `${locale} WhatsApp handoff must encode reserved message characters.`,
-      );
-      assert.match(
-        handoffUrl.search,
-        /%C3%AB/i,
-        `${locale} WhatsApp handoff must encode non-ASCII applicant text.`,
-      );
-      await page.unroute("https://wa.me/**");
+      await assertApplicationAuthGate(page, baseUrl, "/application");
 
       await gotoReady(page, `${baseUrl}/contact`);
       assert.equal(new URL(page.url()).pathname, "/about");

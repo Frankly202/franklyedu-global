@@ -140,7 +140,8 @@ function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
   const isParticipantArea = pathname === "/participant" || pathname.startsWith("/participant/");
-  const isAppShell = isAdminArea || isParticipantArea;
+  const isPortalArea = pathname === "/portal" || pathname.startsWith("/portal/");
+  const isAppShell = isAdminArea || isParticipantArea || isPortalArea;
 
   return (
     <QueryClientProvider client={queryClient}>

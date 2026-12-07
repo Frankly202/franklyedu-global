@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReferralLogin } from "@/components/site/ReferralLogin";
+import { sanitizeAuthRedirectPath } from "@/lib/auth-redirect";
 import { pageMeta } from "@/lib/seo";
 import { getReferralAuthState } from "@/lib/referral-auth.functions";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { confirmed?: boolean; linkStatus?: "expired" | "invalid" } => {
-    const out: { confirmed?: boolean; linkStatus?: "expired" | "invalid" } = {};
+  ): { confirmed?: boolean; linkStatus?: "expired" | "invalid"; next?: string } => {
+    const out: { confirmed?: boolean; linkStatus?: "expired" | "invalid"; next?: string } = {};
     if (search["confirmed"] === "1" || search["confirmed"] === 1 || search["confirmed"] === true) {
       out.confirmed = true;
     }
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/login")({
     } else if (search["linkStatus"] === "invalid" || search["error"]) {
       out.linkStatus = "invalid";
     }
+    const safeNext = sanitizeAuthRedirectPath(search["next"]);
+    if (safeNext) out.next = safeNext;
     return out;
   },
   loader: () => getReferralAuthState(),
@@ -25,8 +28,8 @@ export const Route = createFileRoute("/login")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta(
-      "Referral Programme Login",
-      "Sign in to your FranklyEdu Global Student Referral Programme participant account.",
+      "Student Account Login",
+      "Sign in to your FranklyEdu Global account to manage university applications and referrals.",
       { path: "/login", noindex: true },
     ),
   component: LoginPage,
@@ -34,12 +37,13 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const initialState = Route.useLoaderData();
-  const { confirmed, linkStatus } = Route.useSearch();
+  const { confirmed, linkStatus, next } = Route.useSearch();
   return (
     <ReferralLogin
       initialState={initialState}
       emailConfirmed={Boolean(confirmed)}
       linkStatus={linkStatus}
+      nextPath={next}
     />
   );
 }

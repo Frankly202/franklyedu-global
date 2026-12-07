@@ -1,9 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, ChevronDown, MessageCircle, Menu, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { brand, contact, whatsappLink } from "@/data/site";
 import { useLocale } from "@/lib/locale";
 import { useTranslations } from "@/data/translations";
+import { getReferralAuthState } from "@/lib/referral-auth.functions";
 import { cn } from "@/lib/utils";
 
 export function LanguageSelector({ className }: { className?: string }) {
@@ -210,10 +212,51 @@ export function Logo({
   );
 }
 
+const navbarAccountCopy = {
+  en: {
+    signIn: "Sign in",
+    portal: "Student Portal",
+    portalDesc: "Manage your applications and referrals",
+  },
+  tr: {
+    signIn: "Giriş yap",
+    portal: "Öğrenci Portalı",
+    portalDesc: "Başvurularınızı ve tavsiyelerinizi yönetin",
+  },
+  fr: {
+    signIn: "Se connecter",
+    portal: "Portail étudiant",
+    portalDesc: "Gérez vos candidatures et parrainages",
+  },
+  sw: {
+    signIn: "Ingia",
+    portal: "Lango la Mwanafunzi",
+    portalDesc: "Simamia maombi na rufaa zako",
+  },
+} as const;
+
 export function Navbar() {
   const [open, setOpen] = useState(false);
-  const { common } = useTranslations();
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const { common, locale } = useTranslations();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const checkAuthState = useServerFn(getReferralAuthState);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const accountCopy = navbarAccountCopy[locale];
+
+  useEffect(() => {
+    let active = true;
+    void checkAuthState()
+      .then((state) => {
+        if (active) setIsSignedIn(state === "signed-in");
+      })
+      .catch(() => {
+        if (active) setIsSignedIn(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [checkAuthState, pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -279,6 +322,17 @@ export function Navbar() {
           to: "/about" as const,
           desc: common.mobileDrawer.aboutDesc,
         },
+        isSignedIn
+          ? {
+              label: accountCopy.portal,
+              to: "/portal" as const,
+              desc: accountCopy.portalDesc,
+            }
+          : {
+              label: accountCopy.signIn,
+              to: "/login" as const,
+              desc: common.nav.signup,
+            },
       ],
     },
   ];
@@ -307,8 +361,15 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Desktop Language Selector — provides breathing room for nav items */}
-        <div className="hidden shrink-0 items-center xl:flex">
+        {/* Desktop Account CTA & Language Selector */}
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          <Link
+            to={isSignedIn ? "/portal" : "/login"}
+            data-nav-account-cta={isSignedIn ? "portal" : "sign-in"}
+            className="inline-flex min-h-11 items-center rounded-md border border-navy/20 bg-navy px-3.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {isSignedIn ? accountCopy.portal : accountCopy.signIn}
+          </Link>
           <LanguageSelector />
         </div>
 

@@ -8,6 +8,11 @@ import {
   getParticipantRegistrationPolicy,
   registerReferralAccount,
 } from "@/lib/referral-auth.functions";
+import {
+  acceptPlatformAccountConsent,
+  getPlatformAccountPolicy,
+  registerPlatformAccount,
+} from "@/lib/platform-account.functions";
 import type {
   ParticipantRegistrationPolicy,
   ParticipantRegistrationPolicyState,
@@ -28,8 +33,10 @@ type RegistrationMessage =
 
 export function ReferralRegistration({
   initialAuthState,
+  nextPath,
 }: {
   initialAuthState: "signed-in" | "signed-out" | "unavailable";
+  nextPath?: string | undefined;
 }) {
   const { common, referral, locale } = useTranslations();
   const navigate = useNavigate();
@@ -48,15 +55,22 @@ export function ReferralRegistration({
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const submissionLock = useRef(false);
   const privacyDialog = useRef<HTMLDialogElement>(null);
-  const getPolicy = useServerFn(getParticipantRegistrationPolicy);
-  const register = useServerFn(registerReferralAccount);
-  const acceptConsent = useServerFn(acceptReferralRegistrationConsent);
+  const isPlatformSignup = Boolean(
+    nextPath?.startsWith("/application") || nextPath?.startsWith("/portal"),
+  );
+  const getReferralPolicy = useServerFn(getParticipantRegistrationPolicy);
+  const getPlatformPolicy = useServerFn(getPlatformAccountPolicy);
+  const registerReferral = useServerFn(registerReferralAccount);
+  const registerPlatform = useServerFn(registerPlatformAccount);
+  const acceptReferralConsent = useServerFn(acceptReferralRegistrationConsent);
+  const acceptPlatformConsent = useServerFn(acceptPlatformAccountConsent);
 
   useEffect(() => {
     let active = true;
     setPolicyState("loading");
     setConsentAccepted(false);
-    void getPolicy({ data: locale })
+    const loadPolicy = isPlatformSignup ? getPlatformPolicy : getReferralPolicy;
+    void loadPolicy({ data: locale })
       .then((result: ParticipantRegistrationPolicyState | "unavailable") => {
         if (!active) return;
         if (result === "unavailable") {
@@ -73,7 +87,7 @@ export function ReferralRegistration({
     return () => {
       active = false;
     };
-  }, [getPolicy, locale, policyRetryAttempt]);
+  }, [getPlatformPolicy, getReferralPolicy, isPlatformSignup, locale, policyRetryAttempt]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,33 +118,50 @@ export function ReferralRegistration({
     setIsSubmitting(true);
     try {
       const result = isSignedIn
-        ? await acceptConsent({
+        ? await (isPlatformSignup ? acceptPlatformConsent : acceptReferralConsent)({
             data: {
               locale,
               policyVersion: policyState.policyVersion,
               consentAccepted: true,
             },
           })
-        : await register({
-            data: {
-              email: String(formData.get("email") ?? ""),
-              password: String(formData.get("password") ?? ""),
-              confirmPassword: String(formData.get("confirmPassword") ?? ""),
-              locale,
-              policyVersion: policyState.policyVersion,
-              consentAccepted: true,
-            },
-          });
+        : isPlatformSignup
+          ? await registerPlatform({
+              data: {
+                email: String(formData.get("email") ?? ""),
+                password: String(formData.get("password") ?? ""),
+                confirmPassword: String(formData.get("confirmPassword") ?? ""),
+                locale,
+                policyVersion: policyState.policyVersion,
+                consentAccepted: true,
+                nextPath,
+              },
+            })
+          : await registerReferral({
+              data: {
+                email: String(formData.get("email") ?? ""),
+                password: String(formData.get("password") ?? ""),
+                confirmPassword: String(formData.get("confirmPassword") ?? ""),
+                locale,
+                policyVersion: policyState.policyVersion,
+                consentAccepted: true,
+              },
+            });
 
       if (result === "signed-in") {
-        await navigate({ to: "/participant", replace: true });
+        if (nextPath) {
+          window.location.assign(nextPath);
+        } else {
+          await navigate({ to: "/participant", replace: true });
+        }
       } else if (result === "confirmation-required") {
         setMessage("confirmation-required");
       } else if (result === "policy-changed") {
         setMessage("policy-changed");
         setConsentAccepted(false);
         setPolicyState("loading");
-        const refreshed = await getPolicy({ data: locale });
+        const loadPolicy = isPlatformSignup ? getPlatformPolicy : getReferralPolicy;
+        const refreshed = await loadPolicy({ data: locale });
         if (refreshed === "unavailable") setPolicyState("unavailable");
         else if (refreshed.status === "closed") setPolicyState("closed");
         else setPolicyState(refreshed.policy);

@@ -12,10 +12,12 @@ export function ReferralLogin({
   initialState,
   emailConfirmed = false,
   linkStatus,
+  nextPath,
 }: {
   initialState: ReferralAuthState;
   emailConfirmed?: boolean;
   linkStatus?: "expired" | "invalid" | undefined;
+  nextPath?: string | undefined;
 }) {
   const { common, referral } = useTranslations();
   const navigate = useNavigate();
@@ -64,7 +66,11 @@ export function ReferralLogin({
       });
       if (result === "signed-in") {
         setAuthState("signed-in");
-        await navigate({ to: "/participant", replace: true });
+        if (nextPath) {
+          window.location.assign(nextPath);
+        } else {
+          await navigate({ to: "/participant", replace: true });
+        }
       } else {
         setMessage(result === "signed-out" ? "invalid" : "unavailable");
       }
@@ -226,6 +232,7 @@ export function ReferralLogin({
             <div className="mt-6 grid gap-2 border-t border-border pt-5 text-sm font-semibold">
               <Link
                 to="/signup"
+                search={nextPath ? { next: nextPath } : {}}
                 className="inline-flex min-h-11 items-center text-navy underline underline-offset-4"
               >
                 {common.nav.signup}

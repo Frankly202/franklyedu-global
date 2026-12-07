@@ -5,6 +5,7 @@ import type {
   ReferralRegistrationInput,
 } from "./referral-auth-validation";
 import { getReferralCookieOptions } from "./referral-auth-cookies";
+import { sanitizeAuthRedirectPath } from "./auth-redirect";
 import { createReferralLoginLimit } from "./referral-login-limit";
 import {
   type ReferralSubmissionInput,
@@ -1162,6 +1163,12 @@ export async function receiveSignupConfirmationCallback(request: Request): Promi
   const type = url.searchParams.get("type")?.trim();
   const errorCode = url.searchParams.get("error_code")?.trim();
   const errorParam = url.searchParams.get("error")?.trim();
+  const nextPath = sanitizeAuthRedirectPath(url.searchParams.get("next"));
+  const withNext = (target: string): string => {
+    if (!nextPath) return target;
+    const separator = target.includes("?") ? "&" : "?";
+    return `${target}${separator}next=${encodeURIComponent(nextPath)}`;
+  };
 
   const headers = new Headers({
     "Cache-Control": "private, no-store, max-age=0",
@@ -1174,14 +1181,14 @@ export async function receiveSignupConfirmationCallback(request: Request): Promi
   };
 
   if (errorCode === "otp_expired") {
-    return redirectTo("/login?linkStatus=expired");
+    return redirectTo(withNext("/login?linkStatus=expired"));
   }
   if (errorCode || errorParam) {
-    return redirectTo("/login?linkStatus=invalid");
+    return redirectTo(withNext("/login?linkStatus=invalid"));
   }
 
   if (!code && (!tokenHash || (type !== "signup" && type !== "email"))) {
-    return redirectTo("/login");
+    return redirectTo(withNext("/login"));
   }
 
   try {
@@ -1229,15 +1236,37 @@ export async function receiveSignupConfirmationCallback(request: Request): Promi
       if (authResult.error)
         reportAuthFailure("signup_confirmation_callback", authResult.error, "supabase");
       // Cross-device PKCE confirmation still confirms the email on Supabase; direct user to log in.
-      return redirectTo("/login?confirmed=1");
+      return redirectTo(withNext("/login?confirmed=1"));
     }
 
     const verifiedUserId = await verifyAccessTokenWithApi(authResult.data.session.access_token);
     if (verifiedUserId !== authResult.data.user.id) {
-      return redirectTo("/login?confirmed=1");
+      return redirectTo(withNext("/login?confirmed=1"));
     }
 
     const apiOrigin = requiredApiOrigin();
+    const isPlatformAccountCallback =
+      url.searchParams.get("account") === "platform" ||
+      Boolean(nextPath && nextPath.startsWith("/application"));
+    if (isPlatformAccountCallback) {
+      const profileRes = await fetch(`${apiOrigin}/account/profile`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${authResult.data.session.access_token}`,
+        },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(referralApiTimeoutMs),
+      });
+      if (profileRes.ok) {
+        const body = (await profileRes.json()) as { profile?: unknown };
+        if (body.profile) {
+          return redirectTo(nextPath ?? "/application");
+        }
+      }
+      return redirectTo(withNext("/signup"));
+    }
     const bootstrapRes = await fetch(`${apiOrigin}/participant/bootstrap`, {
       method: "POST",
       headers: {
@@ -1249,15 +1278,15 @@ export async function receiveSignupConfirmationCallback(request: Request): Promi
       signal: AbortSignal.timeout(referralApiTimeoutMs),
     });
     if (bootstrapRes.ok) {
-      return redirectTo("/participant");
+      return redirectTo(nextPath ?? "/participant");
     }
     if (bootstrapRes.status === 409) {
-      return redirectTo("/signup");
+      return redirectTo(withNext("/signup"));
     }
-    return redirectTo("/login?confirmed=1");
+    return redirectTo(withNext("/login?confirmed=1"));
   } catch (error) {
     reportAuthFailure("signup_confirmation_callback", error, "supabase");
-    return redirectTo("/login?confirmed=1");
+    return redirectTo(withNext("/login?confirmed=1"));
   }
 }
 
