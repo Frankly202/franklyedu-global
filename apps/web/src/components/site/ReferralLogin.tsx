@@ -72,7 +72,7 @@ export function ReferralLogin({
         if (nextPath) {
           window.location.assign(nextPath);
         } else {
-          await navigate({ to: "/participant", replace: true });
+          await navigate({ to: "/portal", replace: true });
         }
       } else {
         setMessage(result === "signed-out" ? "invalid" : "unavailable");
@@ -138,10 +138,11 @@ export function ReferralLogin({
                   {referral.authForm.signedIn}
                 </p>
                 <Link
-                  to="/participant"
+                  to="/portal"
+                  data-login-portal-cta
                   className="btn btn-primary min-h-12 w-full justify-center gap-2"
                 >
-                  {referral.participant.title}
+                  <span>Student Portal</span>
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
                 <button
