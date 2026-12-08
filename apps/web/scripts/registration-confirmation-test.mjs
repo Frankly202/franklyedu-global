@@ -160,6 +160,37 @@ async function run() {
       return;
     }
 
+    if (url.pathname === "/account/profile") {
+      if (req.headers.authorization !== `Bearer ${accessToken}`) {
+        res.writeHead(401).end(JSON.stringify({ error: "Authentication required." }));
+        return;
+      }
+      res.end(
+        JSON.stringify({
+          profile: {
+            userId: "22222222-2222-4222-8222-222222222222",
+            fullName: "New Participant",
+            phone: null,
+            nationality: null,
+            preferredLocale: "en",
+            accountStatus: "active",
+            createdAt: "2026-12-08T00:00:00.000Z",
+            updatedAt: "2026-12-08T00:00:00.000Z",
+          },
+        }),
+      );
+      return;
+    }
+
+    if (url.pathname === "/account/applications") {
+      if (req.headers.authorization !== `Bearer ${accessToken}`) {
+        res.writeHead(401).end(JSON.stringify({ error: "Authentication required." }));
+        return;
+      }
+      res.end(JSON.stringify({ applications: [] }));
+      return;
+    }
+
     if (url.pathname === "/participant/bootstrap") {
       if (req.headers.authorization !== `Bearer ${accessToken}`) {
         res.writeHead(401).end(JSON.stringify({ error: "Authentication required." }));
@@ -318,15 +349,22 @@ async function run() {
     await confirmedBanner.waitFor({ state: "visible" });
     assert.match((await confirmedBanner.getAttribute("class")) ?? "", /bg-emerald-50/);
 
-    // Subsequent login -> /participant redirects to /signup (consent required) -> accept consent -> /participant
+    // Subsequent default login -> /portal; visiting /participant before opt-in -> /portal/referrals -> accept consent -> enrolled + /participant works
     await crossPage.locator('input[name="email"]').fill("new-participant@example.test");
     await crossPage.locator('input[name="password"]').fill("SecurePass123!");
     await crossPage.locator('button[type="submit"]').click();
-    await crossPage.waitForURL("**/signup", { timeout: 15_000 });
-    assert.equal(await crossPage.locator('input[name="email"]').count(), 0);
-    await crossPage.locator('input[name="consentAccepted"]').check();
-    await crossPage.locator('button[type="submit"]').click();
-    await crossPage.waitForURL("**/participant", { timeout: 15_000 });
+    await crossPage.waitForURL("**/portal", { timeout: 15_000 });
+    await crossPage.goto(`${webOrigin}/participant`, { waitUntil: "networkidle" });
+    assert.equal(new URL(crossPage.url()).pathname, "/portal/referrals");
+    await crossPage.waitForSelector("[data-portal-referral-optin]", { timeout: 10_000 });
+    await crossPage.locator('input[name="referralOptInConsent"]').check();
+    await crossPage.click("[data-portal-referral-optin-btn]");
+    await crossPage.waitForSelector("[data-portal-referrals-enrolled]", { timeout: 10_000 });
+    await crossPage
+      .getByText("ABCDEF0123456789ABCDEF0123456789", { exact: true })
+      .waitFor({ state: "visible" });
+    await crossPage.goto(`${webOrigin}/participant`, { waitUntil: "networkidle" });
+    assert.equal(new URL(crossPage.url()).pathname, "/participant");
     await crossPage
       .getByText("ABCDEF0123456789ABCDEF0123456789", { exact: true })
       .waitFor({ state: "visible" });

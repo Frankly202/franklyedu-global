@@ -24,8 +24,8 @@ import type { ParticipantWorkspaceState } from "@/lib/participant-workspace";
 export const Route = createFileRoute("/participant")({
   loader: async () => {
     const state = await getParticipantDashboard();
-    if (state === "signed-out") throw redirect({ to: "/login" });
-    if (state === "registration-required") throw redirect({ to: "/signup" });
+    if (state === "signed-out") throw redirect({ to: "/login", search: { next: "/participant" } });
+    if (state === "registration-required") throw redirect({ to: "/portal/referrals" });
     return state;
   },
   staleTime: 0,
@@ -187,7 +187,7 @@ function ParticipantLayoutRoute() {
   }, [navigate]);
 
   const onRegistrationRequired = useCallback(() => {
-    void navigate({ to: "/signup", replace: true }).catch(() => {
+    void navigate({ to: "/portal/referrals", replace: true }).catch(() => {
       console.error(JSON.stringify({ event: "participant_registration_redirect_failed" }));
     });
   }, [navigate]);

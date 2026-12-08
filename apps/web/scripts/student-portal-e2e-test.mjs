@@ -249,8 +249,8 @@ async function run() {
       assert.equal(new URL(page.url()).pathname, "/login");
     }
 
-    // 2. Sign in -> lands on /portal overview inside unified StudentPortalShell
-    await page.goto(`${baseUrl}/portal`, { waitUntil: "networkidle" });
+    // 2. Direct /login (no ?next) -> lands on /portal overview inside unified StudentPortalShell
+    await page.goto(`${baseUrl}/login`, { waitUntil: "networkidle" });
     await page.fill('input[type="email"]', TEST_EMAIL);
     await page.fill('input[type="password"]', TEST_PASSWORD);
     await page.click('button[type="submit"]');
@@ -258,6 +258,18 @@ async function run() {
     await page.waitForSelector("[data-student-portal-workspace]");
     await page.waitForSelector("[data-portal-overview]");
     assert.equal(await page.locator("footer").count(), 0, "Portal shell must hide public footer");
+
+    // 2a. Already-authenticated /login CTA points to /portal, and non-enrolled /participant redirects to /portal/referrals
+    await page.goto(`${baseUrl}/login`, { waitUntil: "networkidle" });
+    const signedInCtaHref = await page.getAttribute("[data-login-portal-cta]", "href");
+    assert.equal(signedInCtaHref, "/portal", "Signed-in /login CTA must link to /portal");
+
+    await page.goto(`${baseUrl}/participant`, { waitUntil: "networkidle" });
+    assert.equal(
+      new URL(page.url()).pathname,
+      "/portal/referrals",
+      "Non-enrolled signed-in student visiting /participant must redirect to /portal/referrals",
+    );
 
     // 2b. Verify public homepage -> Student Portal navigation works cleanly
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
@@ -316,6 +328,14 @@ async function run() {
     const code = (await page.textContent("[data-portal-referral-code]"))?.trim();
     assert.equal(code, "ABCDEF0123456789ABCDEF0123456789");
     assert.equal(mock.state().referralEnrolled, true);
+
+    // 4b. Enrolled referral participant retains /participant access with "Back to Student Portal" link
+    await page.goto(`${baseUrl}/participant`, { waitUntil: "networkidle" });
+    assert.equal(new URL(page.url()).pathname, "/participant");
+    const backToPortal = page.locator("[data-back-to-student-portal]");
+    await backToPortal.waitFor({ state: "visible", timeout: 10_000 });
+    await backToPortal.click();
+    await page.waitForURL((u) => u.pathname === "/portal", { timeout: 10_000 });
 
     // 5. Account & Security: inspect & revoke sessions (/portal/account)
     await page

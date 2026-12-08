@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   ArrowUpRight,
   ClipboardList,
   LayoutDashboard,
@@ -250,8 +251,21 @@ export function ParticipantShell({
           })}
         </nav>
 
-        {/* Sidebar footer: collapse toggle & sign out */}
+        {/* Sidebar footer: portal return, collapse toggle & sign out */}
         <div className="space-y-1 border-t border-white/10 p-2.5">
+          <Link
+            to="/portal"
+            data-back-to-student-portal
+            title={collapsed ? "Back to Student Portal" : undefined}
+            aria-label="Back to Student Portal"
+            className={`flex min-h-10 w-full items-center rounded-xl text-xs font-semibold text-sky-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+              collapsed ? "justify-center px-2" : "gap-2.5 px-3"
+            }`}
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Back to Student Portal</span>}
+          </Link>
+
           <button
             type="button"
             onClick={toggleCollapsed}
@@ -366,6 +380,15 @@ export function ParticipantShell({
           </nav>
 
           <div className="space-y-1.5 border-t border-white/10 p-3">
+            <Link
+              to="/portal"
+              data-back-to-student-portal-mobile
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-sky-200 hover:bg-white/10 hover:text-white"
+            >
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>Back to Student Portal</span>
+            </Link>
             <Link
               to="/"
               onClick={() => setMobileOpen(false)}
