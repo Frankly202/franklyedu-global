@@ -49,13 +49,9 @@ export const Route = createFileRoute("/admin")({
   errorComponent: AdminRouteError,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
-    pageMeta(
-      "Admin Workspace",
-      "FranklyEdu Referral Programme administrator operations workspace.",
-      {
-        noindex: true,
-      },
-    ),
+    pageMeta("Admin Workspace", "FranklyEdu Global administrator operations workspace.", {
+      noindex: true,
+    }),
   component: AdminLayout,
 });
 

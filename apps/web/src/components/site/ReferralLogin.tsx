@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -12,13 +13,16 @@ export function ReferralLogin({
   initialState,
   emailConfirmed = false,
   linkStatus,
+  nextPath,
 }: {
   initialState: ReferralAuthState;
   emailConfirmed?: boolean;
   linkStatus?: "expired" | "invalid" | undefined;
+  nextPath?: string | undefined;
 }) {
   const { common, referral } = useTranslations();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [authState, setAuthState] = useState(initialState);
   const [resolvedLinkStatus, setResolvedLinkStatus] = useState<"expired" | "invalid" | null>(
     linkStatus ?? null,
@@ -64,7 +68,12 @@ export function ReferralLogin({
       });
       if (result === "signed-in") {
         setAuthState("signed-in");
-        await navigate({ to: "/participant", replace: true });
+        void queryClient.invalidateQueries({ queryKey: ["navbar-auth-state"] });
+        if (nextPath) {
+          window.location.assign(nextPath);
+        } else {
+          await navigate({ to: "/participant", replace: true });
+        }
       } else {
         setMessage(result === "signed-out" ? "invalid" : "unavailable");
       }
@@ -80,8 +89,10 @@ export function ReferralLogin({
     setIsSubmitting(true);
     try {
       const result = await logout();
-      if (result === "signed-out") setAuthState("signed-out");
-      else setMessage("unavailable");
+      if (result === "signed-out") {
+        setAuthState("signed-out");
+        void queryClient.invalidateQueries({ queryKey: ["navbar-auth-state"] });
+      } else setMessage("unavailable");
     } catch {
       setMessage("unavailable");
     } finally {
@@ -226,6 +237,7 @@ export function ReferralLogin({
             <div className="mt-6 grid gap-2 border-t border-border pt-5 text-sm font-semibold">
               <Link
                 to="/signup"
+                search={nextPath ? { next: nextPath } : {}}
                 className="inline-flex min-h-11 items-center text-navy underline underline-offset-4"
               >
                 {common.nav.signup}

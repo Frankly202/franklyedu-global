@@ -113,6 +113,19 @@ const privacyChangedFields = new Set([
   "auth.sessions",
   "auth.mfa_factors",
   "auth.one_time_tokens",
+  "user_profiles.full_name",
+  "user_profiles.phone",
+  "user_profiles.nationality",
+  "user_profiles.privacy_erased_at",
+  "student_applications.applicant_name",
+  "student_applications.applicant_email",
+  "student_applications.applicant_phone",
+  "student_applications.applicant_nationality",
+  "student_applications.applicant_notes",
+  "student_applications.advisor_note",
+  "student_application_status_history.visible_note",
+  "student_application_internal_notes",
+  "platform_account_consents.withdrawn_at",
 ]);
 const timestamp = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/;
 

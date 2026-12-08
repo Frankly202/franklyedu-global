@@ -1,9 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, MessageCircle, Menu, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowRight, ChevronDown, Loader2, MessageCircle, Menu, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { brand, contact, whatsappLink } from "@/data/site";
 import { useLocale } from "@/lib/locale";
 import { useTranslations } from "@/data/translations";
+import { getReferralAuthState } from "@/lib/referral-auth.functions";
 import { cn } from "@/lib/utils";
 
 export function LanguageSelector({ className }: { className?: string }) {
@@ -210,10 +213,59 @@ export function Logo({
   );
 }
 
+const navbarAccountCopy = {
+  en: {
+    signIn: "Sign in",
+    portal: "Student Portal",
+    portalDesc: "Manage your applications and referrals",
+  },
+  tr: {
+    signIn: "Giriş yap",
+    portal: "Öğrenci Portalı",
+    portalDesc: "Başvurularınızı ve tavsiyelerinizi yönetin",
+  },
+  fr: {
+    signIn: "Se connecter",
+    portal: "Portail étudiant",
+    portalDesc: "Gérez vos candidatures et parrainages",
+  },
+  sw: {
+    signIn: "Ingia",
+    portal: "Lango la Mwanafunzi",
+    portalDesc: "Simamia maombi na rufaa zako",
+  },
+} as const;
+
 export function Navbar() {
   const [open, setOpen] = useState(false);
-  const { common } = useTranslations();
+  const { common, locale } = useTranslations();
+  const { isPending, pendingTo } = useRouterState({
+    select: (state) => ({
+      isPending: state.status === "pending",
+      pendingTo:
+        state.resolvedLocation?.pathname !== state.location.pathname
+          ? state.location.pathname
+          : null,
+    }),
+  });
+  const checkAuthState = useServerFn(getReferralAuthState);
+  const { data: authState } = useQuery({
+    queryKey: ["navbar-auth-state"],
+    queryFn: () => checkAuthState(),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const isSignedIn = authState === "signed-in";
+  const accountTarget = isSignedIn ? "/portal" : "/login";
+  const isNavigatingToAccount =
+    isPending &&
+    Boolean(
+      pendingTo && (pendingTo === accountTarget || pendingTo.startsWith(`${accountTarget}/`)),
+    );
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const accountCopy = navbarAccountCopy[locale];
 
   useEffect(() => {
     if (!open) return;
@@ -279,6 +331,17 @@ export function Navbar() {
           to: "/about" as const,
           desc: common.mobileDrawer.aboutDesc,
         },
+        isSignedIn
+          ? {
+              label: accountCopy.portal,
+              to: "/portal" as const,
+              desc: accountCopy.portalDesc,
+            }
+          : {
+              label: accountCopy.signIn,
+              to: "/login" as const,
+              desc: common.nav.signup,
+            },
       ],
     },
   ];
@@ -307,8 +370,19 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Desktop Language Selector — provides breathing room for nav items */}
-        <div className="hidden shrink-0 items-center xl:flex">
+        {/* Desktop Account CTA & Language Selector */}
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          <Link
+            to={accountTarget}
+            data-nav-account-cta={isSignedIn ? "portal" : "sign-in"}
+            aria-busy={isNavigatingToAccount}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-navy/20 bg-navy px-3.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {isNavigatingToAccount && (
+              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+            )}
+            <span>{isSignedIn ? accountCopy.portal : accountCopy.signIn}</span>
+          </Link>
           <LanguageSelector />
         </div>
 

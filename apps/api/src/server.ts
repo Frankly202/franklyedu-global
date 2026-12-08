@@ -19,6 +19,23 @@ import {
   createParticipantRegistrationPolicy,
   createParticipantRegistrationConsent,
 } from "./participant.js";
+import {
+  createPlatformAccountPolicyReader,
+  createPlatformAccountRegistrar,
+  createPlatformUserProfileReader,
+  createPlatformUserProfileUpdater,
+} from "./account.js";
+import {
+  createStudentApplicationDetailReader,
+  createStudentApplicationsListReader,
+  createStudentApplicationSubmitter,
+} from "./applications.js";
+import {
+  createPlatformAuthSessionRevoker,
+  createPlatformAuthSessionsReader,
+  createPlatformOtherAuthSessionsRevoker,
+} from "./sessions.js";
+import { createSupabaseAdminPlatformOperations } from "./admin-platform.js";
 import { loadConfig } from "./config.js";
 
 try {
@@ -73,6 +90,7 @@ try {
       Boolean(localAdminRead?.admissionVerification),
       Boolean(localAdminRead?.rewards),
       Boolean(localAdminRead?.privacyRequests),
+      Boolean(localAdminRead),
     ),
     ...(localAdminRead
       ? {
@@ -85,6 +103,10 @@ try {
             localAdminRead.admissionVerification,
           adminRewardOperations: localAdminRead.rewards,
           adminPrivacyRequestOperations: localAdminRead.privacyRequests,
+          adminPlatformOperations: createSupabaseAdminPlatformOperations(
+            supabaseUrl,
+            config.supabaseAnonKey,
+          ),
         }
       : {}),
     bootstrapParticipant: createParticipantBootstrap(
@@ -124,6 +146,46 @@ try {
     ),
     submitParticipantReferral: createParticipantReferralSubmission(
       config.supabaseUrl.href.replace(/\/$/, ""),
+      config.supabaseAnonKey,
+    ),
+    getPlatformAccountPolicy: createPlatformAccountPolicyReader(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    registerPlatformAccount: createPlatformAccountRegistrar(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    getPlatformUserProfile: createPlatformUserProfileReader(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    updatePlatformUserProfile: createPlatformUserProfileUpdater(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    getStudentApplications: createStudentApplicationsListReader(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    getStudentApplicationDetail: createStudentApplicationDetailReader(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    submitStudentApplication: createStudentApplicationSubmitter(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    listPlatformAuthSessions: createPlatformAuthSessionsReader(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    revokePlatformAuthSession: createPlatformAuthSessionRevoker(
+      supabaseUrl,
+      config.supabaseAnonKey,
+    ),
+    revokeOtherPlatformAuthSessions: createPlatformOtherAuthSessionsRevoker(
+      supabaseUrl,
       config.supabaseAnonKey,
     ),
     log: (entry) => {

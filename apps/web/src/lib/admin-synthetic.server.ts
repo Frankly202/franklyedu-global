@@ -40,6 +40,9 @@ const rows = Array.from({ length: 12 }, (_, index) => {
 
 export const syntheticAdminCapabilities: AdminCapability[] = [
   "dashboard.overview.read",
+  "users.list.read",
+  "applications.list.read",
+  "sessions.list.read",
   "referrals.list.read",
   "duplicates.queue.read",
   "rewards.qualification.read",
