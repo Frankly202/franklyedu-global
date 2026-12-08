@@ -29,13 +29,17 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as UniversitiesRouteImport } from './routes/universities'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminActivityRouteImport } from './routes/admin.activity'
+import { Route as AdminApplicationsRouteImport } from './routes/admin.applications'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminDuplicatesRouteImport } from './routes/admin.duplicates'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPrivacyRouteImport } from './routes/admin.privacy'
 import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
 import { Route as AdminRewardsRouteImport } from './routes/admin.rewards'
+import { Route as AdminSessionsRouteImport } from './routes/admin.sessions'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminVerificationsRouteImport } from './routes/admin.verifications'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as ParticipantIndexRouteImport } from './routes/participant.index'
@@ -156,6 +160,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminActivityRoute = AdminActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminApplicationsRoute = AdminApplicationsRouteImport.update({
+  id: '/applications',
+  path: '/applications',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
@@ -186,9 +200,19 @@ const AdminRewardsRoute = AdminRewardsRouteImport.update({
   path: '/rewards',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSessionsRoute = AdminSessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminVerificationsRoute = AdminVerificationsRouteImport.update({
@@ -309,13 +333,17 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/applications': typeof AdminApplicationsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/duplicates': typeof AdminDuplicatesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/rewards': typeof AdminRewardsRoute
+  '/admin/sessions': typeof AdminSessionsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/admin/verifications': typeof AdminVerificationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/participant/account': typeof ParticipantAccountRoute
@@ -354,13 +382,17 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/applications': typeof AdminApplicationsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/duplicates': typeof AdminDuplicatesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/rewards': typeof AdminRewardsRoute
+  '/admin/sessions': typeof AdminSessionsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/admin/verifications': typeof AdminVerificationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/participant/account': typeof ParticipantAccountRoute
@@ -403,13 +435,17 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/student': typeof StudentRoute
   '/universities': typeof UniversitiesRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/applications': typeof AdminApplicationsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/duplicates': typeof AdminDuplicatesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/privacy': typeof AdminPrivacyRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/rewards': typeof AdminRewardsRoute
+  '/admin/sessions': typeof AdminSessionsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/admin/verifications': typeof AdminVerificationsRoute
   '/admin_/login': typeof AdminLoginRoute
   '/participant/account': typeof ParticipantAccountRoute
@@ -453,13 +489,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/activity'
+    | '/admin/applications'
     | '/admin/audit'
     | '/admin/duplicates'
     | '/admin/payments'
     | '/admin/privacy'
     | '/admin/referrals'
     | '/admin/rewards'
+    | '/admin/sessions'
     | '/admin/settings'
+    | '/admin/users'
     | '/admin/verifications'
     | '/admin/login'
     | '/participant/account'
@@ -498,13 +538,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/activity'
+    | '/admin/applications'
     | '/admin/audit'
     | '/admin/duplicates'
     | '/admin/payments'
     | '/admin/privacy'
     | '/admin/referrals'
     | '/admin/rewards'
+    | '/admin/sessions'
     | '/admin/settings'
+    | '/admin/users'
     | '/admin/verifications'
     | '/admin/login'
     | '/participant/account'
@@ -546,13 +590,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/universities'
+    | '/admin/activity'
+    | '/admin/applications'
     | '/admin/audit'
     | '/admin/duplicates'
     | '/admin/payments'
     | '/admin/privacy'
     | '/admin/referrals'
     | '/admin/rewards'
+    | '/admin/sessions'
     | '/admin/settings'
+    | '/admin/users'
     | '/admin/verifications'
     | '/admin_/login'
     | '/participant/account'
@@ -745,6 +793,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/activity': {
+      id: '/admin/activity'
+      path: '/activity'
+      fullPath: '/admin/activity'
+      preLoaderRoute: typeof AdminActivityRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/applications': {
+      id: '/admin/applications'
+      path: '/applications'
+      fullPath: '/admin/applications'
+      preLoaderRoute: typeof AdminApplicationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/audit': {
       id: '/admin/audit'
       path: '/audit'
@@ -787,11 +849,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRewardsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/sessions': {
+      id: '/admin/sessions'
+      path: '/sessions'
+      fullPath: '/admin/sessions'
+      preLoaderRoute: typeof AdminSessionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/verifications': {
@@ -931,25 +1007,33 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminActivityRoute: typeof AdminActivityRoute
+  AdminApplicationsRoute: typeof AdminApplicationsRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminDuplicatesRoute: typeof AdminDuplicatesRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPrivacyRoute: typeof AdminPrivacyRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
   AdminRewardsRoute: typeof AdminRewardsRoute
+  AdminSessionsRoute: typeof AdminSessionsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
   AdminVerificationsRoute: typeof AdminVerificationsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminActivityRoute: AdminActivityRoute,
+  AdminApplicationsRoute: AdminApplicationsRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminDuplicatesRoute: AdminDuplicatesRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPrivacyRoute: AdminPrivacyRoute,
   AdminReferralsRoute: AdminReferralsRoute,
   AdminRewardsRoute: AdminRewardsRoute,
+  AdminSessionsRoute: AdminSessionsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminUsersRoute: AdminUsersRoute,
   AdminVerificationsRoute: AdminVerificationsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

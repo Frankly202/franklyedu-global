@@ -14,6 +14,7 @@
     "test:smoke": "bun scripts/smoke-test.mjs",
     "test:admin-smoke": "bun scripts/admin-smoke-test.mjs",
     "test:admin-auth-smoke": "bun scripts/admin-auth-smoke-test.mjs",
+    "test:admin-platform-e2e": "bun scripts/admin-platform-e2e-test.mjs",
     "test:participant-smoke": "bun scripts/participant-portal-smoke-test.mjs",
     "test:student-account-e2e": "bun scripts/student-account-e2e-test.mjs",
     "test:student-applications-e2e": "bun scripts/student-applications-e2e-test.mjs",

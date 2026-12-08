@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  Activity,
   CheckCircle2,
   ClipboardList,
   CopyCheck,
   CreditCard,
+  FileText,
   History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -15,6 +18,7 @@ import {
   Settings,
   ShieldAlert,
   Trophy,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +30,10 @@ import { logOutAdmin } from "@/lib/admin-login.functions";
 export interface AdminNavItem {
   to:
     | "/admin"
+    | "/admin/users"
+    | "/admin/applications"
+    | "/admin/sessions"
+    | "/admin/activity"
     | "/admin/referrals"
     | "/admin/duplicates"
     | "/admin/verifications"
@@ -49,6 +57,36 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: LayoutDashboard,
     exact: true,
     visible: (caps) => caps.length > 0,
+  },
+  {
+    to: "/admin/users",
+    label: "Users",
+    shortLabel: "Users",
+    icon: Users,
+    visible: (caps) => caps.includes("users.list.read"),
+  },
+  {
+    to: "/admin/applications",
+    label: "Applications",
+    shortLabel: "Applications",
+    icon: FileText,
+    visible: (caps) => caps.includes("applications.list.read"),
+  },
+  {
+    to: "/admin/sessions",
+    label: "Sessions",
+    shortLabel: "Sessions",
+    icon: KeyRound,
+    visible: (caps) => caps.includes("sessions.list.read"),
+  },
+  {
+    to: "/admin/activity",
+    label: "Platform Activity",
+    shortLabel: "Activity",
+    icon: Activity,
+    visible: (caps) =>
+      caps.includes("audit.history.read") &&
+      (caps.includes("users.list.read") || caps.includes("applications.list.read")),
   },
   {
     to: "/admin/referrals",

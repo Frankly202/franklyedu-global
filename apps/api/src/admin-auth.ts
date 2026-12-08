@@ -28,6 +28,12 @@ export const ADMIN_CAPABILITIES = [
   "privacy.requests.read",
   "privacy.requests.manage",
   "privacy.data.erase",
+  "users.list.read",
+  "users.status.manage",
+  "applications.list.read",
+  "applications.status.update",
+  "sessions.list.read",
+  "sessions.revoke",
 ] as const;
 
 export type AdminCapability = (typeof ADMIN_CAPABILITIES)[number];

@@ -80,6 +80,20 @@ import {
   validatePrivacyRequestPage,
   type AdminPrivacyRequestOperations,
 } from "./admin-privacy-requests.js";
+import {
+  AdminPlatformConflictError,
+  AdminPlatformDeniedError,
+  AdminPlatformNotFoundError,
+  parseAdminAppStatusFilter,
+  parseAdminApplicationStatusUpdate,
+  parseAdminInternalNoteBody,
+  parseAdminSessionRevokeBody,
+  parseAdminUserStatusFilter,
+  parseAdminUserStatusUpdate,
+  parseAdminUuid,
+  parsePagination,
+  type AdminPlatformOperations,
+} from "./admin-platform.js";
 
 interface AdminReadRouterOptions {
   resolveAdminSession?: AdminSessionResolver;
@@ -92,6 +106,7 @@ interface AdminReadRouterOptions {
   admissionVerification?: AdminAdmissionVerificationOperations;
   rewards?: AdminRewardOperations;
   privacyRequests?: AdminPrivacyRequestOperations;
+  platform?: AdminPlatformOperations;
   rateLimit: RequestHandler;
   log?: (entry: Record<string, string | number>) => void;
 }
@@ -1072,6 +1087,345 @@ export function createAdminReadRouter(options: AdminReadRouterOptions) {
       }
     });
   }
+
+  async function platformContext(
+    req: Parameters<RequestHandler>[0],
+    res: Parameters<RequestHandler>[1],
+    capability: AdminCapability,
+  ): Promise<AdminAuthorizationContext | null> {
+    const credential = req
+      .get("authorization")
+      ?.match(/^Bearer ([^\s,]{1,8192})$/i)?.[1];
+    if (!credential) {
+      res.status(401).json({ error: "Authentication required." });
+      return null;
+    }
+    if (!options.resolveAdminSession) {
+      res
+        .status(503)
+        .json({ error: "Administrator authorization is unavailable." });
+      return null;
+    }
+    const context = await resolveAdminAuthorizationContext(
+      credential,
+      options.resolveAdminSession,
+      options.verifyAccessToken,
+      req.get("x-admin-user-token"),
+    );
+    if (!context) {
+      res.status(401).json({ error: "Authentication required." });
+      return null;
+    }
+    if (!hasAdminCapability(context, capability)) {
+      res.status(403).json({ error: "Insufficient administrator permissions." });
+      return null;
+    }
+    return context;
+  }
+
+  function platformError(
+    error: unknown,
+    res: Parameters<RequestHandler>[1],
+    event: string,
+  ) {
+    if (error instanceof AdminPlatformDeniedError)
+      return res.status(403).json({ error: error.message });
+    if (error instanceof AdminPlatformNotFoundError)
+      return res.status(404).json({ error: error.message });
+    if (error instanceof AdminPlatformConflictError)
+      return res.status(409).json({ error: error.message });
+    const requestId = res.getHeader("x-request-id");
+    options.log?.({
+      event,
+      requestId: typeof requestId === "string" ? requestId : "unknown",
+      errorType: error instanceof Error ? error.name : "UnknownError",
+    });
+    return res
+      .status(503)
+      .json({ error: "Administrator platform service is unavailable." });
+  }
+
+  router.get("/users", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "users.list.read");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const pagination = parsePagination(req.query as Record<string, unknown>);
+      const status = parseAdminUserStatusFilter(req.query["status"]);
+      if (!pagination || status === undefined)
+        return res.status(400).json({ error: "Invalid user query." });
+      const search =
+        typeof req.query["search"] === "string" && req.query["search"].trim()
+          ? req.query["search"].trim().slice(0, 120)
+          : null;
+      const result = await options.platform.listUsers(context, {
+        search,
+        status,
+        ...pagination,
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return platformError(error, res, "admin_users_list_error");
+    }
+  });
+
+  router.get("/users/:userId", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "users.list.read");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const userId = parseAdminUuid(req.params["userId"]);
+      if (!userId)
+        return res.status(400).json({ error: "Invalid user identifier." });
+      const user = await options.platform.getUserDetail(context, userId);
+      if (!user) return res.status(404).json({ error: "User not found." });
+      return res.status(200).json({ user });
+    } catch (error) {
+      return platformError(error, res, "admin_user_detail_error");
+    }
+  });
+
+  router.patch("/users/:userId/status", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "users.status.manage");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const userId = parseAdminUuid(req.params["userId"]);
+      const input = parseAdminUserStatusUpdate(req.body);
+      if (!userId || !input)
+        return res.status(400).json({ error: "Invalid user status update." });
+      const updated = await options.platform.setUserStatus(
+        context,
+        userId,
+        input,
+      );
+      return res.status(200).json(updated);
+    } catch (error) {
+      return platformError(error, res, "admin_user_status_update_error");
+    }
+  });
+
+  router.get("/applications", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "applications.list.read");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const pagination = parsePagination(req.query as Record<string, unknown>);
+      const status = parseAdminAppStatusFilter(req.query["status"]);
+      if (!pagination || status === undefined)
+        return res.status(400).json({ error: "Invalid applications query." });
+      const search =
+        typeof req.query["search"] === "string" && req.query["search"].trim()
+          ? req.query["search"].trim().slice(0, 120)
+          : null;
+      const result = await options.platform.listApplications(context, {
+        status,
+        search,
+        ...pagination,
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return platformError(error, res, "admin_applications_list_error");
+    }
+  });
+
+  router.get("/applications/:applicationId", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "applications.list.read");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const applicationId = parseAdminUuid(req.params["applicationId"]);
+      if (!applicationId)
+        return res
+          .status(400)
+          .json({ error: "Invalid application identifier." });
+      const application = await options.platform.getApplicationDetail(
+        context,
+        applicationId,
+      );
+      if (!application)
+        return res.status(404).json({ error: "Application not found." });
+      return res.status(200).json({ application });
+    } catch (error) {
+      return platformError(error, res, "admin_application_detail_error");
+    }
+  });
+
+  router.patch("/applications/:applicationId/status", async (req, res) => {
+    try {
+      const context = await platformContext(
+        req,
+        res,
+        "applications.status.update",
+      );
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const applicationId = parseAdminUuid(req.params["applicationId"]);
+      const input = parseAdminApplicationStatusUpdate(req.body);
+      if (!applicationId || !input)
+        return res
+          .status(400)
+          .json({ error: "Invalid application status update." });
+      const updated = await options.platform.updateApplicationStatus(
+        context,
+        applicationId,
+        input,
+      );
+      return res.status(200).json(updated);
+    } catch (error) {
+      return platformError(error, res, "admin_application_status_update_error");
+    }
+  });
+
+  router.post("/applications/:applicationId/internal-notes", async (req, res) => {
+    try {
+      const context = await platformContext(
+        req,
+        res,
+        "applications.status.update",
+      );
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const applicationId = parseAdminUuid(req.params["applicationId"]);
+      const body = parseAdminInternalNoteBody(req.body);
+      if (!applicationId || !body)
+        return res
+          .status(400)
+          .json({ error: "Invalid internal advisor note." });
+      const created = await options.platform.addApplicationInternalNote(
+        context,
+        applicationId,
+        body.note,
+      );
+      return res.status(201).json({ note: created });
+    } catch (error) {
+      return platformError(error, res, "admin_application_internal_note_error");
+    }
+  });
+
+  router.get("/sessions", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "sessions.list.read");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const pagination = parsePagination(req.query as Record<string, unknown>);
+      const rawUserId = req.query["userId"];
+      const userId =
+        rawUserId === undefined || rawUserId === ""
+          ? null
+          : parseAdminUuid(rawUserId);
+      if (!pagination || (rawUserId && !userId))
+        return res.status(400).json({ error: "Invalid sessions query." });
+      const result = await options.platform.listSessions(context, {
+        userId,
+        ...pagination,
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return platformError(error, res, "admin_sessions_list_error");
+    }
+  });
+
+  router.post("/sessions/:sessionId/revoke", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "sessions.revoke");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const sessionId = parseAdminUuid(req.params["sessionId"]);
+      const body = parseAdminSessionRevokeBody(req.body);
+      if (!sessionId || !body)
+        return res.status(400).json({ error: "Invalid session revocation." });
+      const result = await options.platform.revokeSession(
+        context,
+        sessionId,
+        body.reason,
+      );
+      return res.status(200).json(result);
+    } catch (error) {
+      return platformError(error, res, "admin_session_revoke_error");
+    }
+  });
+
+  router.get("/activity", async (req, res) => {
+    try {
+      const context = await platformContext(req, res, "audit.history.read");
+      if (!context) return;
+      if (!options.platform)
+        return res
+          .status(503)
+          .json({ error: "Administrator platform service is unavailable." });
+      const pagination = parsePagination(req.query as Record<string, unknown>);
+      const rawActor = req.query["actorUserId"];
+      const actorUserId =
+        rawActor === undefined || rawActor === ""
+          ? null
+          : parseAdminUuid(rawActor);
+      const rawFrom =
+        typeof req.query["from"] === "string" && req.query["from"].trim()
+          ? req.query["from"].trim()
+          : null;
+      const rawTo =
+        typeof req.query["to"] === "string" && req.query["to"].trim()
+          ? req.query["to"].trim()
+          : null;
+      if (
+        !pagination ||
+        (rawActor && !actorUserId) ||
+        (rawFrom && !Number.isFinite(Date.parse(rawFrom))) ||
+        (rawTo && !Number.isFinite(Date.parse(rawTo)))
+      ) {
+        return res.status(400).json({ error: "Invalid activity query." });
+      }
+      const eventType =
+        typeof req.query["eventType"] === "string" &&
+        req.query["eventType"].trim()
+          ? req.query["eventType"].trim().slice(0, 120)
+          : null;
+      const entityType =
+        typeof req.query["entityType"] === "string" &&
+        req.query["entityType"].trim()
+          ? req.query["entityType"].trim().slice(0, 64)
+          : null;
+      const result = await options.platform.listActivity(context, {
+        eventType,
+        actorUserId,
+        entityType,
+        from: rawFrom,
+        to: rawTo,
+        ...pagination,
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return platformError(error, res, "admin_activity_list_error");
+    }
+  });
 
   register("/referrals", referralRead, options.services?.referrals);
   register("/duplicates", duplicateRead, options.services?.duplicates);

@@ -35,6 +35,7 @@ import {
   createPlatformAuthSessionsReader,
   createPlatformOtherAuthSessionsRevoker,
 } from "./sessions.js";
+import { createSupabaseAdminPlatformOperations } from "./admin-platform.js";
 import { loadConfig } from "./config.js";
 
 try {
@@ -89,6 +90,7 @@ try {
       Boolean(localAdminRead?.admissionVerification),
       Boolean(localAdminRead?.rewards),
       Boolean(localAdminRead?.privacyRequests),
+      Boolean(localAdminRead),
     ),
     ...(localAdminRead
       ? {
@@ -101,6 +103,10 @@ try {
             localAdminRead.admissionVerification,
           adminRewardOperations: localAdminRead.rewards,
           adminPrivacyRequestOperations: localAdminRead.privacyRequests,
+          adminPlatformOperations: createSupabaseAdminPlatformOperations(
+            supabaseUrl,
+            config.supabaseAnonKey,
+          ),
         }
       : {}),
     bootstrapParticipant: createParticipantBootstrap(

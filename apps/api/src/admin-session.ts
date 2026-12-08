@@ -69,6 +69,7 @@ interface TrustedAdminSessionDependencies {
   admissionVerification?: boolean;
   rewardDecisions?: boolean;
   privacyRequests?: boolean;
+  platformManagement?: boolean;
   privacyAccess?: (accessToken: string, userId: string) => Promise<unknown>;
 }
 
@@ -148,6 +149,15 @@ export function createTrustedAdminSessionResolver(
       capabilities.push("privacy.requests.manage");
     if (privacyRoles.includes("technical_admin"))
       capabilities.push("privacy.data.erase");
+    if (dependencies.platformManagement)
+      capabilities.push(
+        "users.list.read",
+        "users.status.manage",
+        "applications.list.read",
+        "applications.status.update",
+        "sessions.list.read",
+        "sessions.revoke",
+      );
     return {
       actorId: binding.userId,
       userAccessToken: accessToken,
@@ -213,6 +223,7 @@ export function createSupabaseAdminSessionResolver(
   admissionVerification = false,
   rewardDecisions = false,
   privacyRequests = false,
+  platformManagement = false,
 ): AdminSessionResolver {
   let resolver: AdminSessionResolver | undefined;
   return async (proof, accessToken) => {
@@ -232,6 +243,7 @@ export function createSupabaseAdminSessionResolver(
         referralReview,
         admissionVerification,
         rewardDecisions,
+        platformManagement,
       });
     }
     return resolver(proof, accessToken);

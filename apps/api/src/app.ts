@@ -14,6 +14,7 @@ import type { AdminReferralReviewOperations } from "./admin-referral-review.js";
 import type { AdminAdmissionVerificationOperations } from "./admin-admissions-verification.js";
 import type { AdminRewardOperations } from "./admin-reward-decisions.js";
 import type { AdminPrivacyRequestOperations } from "./admin-privacy-requests.js";
+import type { AdminPlatformOperations } from "./admin-platform.js";
 import {
   resolveAdminAuthorizationContext,
   type AdminSessionResponse,
@@ -87,6 +88,7 @@ export interface ApiAppOptions {
   adminAdmissionVerificationOperations?: AdminAdmissionVerificationOperations;
   adminRewardOperations?: AdminRewardOperations;
   adminPrivacyRequestOperations?: AdminPrivacyRequestOperations;
+  adminPlatformOperations?: AdminPlatformOperations;
   bootstrapParticipant?: (
     accessToken: string,
     verifiedUserId: string,
@@ -175,6 +177,7 @@ export function createApiApp({
   adminAdmissionVerificationOperations,
   adminRewardOperations,
   adminPrivacyRequestOperations,
+  adminPlatformOperations,
   bootstrapParticipant,
   getParticipantOverview,
   getParticipantReferralCode,
@@ -307,6 +310,7 @@ export function createApiApp({
       ...(adminPrivacyRequestOperations
         ? { privacyRequests: adminPrivacyRequestOperations }
         : {}),
+      ...(adminPlatformOperations ? { platform: adminPlatformOperations } : {}),
       rateLimit: rateLimit({
         windowMs: authSessionRateLimit.windowMs,
         limit: authSessionRateLimit.limit,
