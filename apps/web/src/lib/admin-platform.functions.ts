@@ -25,6 +25,7 @@ export interface AdminPlatformActivityItem {
 
 export type AdminPlatformActionState<T> =
   | { status: "ready"; data: T }
+  | { status: "staging-isolated" }
   | { status: "signed-out" }
   | { status: "forbidden"; message: string }
   | { status: "conflict"; message: string }
@@ -38,7 +39,18 @@ async function callAdminPlatformApi<T>(
 ): Promise<AdminPlatformActionState<T>> {
   setResponseHeader("Cache-Control", "private, no-store, max-age=0");
   try {
-    const { localAdminReadTransport } = await import("./admin-login.server");
+    const {
+      isLocalAdminDev,
+      isStagingAdminEnabled,
+      isStagingPreviewMockEnabled,
+      localAdminReadTransport,
+    } = await import("./admin-login.server");
+
+    // Preserve staging security boundary: never expose shared-DB production records or fake mock data
+    if (!isLocalAdminDev() && isStagingAdminEnabled() && isStagingPreviewMockEnabled()) {
+      return { status: "staging-isolated" };
+    }
+
     const connection = await localAdminReadTransport();
     if (!connection) return { status: "signed-out" };
 

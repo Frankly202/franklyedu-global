@@ -412,7 +412,31 @@ async function run() {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL((u) => u.pathname === "/admin", { timeout: 15_000 });
 
-    // 1. Sessions page: revoke student's active session
+    // 1. Verify unified sidebar sections (Platform Management + Referral Programme + Governance)
+    await page.waitForSelector('[data-admin-nav-section="platform"]');
+    await page.waitForSelector('[data-admin-nav-section="referrals"]');
+    await page.waitForSelector('[data-admin-nav-section="governance"]');
+    const sidebarText = (await page.textContent("[data-admin-sidebar]")) ?? "";
+    for (const label of [
+      "Platform Management",
+      "Overview",
+      "Users & Accounts",
+      "Student Applications",
+      "Active Sessions",
+      "Platform Activity",
+      "Referral Programme",
+      "Referrals",
+      "Duplicates",
+      "Verifications",
+      "Rewards",
+      "Payments",
+      "Audit History",
+      "Settings",
+    ]) {
+      assert.ok(sidebarText.includes(label), `Expected sidebar label "${label}" to be visible`);
+    }
+
+    // 2. Sessions page: revoke student's active session
     await page.goto(`${baseUrl}/admin/sessions`, { waitUntil: "networkidle" });
     await page.waitForSelector(`[data-admin-session-row="${STUDENT_SESSION_ID}"]`);
     await page.click(`[data-admin-session-revoke="${STUDENT_SESSION_ID}"]`);

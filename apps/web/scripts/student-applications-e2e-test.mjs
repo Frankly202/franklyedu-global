@@ -272,6 +272,12 @@ async function run() {
 
     // Step 2 -> Step 3 (review & submit)
     await page.click("[data-application-submit-btn]");
+    const submitLabel = (await page.textContent("[data-application-submit-btn]"))?.trim();
+    assert.equal(
+      submitLabel,
+      "Submit Application",
+      `Expected "Submit Application" CTA, got "${submitLabel}"`,
+    );
     await page.click("[data-application-submit-btn]");
 
     // Verify confirmation card, FE-APP reference, and optional WhatsApp handoff

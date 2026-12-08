@@ -738,6 +738,9 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Back: "Geri",
     Continue: "Devam et",
     "Continue to WhatsApp": "WhatsApp'ta devam et",
+    "Submit Application": "Başvuruyu Gönder",
+    "Complete four short steps to submit your application request and track updates in your Student Portal.":
+      "Başvuru talebinizi göndermek ve Öğrenci Portalınızdan takip etmek için dört kısa adımı tamamlayın.",
     "Student Preview": "Öğrenci Önizlemesi",
     "Prototype Preview — Demonstration Only": "Prototip Önizlemesi — Yalnızca Gösterim Amaçlı",
     "Applicant Dashboard Preview": "Başvuru Paneli Önizlemesi",
@@ -1938,6 +1941,9 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Back: "Retour",
     Continue: "Continuer",
     "Continue to WhatsApp": "Continuer sur WhatsApp",
+    "Submit Application": "Soumettre la candidature",
+    "Complete four short steps to submit your application request and track updates in your Student Portal.":
+      "Complétez quatre courtes étapes pour soumettre votre demande de candidature et suivre son avancée dans votre Portail Étudiant.",
     "Student Preview": "Aperçu étudiant",
     "Prototype Preview — Demonstration Only": "Aperçu de prototype — démonstration uniquement",
     "Applicant Dashboard Preview": "Aperçu du tableau de bord candidat",
@@ -3259,6 +3265,9 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Back: "Rudi",
     Continue: "Endelea",
     "Continue to WhatsApp": "Endelea kwenda WhatsApp",
+    "Submit Application": "Wasilisha Ombi",
+    "Complete four short steps to submit your application request and track updates in your Student Portal.":
+      "Kamilisha hatua nne fupi kuwasilisha ombi lako la masomo na kufuatilia taarifa kwenye Lango la Mwanafunzi.",
     "Student Preview": "Hakiki ya mwanafunzi",
     "Prototype Preview — Demonstration Only": "Hakiki ya mfano — kwa maonyesho pekee",
     "Applicant Dashboard Preview": "Hakiki ya dashibodi ya mwombaji",

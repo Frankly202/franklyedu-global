@@ -27,6 +27,8 @@ import type { AdminCapability } from "../../../../api/src/admin-auth";
 import type { AdminWorkspaceData } from "@/lib/admin-reads";
 import { logOutAdmin } from "@/lib/admin-login.functions";
 
+export type AdminNavSectionId = "platform" | "referrals" | "governance";
+
 export interface AdminNavItem {
   to:
     | "/admin"
@@ -42,6 +44,7 @@ export interface AdminNavItem {
     | "/admin/audit"
     | "/admin/privacy"
     | "/admin/settings";
+  section: AdminNavSectionId;
   label: string;
   shortLabel: string;
   icon: LucideIcon;
@@ -49,9 +52,16 @@ export interface AdminNavItem {
   visible: (capabilities: readonly AdminCapability[]) => boolean;
 }
 
+const ADMIN_NAV_SECTIONS: ReadonlyArray<{ id: AdminNavSectionId; title: string }> = [
+  { id: "platform", title: "Platform Management" },
+  { id: "referrals", title: "Referral Programme" },
+  { id: "governance", title: "Governance & Settings" },
+];
+
 const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   {
     to: "/admin",
+    section: "platform",
     label: "Overview",
     shortLabel: "Overview",
     icon: LayoutDashboard,
@@ -60,29 +70,33 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/users",
-    label: "Users",
-    shortLabel: "Users",
+    section: "platform",
+    label: "Users & Accounts",
+    shortLabel: "Users & Accounts",
     icon: Users,
     visible: (caps) => caps.includes("users.list.read"),
   },
   {
     to: "/admin/applications",
-    label: "Applications",
-    shortLabel: "Applications",
+    section: "platform",
+    label: "Student Applications",
+    shortLabel: "Student Applications",
     icon: FileText,
     visible: (caps) => caps.includes("applications.list.read"),
   },
   {
     to: "/admin/sessions",
-    label: "Sessions",
-    shortLabel: "Sessions",
+    section: "platform",
+    label: "Active Sessions",
+    shortLabel: "Active Sessions",
     icon: KeyRound,
     visible: (caps) => caps.includes("sessions.list.read"),
   },
   {
     to: "/admin/activity",
+    section: "platform",
     label: "Platform Activity",
-    shortLabel: "Activity",
+    shortLabel: "Platform Activity",
     icon: Activity,
     visible: (caps) =>
       caps.includes("audit.history.read") &&
@@ -90,6 +104,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/referrals",
+    section: "referrals",
     label: "Referrals",
     shortLabel: "Referrals",
     icon: ClipboardList,
@@ -97,6 +112,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/duplicates",
+    section: "referrals",
     label: "Duplicate Review",
     shortLabel: "Duplicates",
     icon: CopyCheck,
@@ -104,6 +120,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/verifications",
+    section: "referrals",
     label: "Admission & Registration Verification",
     shortLabel: "Verifications",
     icon: CheckCircle2,
@@ -111,6 +128,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/rewards",
+    section: "referrals",
     label: "Reward Qualifications",
     shortLabel: "Rewards",
     icon: Trophy,
@@ -118,6 +136,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/payments",
+    section: "referrals",
     label: "Payments",
     shortLabel: "Payments",
     icon: CreditCard,
@@ -126,6 +145,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/audit",
+    section: "governance",
     label: "Audit History",
     shortLabel: "Audit History",
     icon: History,
@@ -133,13 +153,15 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   {
     to: "/admin/privacy",
+    section: "governance",
     label: "Privacy Requests",
-    shortLabel: "Privacy",
+    shortLabel: "Privacy Requests",
     icon: ShieldAlert,
     visible: (caps) => caps.includes("privacy.requests.read"),
   },
   {
     to: "/admin/settings",
+    section: "governance",
     label: "Programme Settings",
     shortLabel: "Settings",
     icon: Settings,
@@ -275,39 +297,65 @@ export function AdminShell({
     }
   }
 
+  const navSections = useMemo(
+    () =>
+      ADMIN_NAV_SECTIONS.map((section) => ({
+        ...section,
+        items: navItems.filter((item) => item.section === section.id),
+      })).filter((section) => section.items.length > 0),
+    [navItems],
+  );
+
   const renderNavLinks = (isCollapsed: boolean, onSelect?: () => void) => (
-    <nav aria-label="Admin workspace" className="flex flex-1 flex-col gap-1 px-2.5 py-3">
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = item.exact
-          ? pathname === item.to || pathname === `${item.to}/`
-          : pathname.startsWith(item.to);
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            onClick={onSelect}
-            title={isCollapsed ? item.label : undefined}
-            aria-current={isActive ? "page" : undefined}
-            className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-              isCollapsed ? "justify-center px-2" : ""
-            } ${
-              isActive
-                ? "bg-white/14 font-semibold text-white shadow-xs"
-                : "text-slate-300 hover:bg-white/8 hover:text-white"
-            }`}
-          >
-            <Icon
-              aria-hidden="true"
-              className={`h-5 w-5 shrink-0 ${
-                isActive ? "text-sky-contrast" : "text-slate-400 group-hover:text-white"
-              }`}
-            />
-            {!isCollapsed && <span className="truncate">{item.shortLabel}</span>}
-            {isCollapsed && <span className="sr-only">{item.label}</span>}
-          </Link>
-        );
-      })}
+    <nav aria-label="Admin workspace" className="flex flex-1 flex-col gap-4 px-2.5 py-3">
+      {navSections.map((section, sectionIdx) => (
+        <div
+          key={section.id}
+          data-admin-nav-section={section.id}
+          className={
+            sectionIdx > 0 && isCollapsed
+              ? "flex flex-col gap-1 border-t border-white/10 pt-3"
+              : "flex flex-col gap-1"
+          }
+        >
+          {!isCollapsed && (
+            <p className="px-3 pb-1 text-[0.65rem] font-semibold tracking-wider text-slate-400 uppercase">
+              {section.title}
+            </p>
+          )}
+          {section.items.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.exact
+              ? pathname === item.to || pathname === `${item.to}/`
+              : pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={onSelect}
+                title={isCollapsed ? item.label : undefined}
+                aria-current={isActive ? "page" : undefined}
+                className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                  isCollapsed ? "justify-center px-2" : ""
+                } ${
+                  isActive
+                    ? "bg-white/14 font-semibold text-white shadow-xs"
+                    : "text-slate-300 hover:bg-white/8 hover:text-white"
+                }`}
+              >
+                <Icon
+                  aria-hidden="true"
+                  className={`h-5 w-5 shrink-0 ${
+                    isActive ? "text-sky-contrast" : "text-slate-400 group-hover:text-white"
+                  }`}
+                />
+                {!isCollapsed && <span className="truncate">{item.shortLabel}</span>}
+                {isCollapsed && <span className="sr-only">{item.label}</span>}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 

@@ -105,10 +105,10 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
       defaultTitle: "Start your application.",
       applyingTo: "Applying to",
       defaultSubtitle:
-        "Complete four short steps, then send your details to our advisor on WhatsApp.",
+        "Complete four short steps to submit your application request and track updates in your Student Portal.",
       whatsappIntro: "Hello Frankedu Global, I'd like guidance with my study application.",
       whatsappNotice:
-        "Continue opens WhatsApp with these details for you to review and send. Documents are not uploaded or sent in this step. FranklyEdu provides application guidance and does not directly submit applications to universities.",
+        "Submitting saves your application request to your Student Portal with a tracking reference. Optional WhatsApp advisor follow-up is available after submission. Documents are not uploaded in this step.",
       steps: {
         details: "Your details",
         studyPlan: "Study plan",
@@ -148,7 +148,7 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
         },
         backBtn: "Back",
         continueBtn: "Continue",
-        submitBtn: "Continue to WhatsApp",
+        submitBtn: "Submit Application",
       },
     },
     student: {
@@ -208,10 +208,10 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
       defaultTitle: "Başvurunuzu başlatın.",
       applyingTo: "Başvurulan Kurum:",
       defaultSubtitle:
-        "Dört kısa adımı tamamlayın ve bilgilerinizi WhatsApp üzerinden danışmanımıza iletin.",
+        "Başvuru talebinizi göndermek ve Öğrenci Portalınızdan takip etmek için dört kısa adımı tamamlayın.",
       whatsappIntro: "Merhaba Frankedu Global, eğitim başvurum için rehberlik almak istiyorum.",
       whatsappNotice:
-        "Devam ettiğinizde bu bilgileri inceleyip gönderebilmeniz için WhatsApp açılır. Belgeler bu adımda yüklenmez veya gönderilmez. FranklyEdu başvuru rehberliği sağlar ve üniversitelere doğrudan başvuru göndermez.",
+        "Gönderdiğinizde başvuru talebiniz bir takip referansıyla Öğrenci Portalınıza kaydedilir. İsteğe bağlı WhatsApp danışman takibi başvuru sonrasında sunulur. Bu adımda belge yüklenmez.",
       steps: {
         details: "Kişisel Bilgiler",
         studyPlan: "Eğitim Planı",
@@ -251,7 +251,7 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
         },
         backBtn: "Geri",
         continueBtn: "Devam Et",
-        submitBtn: "WhatsApp'ta Devam Et",
+        submitBtn: "Başvuruyu Gönder",
       },
     },
     student: {
