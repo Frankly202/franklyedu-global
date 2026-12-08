@@ -1,5 +1,7 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowRight, FileText, Plus } from "lucide-react";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { AlertCircle, ArrowRight, FileText, Plus, RefreshCw } from "lucide-react";
+import { PortalApplicationsSkeleton } from "@/components/portal/PortalSkeletons";
 import { destinations } from "@/data/content";
 import { useTranslations } from "@/data/translations";
 import { localizeTree } from "@/data/translations/localize";
@@ -26,6 +28,9 @@ export const Route = createFileRoute("/portal/applications")({
   staleTime: 0,
   gcTime: 0,
   preload: false,
+  pendingMs: 120,
+  pendingMinMs: 250,
+  pendingComponent: PortalApplicationsSkeleton,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta("My Applications", "Track your university application requests.", {
@@ -46,10 +51,22 @@ function formatShortDate(iso: string): string {
 
 function PortalApplicationsPage() {
   const { locale } = useTranslations();
+  const router = useRouter();
   const data = Route.useLoaderData();
+  const [retrying, setRetrying] = useState(false);
   const copy = studentApplicationsCopy[locale];
   const statusLabels = applicationStatusLabels[locale];
   const localizedDestinations = localizeTree(locale, destinations);
+
+  const handleRetry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await router.invalidate();
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   return (
     <div className="grid gap-6">
@@ -70,9 +87,31 @@ function PortalApplicationsPage() {
       </div>
 
       {data.status === "unavailable" ? (
-        <div className="rounded-2xl border border-border bg-white p-6 sm:p-8">
-          <h2 className="text-lg font-bold text-navy">{copy.unavailableTitle}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{copy.unavailableBody}</p>
+        <div
+          role="alert"
+          data-portal-applications-error
+          className="rounded-2xl border border-rose-200 bg-white p-6 sm:p-8"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-bold text-navy">{copy.unavailableTitle}</h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">{copy.unavailableBody}</p>
+              <button
+                type="button"
+                disabled={retrying}
+                data-portal-applications-retry
+                onClick={() => void handleRetry()}
+                className="btn btn-primary mt-4 min-h-10 gap-2 px-4 text-sm font-semibold"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-4 w-4 ${retrying ? "animate-spin" : ""}`}
+                />
+                <span>{retrying ? copy.retryingBtn : copy.retryBtn}</span>
+              </button>
+            </div>
+          </div>
         </div>
       ) : data.status === "ready" && data.applications.length === 0 ? (
         <div

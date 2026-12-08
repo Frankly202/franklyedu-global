@@ -87,13 +87,13 @@ export type StudentApplicationSubmitActionResult =
 export type StudentApplicationsListState =
   | { status: "ready"; email: string; applications: StudentApplicationSummary[] }
   | { status: "unauthenticated" }
-  | { status: "unavailable" };
+  | { status: "unavailable"; errorCode?: string };
 
 export type StudentApplicationDetailState =
   | { status: "ready"; email: string; application: StudentApplicationDetail }
   | { status: "not-found"; email: string }
   | { status: "unauthenticated" }
-  | { status: "unavailable" };
+  | { status: "unavailable"; errorCode?: string };
 
 export function normalizeStudyLevel(raw: string | undefined | null): StudentApplicationStudyLevel {
   const value = (raw ?? "").trim().toLowerCase();
@@ -201,12 +201,20 @@ export const studentApplicationsCopy = {
       "You have reached the limit of 5 application submissions within 24 hours. Please try again later.",
     emailUnverifiedError: "Please verify your email address before submitting an application.",
     suspendedError: "This account is currently unable to submit applications.",
+    invalidError:
+      "Please review your application fields and ensure all required details are valid.",
+    sessionExpiredError:
+      "Your session has expired. Please sign in again to submit your application.",
+    signInAgainBtn: "Sign in again",
     genericError: "We could not save your application right now. Please try again.",
+    retryBtn: "Try again",
+    retryingBtn: "Retrying...",
     submittingBtn: "Submitting...",
     notFoundTitle: "Application not found",
     notFoundBody: "We could not find an application with this reference in your account.",
-    unavailableTitle: "Applications temporarily unavailable",
-    unavailableBody: "Please refresh the page or try again in a moment.",
+    unavailableTitle: "Could not load your applications",
+    unavailableBody:
+      "We encountered a server or network error while loading your applications. Your saved applications are safe — please try again.",
     checklistHint: "Tick the documents you already have ready (no file upload required yet).",
     notesPlaceholder:
       "Optional notes for your advisor (preferred language, scholarship questions, etc.)",
@@ -250,12 +258,20 @@ export const studentApplicationsCopy = {
       "24 saat içinde en fazla 5 başvuru gönderme sınırına ulaştınız. Lütfen daha sonra tekrar deneyin.",
     emailUnverifiedError: "Başvuru göndermeden önce lütfen e-posta adresinizi doğrulayın.",
     suspendedError: "Bu hesap şu anda başvuru gönderemiyor.",
+    invalidError:
+      "Lütfen başvuru alanlarınızı kontrol edin ve zorunlu bilgilerin geçerli olduğundan emin olun.",
+    sessionExpiredError:
+      "Oturumunuzun süresi doldu. Başvurunuzu göndermek için lütfen yeniden giriş yapın.",
+    signInAgainBtn: "Yeniden giriş yap",
     genericError: "Başvurunuz şu anda kaydedilemedi. Lütfen tekrar deneyin.",
+    retryBtn: "Tekrar dene",
+    retryingBtn: "Yeniden deneniyor...",
     submittingBtn: "Gönderiliyor...",
     notFoundTitle: "Başvuru bulunamadı",
     notFoundBody: "Hesabınızda bu referansa sahip bir başvuru bulunamadı.",
-    unavailableTitle: "Başvurular geçici olarak kullanılamıyor",
-    unavailableBody: "Lütfen sayfayı yenileyin veya biraz sonra tekrar deneyin.",
+    unavailableTitle: "Başvurularınız yüklenemedi",
+    unavailableBody:
+      "Başvurularınız yüklenirken bir sunucu veya ağ hatası oluştu. Kayıtlı başvurularınız güvende — lütfen tekrar deneyin.",
     checklistHint:
       "Halihazırda hazır olan belgeleri işaretleyin (şimdilik dosya yüklemesi gerekmez).",
     notesPlaceholder: "Danışmanınız için isteğe bağlı notlar",
@@ -300,12 +316,20 @@ export const studentApplicationsCopy = {
       "Vous avez atteint la limite de 5 candidatures en 24 heures. Veuillez réessayer plus tard.",
     emailUnverifiedError: "Veuillez vérifier votre adresse e-mail avant de postuler.",
     suspendedError: "Ce compte ne peut pas soumettre de candidatures actuellement.",
+    invalidError:
+      "Veuillez vérifier les champs de votre candidature et vous assurer que tous les détails requis sont valides.",
+    sessionExpiredError:
+      "Votre session a expiré. Veuillez vous reconnecter pour soumettre votre candidature.",
+    signInAgainBtn: "Se reconnecter",
     genericError: "Impossible d’enregistrer votre candidature pour le moment. Veuillez réessayer.",
+    retryBtn: "Réessayer",
+    retryingBtn: "Nouvelle tentative...",
     submittingBtn: "Envoi en cours...",
     notFoundTitle: "Candidature introuvable",
     notFoundBody: "Aucune candidature avec cette référence n’a été trouvée sur votre compte.",
-    unavailableTitle: "Candidatures temporairement indisponibles",
-    unavailableBody: "Veuillez actualiser la page ou réessayer dans quelques instants.",
+    unavailableTitle: "Impossible de charger vos candidatures",
+    unavailableBody:
+      "Une erreur serveur ou réseau s’est produite lors du chargement de vos candidatures. Vos dossiers enregistrés sont en sécurité — veuillez réessayer.",
     checklistHint: "Cochez les documents déjà prêts (aucun téléversement requis pour le moment).",
     notesPlaceholder: "Notes facultatives pour votre conseiller",
   },
@@ -346,12 +370,19 @@ export const studentApplicationsCopy = {
     rateLimitError: "Umefikia kikomo cha maombi 5 ndani ya saa 24. Tafadhali jaribu tena baadaye.",
     emailUnverifiedError: "Tafadhali thibitisha barua pepe yako kabla ya kuwasilisha ombi.",
     suspendedError: "Akaunti hii haiwezi kuwasilisha maombi kwa sasa.",
+    invalidError:
+      "Tafadhali kagua sehemu za ombi lako na uhakikishe taarifa zote zinazohitajika ni sahihi.",
+    sessionExpiredError: "Kipindi chako kimeisha. Tafadhali ingia tena ili kuwasilisha ombi lako.",
+    signInAgainBtn: "Ingia tena",
     genericError: "Hatukuweza kuhifadhi ombi lako kwa sasa. Tafadhali jaribu tena.",
+    retryBtn: "Jaribu tena",
+    retryingBtn: "Inajaribu tena...",
     submittingBtn: "Inawasilisha...",
     notFoundTitle: "Ombi halikupatikana",
     notFoundBody: "Hatukupata ombi lenye namba hii ya rejea kwenye akaunti yako.",
-    unavailableTitle: "Maombi hayapatikani kwa muda",
-    unavailableBody: "Tafadhali onyesha upya ukurasa au jaribu tena baada ya muda mfupi.",
+    unavailableTitle: "Imeshindwa kupakia maombi yako",
+    unavailableBody:
+      "Hitilafu ya seva au mtandao imetokea wakati wa kupakia maombi yako. Maombi yako yaliyohifadhiwa yako salama — tafadhali jaribu tena.",
     checklistHint: "Weka alama kwenye nyaraka ulizonazo tayari (hakuna upakiaji wa faili bado).",
     notesPlaceholder: "Maelezo ya hiari kwa mshauri wako",
   },

@@ -4,6 +4,7 @@ import {
   FileText,
   Globe,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   PlusCircle,
@@ -38,7 +39,13 @@ export function StudentPortalShell({
   signingOut,
   children,
 }: StudentPortalShellProps) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, isPending, pendingPath } = useRouterState({
+    select: (state) => ({
+      pathname: state.resolvedLocation?.pathname ?? state.location.pathname,
+      isPending: state.status === "pending",
+      pendingPath: state.location.pathname,
+    }),
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -54,24 +61,38 @@ export function StudentPortalShell({
     return pathname === to || pathname.startsWith(`${to}/`);
   };
 
+  const isPendingLink = (to: string, exact: boolean) => {
+    if (!isPending || pendingPath === pathname) return false;
+    if (exact) return pendingPath === to;
+    return pendingPath === to || pendingPath.startsWith(`${to}/`);
+  };
+
   const renderNavLinks = (onNavigate?: () => void) => (
     <nav aria-label="Student portal navigation" className="grid gap-1">
       {navItems.map((item) => {
         const Icon = item.icon;
         const active = isActive(item.to, item.exact);
+        const loading = isPendingLink(item.to, item.exact);
         return (
           <Link
             key={item.to}
             to={item.to}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
+            aria-busy={loading}
             className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
               active
                 ? "bg-white/15 text-white shadow-sm"
-                : "text-white/80 hover:bg-white/10 hover:text-white"
+                : loading
+                  ? "bg-white/10 text-white"
+                  : "text-white/80 hover:bg-white/10 hover:text-white"
             }`}
           >
-            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {loading ? (
+              <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            )}
             <span className="truncate">{item.label}</span>
           </Link>
         );

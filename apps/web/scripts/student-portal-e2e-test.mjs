@@ -24,6 +24,7 @@ function createMockBackend() {
     updatedAt: "2026-12-06T00:00:00.000Z",
   };
   let referralEnrolled = false;
+  let profilePatchCount = 0;
   let sessions = [
     {
       sessionId: SESSION_CURRENT,
@@ -121,6 +122,7 @@ function createMockBackend() {
       }
       if (req.method === "PATCH" && url.pathname === "/account/profile") {
         if (!isAuthed) return json(401, { error: "Unauthorized" });
+        profilePatchCount += 1;
         const body = rawBody ? JSON.parse(rawBody) : {};
         profile = {
           ...profile,
@@ -130,7 +132,8 @@ function createMockBackend() {
           preferredLocale: body.preferredLocale ?? "en",
           updatedAt: "2026-12-07T12:00:00.000Z",
         };
-        return json(200, { profile });
+        setTimeout(() => json(200, { profile }), 600);
+        return;
       }
 
       if (req.method === "GET" && url.pathname === "/account/applications") {
@@ -198,7 +201,15 @@ function createMockBackend() {
     });
   });
 
-  return { server, state: () => ({ profile, referralEnrolled, sessionsCount: sessions.length }) };
+  return {
+    server,
+    state: () => ({
+      profile,
+      profilePatchCount,
+      referralEnrolled,
+      sessionsCount: sessions.length,
+    }),
+  };
 }
 
 async function run() {
@@ -248,16 +259,47 @@ async function run() {
     await page.waitForSelector("[data-portal-overview]");
     assert.equal(await page.locator("footer").count(), 0, "Portal shell must hide public footer");
 
-    // 3. Edit Profile (/portal/profile)
+    // 2b. Verify public homepage -> Student Portal navigation works cleanly
+    await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
+    const portalCta = page.locator('[data-nav-account-cta="portal"]');
+    await portalCta.waitFor({ state: "visible", timeout: 10_000 });
+    await portalCta.click();
+    await page.waitForURL((u) => u.pathname === "/portal", { timeout: 15_000 });
+    await page.waitForSelector("[data-portal-overview]");
+
+    // 3. Edit Profile (/portal/profile): permanently read-only email, searchable nationality dropdown, duplicate-save guard
     await page
       .locator("[data-student-portal-sidebar]")
       .getByRole("link", { name: "Profile" })
       .click();
     await page.waitForURL((u) => u.pathname === "/portal/profile", { timeout: 10_000 });
+    const emailInput = page.locator("[data-profile-email]");
+    assert.equal(await emailInput.getAttribute("aria-readonly"), "true");
+    assert.ok((await emailInput.getAttribute("readonly")) !== null, "Email must be readonly");
+
     await page.fill('input[name="fullName"]', "Ada Updated");
-    await page.fill('input[name="nationality"]', "Ghana");
-    await page.click("[data-profile-save-btn]");
+    const natCombo = page.locator('[data-searchable-select="nationality"] input[role="combobox"]');
+    await natCombo.click();
+    await natCombo.fill("Ghana");
+    await page
+      .locator('[data-searchable-select="nationality"] [role="option"]')
+      .filter({ hasText: /^Ghana$/ })
+      .first()
+      .click();
+
+    // Rapid double-click must disable button immediately and only trigger 1 PATCH request
+    const saveBtn = page.locator("[data-profile-save-btn]");
+    await saveBtn.click();
+    assert.equal(await saveBtn.isDisabled(), true, "Save button must be disabled while saving");
+    assert.equal(await saveBtn.getAttribute("aria-busy"), "true");
+    await page.evaluate(() => {
+      const btn = document.querySelector("[data-profile-save-btn]");
+      btn?.click();
+      btn?.closest("form")?.requestSubmit();
+    });
     await page.waitForSelector("[data-profile-saved]", { timeout: 10_000 });
+    assert.equal(await saveBtn.isDisabled(), false, "Save button must re-enable after save");
+    assert.equal(mock.state().profilePatchCount, 1, "Double-click must not send duplicate PATCH");
     assert.equal(mock.state().profile.fullName, "Ada Updated");
     assert.equal(mock.state().profile.nationality, "Ghana");
 

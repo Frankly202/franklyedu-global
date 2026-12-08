@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -21,6 +22,7 @@ export function ReferralLogin({
 }) {
   const { common, referral } = useTranslations();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [authState, setAuthState] = useState(initialState);
   const [resolvedLinkStatus, setResolvedLinkStatus] = useState<"expired" | "invalid" | null>(
     linkStatus ?? null,
@@ -66,6 +68,7 @@ export function ReferralLogin({
       });
       if (result === "signed-in") {
         setAuthState("signed-in");
+        void queryClient.invalidateQueries({ queryKey: ["navbar-auth-state"] });
         if (nextPath) {
           window.location.assign(nextPath);
         } else {
@@ -86,8 +89,10 @@ export function ReferralLogin({
     setIsSubmitting(true);
     try {
       const result = await logout();
-      if (result === "signed-out") setAuthState("signed-out");
-      else setMessage("unavailable");
+      if (result === "signed-out") {
+        setAuthState("signed-out");
+        void queryClient.invalidateQueries({ queryKey: ["navbar-auth-state"] });
+      } else setMessage("unavailable");
     } catch {
       setMessage("unavailable");
     } finally {

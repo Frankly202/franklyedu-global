@@ -3,7 +3,6 @@ import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { getReferralCookieOptions } from "./referral-auth-cookies";
 import { ReferralAuthConfigurationError } from "./referral-auth-errors";
 import type { PlatformLocale, PlatformUserProfile } from "./platform-account.server";
-import type { StudentApplicationSummary } from "./student-applications";
 
 export interface PlatformAuthSessionItem {
   sessionId: string;
@@ -20,7 +19,7 @@ export type StudentPortalShellState =
       email: string;
       emailVerified: boolean;
       profile: PlatformUserProfile | null;
-      applications: StudentApplicationSummary[];
+      profileUnavailable?: boolean;
     }
   | { status: "unauthenticated" }
   | { status: "unavailable" };
@@ -47,7 +46,7 @@ export type PlatformOtherSessionsRevokeResult =
   | { status: "revoked"; revokedCount: number }
   | { status: "unauthenticated" | "suspended" | "unavailable" };
 
-const apiTimeoutMs = 8_000;
+const apiTimeoutMs = 15_000;
 
 function readEnv(name: string): string | null {
   const value = process.env[name]?.trim();
@@ -150,48 +149,33 @@ export async function loadStudentPortalShellData(): Promise<StudentPortalShellSt
   if (!session) return { status: "unauthenticated" };
 
   let profile: PlatformUserProfile | null = null;
-  let applications: StudentApplicationSummary[] = [];
+  let profileUnavailable = false;
 
   try {
     const apiOrigin = getApiOrigin();
-    const [profileRes, appsRes] = await Promise.all([
-      fetch(`${apiOrigin}/account/profile`, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
-        },
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(apiTimeoutMs),
-      }),
-      fetch(`${apiOrigin}/account/applications`, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
-        },
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(apiTimeoutMs),
-      }),
-    ]);
+    const profileRes = await fetch(`${apiOrigin}/account/profile`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(apiTimeoutMs),
+    });
 
-    if (profileRes.status === 401 || appsRes.status === 401) {
+    if (profileRes.status === 401) {
       return { status: "unauthenticated" };
     }
 
     if (profileRes.ok) {
       const body = (await profileRes.json()) as { profile?: PlatformUserProfile | null };
       if (body?.profile) profile = body.profile;
-    }
-
-    if (appsRes.ok) {
-      const body = (await appsRes.json()) as { applications?: StudentApplicationSummary[] };
-      if (Array.isArray(body?.applications)) applications = body.applications;
+    } else {
+      profileUnavailable = true;
     }
   } catch {
-    // Render shell with verified identity even if downstream data fetch is temporarily degraded
+    profileUnavailable = true;
   }
 
   return {
@@ -199,7 +183,7 @@ export async function loadStudentPortalShellData(): Promise<StudentPortalShellSt
     email: session.email,
     emailVerified: session.emailVerified,
     profile,
-    applications,
+    profileUnavailable,
   };
 }
 

@@ -1,29 +1,52 @@
-import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, FileText, Plus, User, Users } from "lucide-react";
+import { createFileRoute, Link, useLoaderData, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  Plus,
+  RefreshCw,
+  User,
+  Users,
+} from "lucide-react";
+import { PortalOverviewSkeleton } from "@/components/portal/PortalSkeletons";
 import { destinations } from "@/data/content";
 import { useTranslations } from "@/data/translations";
 import { localizeTree } from "@/data/translations/localize";
-import { applicationStatusBadgeClass, applicationStatusLabels } from "@/lib/student-applications";
-import { getStudentPortalShellData } from "@/lib/student-portal.functions";
+import {
+  applicationStatusBadgeClass,
+  applicationStatusLabels,
+  studentApplicationsCopy,
+} from "@/lib/student-applications";
+import { getMyStudentApplications } from "@/lib/student-applications.functions";
 
 export const Route = createFileRoute("/portal/")({
-  loader: () => getStudentPortalShellData(),
+  loader: () => getMyStudentApplications(),
   staleTime: 0,
   gcTime: 0,
   preload: false,
+  pendingMs: 120,
+  pendingMinMs: 250,
+  pendingComponent: PortalOverviewSkeleton,
   component: PortalOverviewPage,
 });
 
 function PortalOverviewPage() {
   const { locale } = useTranslations();
-  const data = Route.useLoaderData();
-  void useRouteContext;
+  const router = useRouter();
+  const shell = useLoaderData({ from: "/portal" });
+  const applicationsState = Route.useLoaderData();
+  const [retrying, setRetrying] = useState(false);
   const statusLabels = applicationStatusLabels[locale];
+  const appCopy = studentApplicationsCopy[locale];
   const localizedDestinations = localizeTree(locale, destinations);
 
-  if (data.status !== "ready") return null;
+  if (shell.status !== "ready") return null;
 
-  const { applications, profile, email } = data;
+  const { profile, email } = shell;
+  const applicationsError = applicationsState.status === "unavailable";
+  const applications = applicationsState.status === "ready" ? applicationsState.applications : [];
   const activeCount = applications.filter(
     (a) => !["enrolled", "not_eligible", "withdrawn"].includes(a.status),
   ).length;
@@ -32,6 +55,16 @@ function PortalOverviewPage() {
   ).length;
   const profileComplete = Boolean(profile?.fullName && profile?.phone && profile?.nationality);
   const recentApplications = applications.slice(0, 4);
+
+  const handleRetry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await router.invalidate();
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   return (
     <div data-portal-overview className="grid gap-6">
@@ -56,15 +89,21 @@ function PortalOverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-border bg-white p-5">
           <p className="text-xs font-medium text-muted-foreground">Total applications</p>
-          <p className="mt-2 text-2xl font-bold text-navy">{applications.length}</p>
+          <p className="mt-2 text-2xl font-bold text-navy">
+            {applicationsError ? "—" : applications.length}
+          </p>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
           <p className="text-xs font-medium text-muted-foreground">In progress</p>
-          <p className="mt-2 text-2xl font-bold text-navy">{activeCount}</p>
+          <p className="mt-2 text-2xl font-bold text-navy">
+            {applicationsError ? "—" : activeCount}
+          </p>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
           <p className="text-xs font-medium text-muted-foreground">Offers / Enrolled</p>
-          <p className="mt-2 text-2xl font-bold text-emerald-700">{offersOrEnrolled}</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-700">
+            {applicationsError ? "—" : offersOrEnrolled}
+          </p>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5">
           <p className="text-xs font-medium text-muted-foreground">Profile status</p>
@@ -96,7 +135,33 @@ function PortalOverviewPage() {
           </Link>
         </div>
 
-        {recentApplications.length === 0 ? (
+        {applicationsError ? (
+          <div
+            role="alert"
+            data-portal-overview-applications-error
+            className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50/70 p-5"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+              <div>
+                <p className="text-sm font-semibold text-navy">{appCopy.unavailableTitle}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{appCopy.unavailableBody}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={() => void handleRetry()}
+              className="btn btn-outline-dark min-h-9 gap-1.5 px-3.5 text-xs font-semibold"
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`}
+              />
+              <span>{retrying ? appCopy.retryingBtn : appCopy.retryBtn}</span>
+            </button>
+          </div>
+        ) : recentApplications.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-border bg-slate-50 p-6 text-center">
             <FileText aria-hidden="true" className="mx-auto h-7 w-7 text-muted-foreground" />
             <p className="mt-2 text-sm font-semibold text-navy">No applications submitted yet</p>

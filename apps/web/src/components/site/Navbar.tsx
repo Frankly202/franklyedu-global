@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, ChevronDown, MessageCircle, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2, MessageCircle, Menu, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { brand, contact, whatsappLink } from "@/data/site";
 import { useLocale } from "@/lib/locale";
@@ -237,26 +238,34 @@ const navbarAccountCopy = {
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
-  const [isSignedIn, setIsSignedIn] = useState(false);
   const { common, locale } = useTranslations();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { isPending, pendingTo } = useRouterState({
+    select: (state) => ({
+      isPending: state.status === "pending",
+      pendingTo:
+        state.resolvedLocation?.pathname !== state.location.pathname
+          ? state.location.pathname
+          : null,
+    }),
+  });
   const checkAuthState = useServerFn(getReferralAuthState);
+  const { data: authState } = useQuery({
+    queryKey: ["navbar-auth-state"],
+    queryFn: () => checkAuthState(),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const isSignedIn = authState === "signed-in";
+  const accountTarget = isSignedIn ? "/portal" : "/login";
+  const isNavigatingToAccount =
+    isPending &&
+    Boolean(
+      pendingTo && (pendingTo === accountTarget || pendingTo.startsWith(`${accountTarget}/`)),
+    );
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const accountCopy = navbarAccountCopy[locale];
-
-  useEffect(() => {
-    let active = true;
-    void checkAuthState()
-      .then((state) => {
-        if (active) setIsSignedIn(state === "signed-in");
-      })
-      .catch(() => {
-        if (active) setIsSignedIn(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [checkAuthState, pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -364,11 +373,15 @@ export function Navbar() {
         {/* Desktop Account CTA & Language Selector */}
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <Link
-            to={isSignedIn ? "/portal" : "/login"}
+            to={accountTarget}
             data-nav-account-cta={isSignedIn ? "portal" : "sign-in"}
-            className="inline-flex min-h-11 items-center rounded-md border border-navy/20 bg-navy px-3.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-busy={isNavigatingToAccount}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-navy/20 bg-navy px-3.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            {isSignedIn ? accountCopy.portal : accountCopy.signIn}
+            {isNavigatingToAccount && (
+              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+            )}
+            <span>{isSignedIn ? accountCopy.portal : accountCopy.signIn}</span>
           </Link>
           <LanguageSelector />
         </div>

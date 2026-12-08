@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useLoaderData, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -9,26 +9,23 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { PortalFormSkeleton } from "@/components/portal/PortalSkeletons";
 import { logOutReferral } from "@/lib/referral-auth.functions";
 import {
   getMyPlatformSessions,
-  getStudentPortalShellData,
   revokeMyOtherPlatformSessions,
   revokeMyPlatformSession,
 } from "@/lib/student-portal.functions";
 import type { PlatformAuthSessionItem } from "@/lib/student-portal.server";
 
 export const Route = createFileRoute("/portal/account")({
-  loader: async () => {
-    const [shell, sessionsState] = await Promise.all([
-      getStudentPortalShellData(),
-      getMyPlatformSessions(),
-    ]);
-    return { shell, sessionsState };
-  },
+  loader: () => getMyPlatformSessions(),
   staleTime: 0,
   gcTime: 0,
   preload: false,
+  pendingMs: 120,
+  pendingMinMs: 250,
+  pendingComponent: PortalFormSkeleton,
   component: PortalAccountPage,
 });
 
@@ -54,7 +51,8 @@ function summarizeUserAgent(ua: string | null): string {
 }
 
 function PortalAccountPage() {
-  const { shell, sessionsState } = Route.useLoaderData();
+  const shell = useLoaderData({ from: "/portal" });
+  const sessionsState = Route.useLoaderData();
   const navigate = useNavigate();
 
   const [sessions, setSessions] = useState<PlatformAuthSessionItem[]>(

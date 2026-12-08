@@ -12,6 +12,7 @@ const TEST_REFRESH_TOKEN = "mock-applicant-refresh-token";
 function createMockBackend() {
   const applications = [];
   const seenIdempotencyKeys = new Set();
+  let failApplicationsListOnce = false;
 
   const sessionPayload = () => ({
     access_token: TEST_ACCESS_TOKEN,
@@ -83,6 +84,10 @@ function createMockBackend() {
       if (req.method === "GET" && url.pathname === "/account/applications") {
         if (req.headers.authorization !== `Bearer ${TEST_ACCESS_TOKEN}`) {
           return json(401, { error: "Authentication required." });
+        }
+        if (failApplicationsListOnce) {
+          failApplicationsListOnce = false;
+          return json(500, { error: "Simulated upstream outage." });
         }
         return json(200, {
           applications: applications.map(({ statusHistory: _h, ...summary }) => summary),
@@ -177,6 +182,9 @@ function createMockBackend() {
 
   return {
     server,
+    setFailApplicationsListOnce: (v) => {
+      failApplicationsListOnce = v;
+    },
     state: () => ({
       count: applications.length,
       idempotencyKeysCount: seenIdempotencyKeys.size,
@@ -242,10 +250,17 @@ async function run() {
     assert.equal(await page.inputValue('input[name="applicantPhone"]'), "+905551112233");
     assert.equal(await page.inputValue('input[name="applicantNationality"]'), "Nigeria");
 
-    // Step 0 -> Step 1
+    // Step 0 -> Step 1 (searchable dropdowns for destination, university, course, intake)
     await page.click("[data-application-submit-btn]");
-    await page.waitForSelector('select[name="intake"]');
-    await page.selectOption('select[name="intake"]', "January 2027");
+    const intakeCombo = page.locator('[data-searchable-select="intake"] input[role="combobox"]');
+    await intakeCombo.waitFor({ state: "visible" });
+    await intakeCombo.click();
+    await intakeCombo.fill("January");
+    await page
+      .locator('[data-searchable-select="intake"] [role="option"]')
+      .filter({ hasText: "January 2027" })
+      .first()
+      .click();
 
     // Step 1 -> Step 2 (checklist + notes)
     await page.click("[data-application-submit-btn]");
@@ -280,17 +295,34 @@ async function run() {
     const statusText = (await page.textContent("[data-application-detail-status]"))?.trim();
     assert.equal(statusText, "Submitted");
 
-    // 5. Visit /portal/applications list -> card is present
+    // 5. Visit /portal/applications with simulated 500 error -> error state (NOT empty state) + retry succeeds
+    mock.setFailApplicationsListOnce(true);
     await page.goto(`${baseUrl}/portal/applications`, { waitUntil: "networkidle" });
-    await page.waitForSelector('[data-application-card="FE-APP-20261206-000001"]');
+    await page.waitForSelector("[data-portal-applications-error]", { timeout: 10_000 });
+    assert.equal(
+      await page.locator("[data-portal-applications-empty]").count(),
+      0,
+      "API error must never display empty applications state",
+    );
+    await page.click("[data-portal-applications-retry]");
+    await page.waitForSelector('[data-application-card="FE-APP-20261206-000001"]', {
+      timeout: 10_000,
+    });
 
     // 6. Attempt identical active duplicate submission -> inline duplicate error
     await page.goto(`${baseUrl}/application?university=eastern-mediterranean-university`, {
       waitUntil: "networkidle",
     });
     await page.click("[data-application-submit-btn]");
-    await page.waitForSelector('select[name="intake"]');
-    await page.selectOption('select[name="intake"]', "January 2027");
+    const dupIntakeCombo = page.locator('[data-searchable-select="intake"] input[role="combobox"]');
+    await dupIntakeCombo.waitFor({ state: "visible" });
+    await dupIntakeCombo.click();
+    await dupIntakeCombo.fill("January");
+    await page
+      .locator('[data-searchable-select="intake"] [role="option"]')
+      .filter({ hasText: "January 2027" })
+      .first()
+      .click();
     await page.click("[data-application-submit-btn]");
     await page.waitForSelector('textarea[name="applicantNotes"]');
     await page.click("[data-application-submit-btn]");

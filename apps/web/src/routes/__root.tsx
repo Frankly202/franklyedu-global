@@ -137,7 +137,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, isPending } = useRouterState({
+    select: (state) => ({
+      pathname: state.location.pathname,
+      isPending: state.status === "pending",
+    }),
+  });
   const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
   const isParticipantArea = pathname === "/participant" || pathname.startsWith("/participant/");
   const isPortalArea = pathname === "/portal" || pathname.startsWith("/portal/");
@@ -147,6 +152,17 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
         <LocalizedMetadata pathname={pathname} />
+        {isPending && (
+          <div
+            role="progressbar"
+            aria-label="Navigating"
+            aria-busy="true"
+            data-route-pending-bar
+            className="fixed inset-x-0 top-0 z-[100] h-1 overflow-hidden bg-sky/20"
+          >
+            <div className="h-full w-1/2 animate-pulse bg-sky" />
+          </div>
+        )}
         <div className="flex min-h-screen flex-col">
           {!isAppShell && <Navbar />}
           <main className="flex-1">

@@ -291,7 +291,7 @@ async function run() {
     assert.equal(await form.locator('input[type="email"]').inputValue(), TEST_EMAIL);
     await form.locator('button[type="submit"]').click();
     assert.equal(
-      await form.locator("select").nth(1).inputValue(),
+      await form.locator('input[type="hidden"][name="university"]').getAttribute("value"),
       "final-international-university",
     );
 

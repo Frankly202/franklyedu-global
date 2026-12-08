@@ -1,15 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
+  Loader2,
   Lock,
   MailCheck,
   ShieldCheck,
 } from "lucide-react";
 import { PageHero, Section } from "@/components/site/Section";
+import { SearchableSelect } from "@/components/site/SearchableSelect";
+import { countries } from "@/data/countries";
 import { courses, destinations, universities } from "@/data/content";
 import { whatsappLink } from "@/data/site";
 import { useTranslations } from "@/data/translations";
@@ -97,6 +100,9 @@ export const Route = createFileRoute("/application")({
   staleTime: 0,
   gcTime: 0,
   preload: false,
+  pendingMs: 120,
+  pendingMinMs: 250,
+  pendingComponent: ApplicationPageSkeleton,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () =>
     pageMeta(
@@ -107,8 +113,33 @@ export const Route = createFileRoute("/application")({
   component: ApplicationPage,
 });
 
+function ApplicationPageSkeleton() {
+  return (
+    <Section>
+      <div aria-busy="true" aria-label="Loading application form" className="mx-auto max-w-3xl">
+        <div className="card-light space-y-5 p-6 sm:p-8">
+          <div className="h-6 w-48 animate-pulse rounded bg-slate-200" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="space-y-2">
+                <div className="h-4 w-28 animate-pulse rounded bg-slate-200" />
+                <div className="h-11 w-full animate-pulse rounded-xl bg-slate-100" />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between pt-2">
+            <div className="h-11 w-24 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-11 w-32 animate-pulse rounded-xl bg-slate-200" />
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 function ApplicationPage() {
   const { common, portal, locale } = useTranslations();
+  const router = useRouter();
   const authContext = Route.useLoaderData();
   const localizedDestinations = localizeTree(locale, destinations);
   const localizedUniversities = localizeTree(locale, universities);
@@ -157,14 +188,27 @@ function ApplicationPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submittedApplication, setSubmittedApplication] =
     useState<StudentApplicationSubmissionResult | null>(null);
   const idempotencyKeyRef = useRef<string>(createSubmissionIdempotencyKey());
+  const submittingRef = useRef(false);
+  const nationalityInputRef = useRef<HTMLInputElement>(null);
+  const destinationInputRef = useRef<HTMLInputElement>(null);
+  const intakeInputRef = useRef<HTMLInputElement>(null);
 
   const set =
     (k: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       setSubmitError(null);
+      setSessionExpired(false);
+      setFieldErrors((prev) => {
+        if (!prev[k]) return prev;
+        const next = { ...prev };
+        delete next[k];
+        return next;
+      });
       setForm((f) => ({ ...f, [k]: e.target.value }));
     };
 
@@ -174,6 +218,87 @@ function ApplicationPage() {
   const courseOptions = localizedCourses.filter(
     (c) => !form.university || c.universitySlug === form.university,
   );
+
+  const nationalitySelectOptions = useMemo(() => {
+    const base = countries.map((country) => ({ value: country, label: country }));
+    if (form.nationality && !countries.includes(form.nationality)) {
+      return [{ value: form.nationality, label: form.nationality }, ...base];
+    }
+    return base;
+  }, [form.nationality]);
+
+  const destinationSelectOptions = useMemo(
+    () =>
+      localizedDestinations.map((d) => ({
+        value: d.slug,
+        label: d.name,
+        hint: d.region,
+      })),
+    [localizedDestinations],
+  );
+
+  const universitySelectOptions = useMemo(
+    () =>
+      uniOptions.map((u) => ({
+        value: u.slug,
+        label: u.name,
+        hint: `${u.city}, ${u.country}`,
+      })),
+    [uniOptions],
+  );
+
+  const courseSelectOptions = useMemo(
+    () =>
+      courseOptions.map((c) => ({
+        value: c.slug,
+        label: c.title,
+        hint: [c.level, c.duration].filter(Boolean).join(" · "),
+      })),
+    [courseOptions],
+  );
+
+  const intakeSelectOptions = useMemo(
+    () => [
+      { value: "January 2027", label: portal.application.form.intakeOptions.jan2027 },
+      { value: "February 2027", label: portal.application.form.intakeOptions.feb2027 },
+    ],
+    [portal.application.form.intakeOptions.jan2027, portal.application.form.intakeOptions.feb2027],
+  );
+
+  function validateStep(currentStep: number): boolean {
+    const nextErrors: Record<string, string> = {};
+    if (currentStep === 0) {
+      if (form.name.trim().length < 2) {
+        nextErrors["name"] = "Please enter your full name (at least 2 characters).";
+      }
+      if (form.phone.trim().length < 3) {
+        nextErrors["phone"] = "Please enter a valid phone or WhatsApp number.";
+      }
+      if (form.nationality.trim().length < 2) {
+        nextErrors["nationality"] = "Please select your country of citizenship.";
+      }
+    } else if (currentStep === 1) {
+      if (!form.destination) {
+        nextErrors["destination"] = "Please select a study destination.";
+      }
+      if (!form.intake) {
+        nextErrors["intake"] = "Please select your target intake.";
+      }
+    }
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      if (nextErrors["nationality"] && !nextErrors["name"] && !nextErrors["phone"]) {
+        nationalityInputRef.current?.focus();
+      } else if (nextErrors["destination"]) {
+        destinationInputRef.current?.focus();
+      } else if (nextErrors["intake"]) {
+        intakeInputRef.current?.focus();
+      }
+      return false;
+    }
+    return true;
+  }
 
   const requiredDocuments: Array<{ key: string; label: string }> = [
     { key: "passport", label: portal.application.form.documentsList.passport },
@@ -215,9 +340,11 @@ function ApplicationPage() {
   };
 
   async function handleFinalSubmit() {
-    if (submitting) return;
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
+    setSessionExpired(false);
     try {
       const result = await submitMyStudentApplication({
         data: {
@@ -241,6 +368,7 @@ function ApplicationPage() {
       if (result.status === "submitted") {
         setSubmittedApplication(result.application);
         idempotencyKeyRef.current = createSubmissionIdempotencyKey();
+        void router.invalidate();
         return;
       }
 
@@ -254,12 +382,18 @@ function ApplicationPage() {
         setSubmitError(appCopy.emailUnverifiedError);
       } else if (result.status === "suspended") {
         setSubmitError(appCopy.suspendedError);
+      } else if (result.status === "invalid") {
+        setSubmitError(appCopy.invalidError);
+      } else if (result.status === "unauthorized") {
+        setSessionExpired(true);
+        setSubmitError(appCopy.sessionExpiredError);
       } else {
         setSubmitError(appCopy.genericError);
       }
     } catch {
       setSubmitError(appCopy.genericError);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -462,152 +596,200 @@ function ApplicationPage() {
                 className="card-light p-6 sm:p-8"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (step < steps.length - 1) setStep(step + 1);
-                  else void handleFinalSubmit();
+                  if (step < steps.length - 1) {
+                    if (validateStep(step)) setStep(step + 1);
+                  } else {
+                    void handleFinalSubmit();
+                  }
                 }}
               >
                 <h2 className="text-xl font-semibold">{steps[step]}</h2>
 
                 {step === 0 && (
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.fullNamePlaceholder}
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-1">
+                      <label htmlFor="app-name" className="text-sm font-medium text-navy">
+                        {portal.application.form.fullNamePlaceholder}
+                        <span aria-hidden="true" className="ml-0.5 text-rose-600">
+                          *
+                        </span>
+                      </label>
                       <input
-                        className="field"
+                        id="app-name"
+                        className="field min-h-11"
                         name="applicantName"
                         autoComplete="name"
                         placeholder={portal.application.form.fullNamePlaceholder}
                         value={form.name}
                         onChange={set("name")}
+                        aria-invalid={fieldErrors["name"] ? "true" : "false"}
+                        aria-describedby={fieldErrors["name"] ? "app-name-error" : undefined}
                         minLength={2}
                         required
                       />
-                    </label>
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.emailPlaceholder}
+                      {fieldErrors["name"] && (
+                        <p id="app-name-error" role="alert" className="text-xs text-rose-700">
+                          {fieldErrors["name"]}
+                        </p>
+                      )}
+                    </div>
+                    <div className="grid gap-1">
+                      <label htmlFor="app-email" className="text-sm font-medium text-navy">
+                        {portal.application.form.emailPlaceholder}
+                      </label>
+                      <div className="relative flex items-center">
+                        <Lock
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground"
+                        />
+                        <input
+                          id="app-email"
+                          className="field min-h-11 w-full cursor-not-allowed bg-muted/60 pl-9 text-muted-foreground"
+                          type="email"
+                          name="applicantEmail"
+                          autoComplete="email"
+                          value={form.email}
+                          readOnly
+                          aria-readonly="true"
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-1">
+                      <label htmlFor="app-phone" className="text-sm font-medium text-navy">
+                        {portal.application.form.phonePlaceholder}
+                        <span aria-hidden="true" className="ml-0.5 text-rose-600">
+                          *
+                        </span>
+                      </label>
                       <input
-                        className="field bg-muted/60 text-muted-foreground"
-                        type="email"
-                        name="applicantEmail"
-                        autoComplete="email"
-                        value={form.email}
-                        readOnly
-                        required
-                      />
-                    </label>
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.phonePlaceholder}
-                      <input
-                        className="field"
+                        id="app-phone"
+                        className="field min-h-11"
                         type="tel"
                         name="applicantPhone"
                         autoComplete="tel"
                         placeholder={portal.application.form.phonePlaceholder}
                         value={form.phone}
                         onChange={set("phone")}
+                        aria-invalid={fieldErrors["phone"] ? "true" : "false"}
+                        aria-describedby={fieldErrors["phone"] ? "app-phone-error" : undefined}
                         minLength={3}
                         required
                       />
-                    </label>
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.nationalityPlaceholder}
-                      <input
-                        className="field"
-                        name="applicantNationality"
-                        placeholder={portal.application.form.nationalityPlaceholder}
-                        value={form.nationality}
-                        onChange={set("nationality")}
-                        minLength={2}
-                        required
-                      />
-                    </label>
+                      {fieldErrors["phone"] && (
+                        <p id="app-phone-error" role="alert" className="text-xs text-rose-700">
+                          {fieldErrors["phone"]}
+                        </p>
+                      )}
+                    </div>
+                    <SearchableSelect
+                      name="applicantNationality"
+                      label={portal.application.form.nationalityPlaceholder}
+                      value={form.nationality}
+                      options={nationalitySelectOptions}
+                      placeholder={portal.application.form.nationalityPlaceholder}
+                      searchPlaceholder="Search countries..."
+                      emptyMessage="No matching country found."
+                      required
+                      error={fieldErrors["nationality"] ?? null}
+                      inputRef={nationalityInputRef}
+                      onChange={(nextValue) => {
+                        setSubmitError(null);
+                        setFieldErrors((prev) => {
+                          if (!prev["nationality"]) return prev;
+                          const next = { ...prev };
+                          delete next["nationality"];
+                          return next;
+                        });
+                        setForm((f) => ({ ...f, nationality: nextValue }));
+                      }}
+                    />
                   </div>
                 )}
 
                 {step === 1 && (
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.destinationOption}
-                      <select
-                        className="field"
-                        name="destination"
-                        value={form.destination}
-                        onChange={(e) => {
-                          setSubmitError(null);
-                          setForm((f) => ({
-                            ...f,
-                            destination: e.target.value,
-                            university: "",
-                            course: "",
-                          }));
-                        }}
-                        required
-                      >
-                        <option value="">{portal.application.form.destinationOption}</option>
-                        {localizedDestinations.map((d) => (
-                          <option key={d.slug} value={d.slug}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.universityOption}
-                      <select
-                        className="field"
-                        name="university"
-                        value={form.university}
-                        onChange={(e) => {
-                          setSubmitError(null);
-                          setForm((f) => ({
-                            ...f,
-                            university: e.target.value,
-                            course: "",
-                          }));
-                        }}
-                      >
-                        <option value="">{portal.application.form.universityOption}</option>
-                        {uniOptions.map((u) => (
-                          <option key={u.slug} value={u.slug}>
-                            {u.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.courseOption}
-                      <select
-                        className="field"
-                        name="course"
-                        value={form.course}
-                        onChange={set("course")}
-                      >
-                        <option value="">{portal.application.form.courseOption}</option>
-                        {courseOptions.map((c) => (
-                          <option key={c.slug} value={c.slug}>
-                            {c.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-sm font-medium">
-                      {portal.application.form.intakeOption}
-                      <select
-                        className="field"
-                        name="intake"
-                        value={form.intake}
-                        onChange={set("intake")}
-                        required
-                      >
-                        <option value="">{portal.application.form.intakeOption}</option>
-                        <option value="January 2027">
-                          {portal.application.form.intakeOptions.jan2027}
-                        </option>
-                        <option value="February 2027">
-                          {portal.application.form.intakeOptions.feb2027}
-                        </option>
-                      </select>
-                    </label>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <SearchableSelect
+                      name="destination"
+                      label={portal.application.form.destinationOption}
+                      value={form.destination}
+                      options={destinationSelectOptions}
+                      placeholder={portal.application.form.destinationOption}
+                      searchPlaceholder="Search study destinations..."
+                      emptyMessage="No matching destination found."
+                      required
+                      error={fieldErrors["destination"] ?? null}
+                      inputRef={destinationInputRef}
+                      onChange={(nextValue) => {
+                        setSubmitError(null);
+                        setFieldErrors((prev) => {
+                          if (!prev["destination"]) return prev;
+                          const next = { ...prev };
+                          delete next["destination"];
+                          return next;
+                        });
+                        setForm((f) => ({
+                          ...f,
+                          destination: nextValue,
+                          university: "",
+                          course: "",
+                        }));
+                      }}
+                    />
+                    <SearchableSelect
+                      name="university"
+                      label={portal.application.form.universityOption}
+                      value={form.university}
+                      options={universitySelectOptions}
+                      placeholder={portal.application.form.universityOption}
+                      searchPlaceholder="Search partner universities..."
+                      emptyMessage="No partner university found for this destination."
+                      allowClear
+                      onChange={(nextValue) => {
+                        setSubmitError(null);
+                        setForm((f) => ({
+                          ...f,
+                          university: nextValue,
+                          course: "",
+                        }));
+                      }}
+                    />
+                    <SearchableSelect
+                      name="course"
+                      label={portal.application.form.courseOption}
+                      value={form.course}
+                      options={courseSelectOptions}
+                      placeholder={portal.application.form.courseOption}
+                      searchPlaceholder="Search verified courses..."
+                      emptyMessage="No matching course found."
+                      allowClear
+                      onChange={(nextValue) => {
+                        setSubmitError(null);
+                        setForm((f) => ({ ...f, course: nextValue }));
+                      }}
+                    />
+                    <SearchableSelect
+                      name="intake"
+                      label={portal.application.form.intakeOption}
+                      value={form.intake}
+                      options={intakeSelectOptions}
+                      placeholder={portal.application.form.intakeOption}
+                      searchPlaceholder="Search intakes..."
+                      emptyMessage="No matching intake found."
+                      required
+                      error={fieldErrors["intake"] ?? null}
+                      inputRef={intakeInputRef}
+                      onChange={(nextValue) => {
+                        setSubmitError(null);
+                        setFieldErrors((prev) => {
+                          if (!prev["intake"]) return prev;
+                          const next = { ...prev };
+                          delete next["intake"];
+                          return next;
+                        });
+                        setForm((f) => ({ ...f, intake: nextValue }));
+                      }}
+                    />
                   </div>
                 )}
 
@@ -681,10 +863,21 @@ function ApplicationPage() {
                       <div
                         role="alert"
                         data-application-submit-error
-                        className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-900"
+                        className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-900"
                       >
-                        <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                        <span>{submitError}</span>
+                        <div className="flex items-start gap-2.5">
+                          <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                          <span>{submitError}</span>
+                        </div>
+                        {sessionExpired && (
+                          <Link
+                            to="/login"
+                            search={{ next: nextPath }}
+                            className="font-semibold text-navy underline underline-offset-4 hover:text-sky"
+                          >
+                            {appCopy.signInAgainBtn}
+                          </Link>
+                        )}
                       </div>
                     )}
                   </>
@@ -693,10 +886,11 @@ function ApplicationPage() {
                 <div className="mt-6 flex items-center justify-between gap-3">
                   <button
                     type="button"
-                    className="btn btn-outline-dark"
+                    className="btn btn-outline-dark min-h-11"
                     disabled={step === 0 || submitting}
                     onClick={() => {
                       setSubmitError(null);
+                      setFieldErrors({});
                       setStep(step - 1);
                     }}
                   >
@@ -705,14 +899,18 @@ function ApplicationPage() {
                   <button
                     type="submit"
                     disabled={submitting}
+                    aria-busy={submitting}
                     data-application-submit-btn
-                    className="btn btn-primary"
+                    className="btn btn-primary min-h-11 gap-2 disabled:cursor-not-allowed disabled:opacity-70"
                   >
-                    {step === steps.length - 1
-                      ? submitting
-                        ? appCopy.submittingBtn
-                        : portal.application.form.submitBtn
-                      : portal.application.form.continueBtn}
+                    {submitting && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                    <span>
+                      {step === steps.length - 1
+                        ? submitting
+                          ? appCopy.submittingBtn
+                          : portal.application.form.submitBtn
+                        : portal.application.form.continueBtn}
+                    </span>
                   </button>
                 </div>
               </form>

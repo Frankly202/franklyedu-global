@@ -1,5 +1,15 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, Circle, Clock, ExternalLink } from "lucide-react";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Circle,
+  Clock,
+  ExternalLink,
+  RefreshCw,
+} from "lucide-react";
+import { PortalApplicationDetailSkeleton } from "@/components/portal/PortalSkeletons";
 import { destinations } from "@/data/content";
 import { whatsappLink } from "@/data/site";
 import { useTranslations } from "@/data/translations";
@@ -27,6 +37,9 @@ export const Route = createFileRoute("/portal/applications_/$reference")({
   staleTime: 0,
   gcTime: 0,
   preload: false,
+  pendingMs: 120,
+  pendingMinMs: 250,
+  pendingComponent: PortalApplicationDetailSkeleton,
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: ({ params }) =>
     pageMeta(`Application ${params.reference}`, "University application status and timeline.", {
@@ -49,7 +62,9 @@ function formatTimestamp(iso: string): string {
 
 function PortalApplicationDetailPage() {
   const { locale, portal } = useTranslations();
+  const router = useRouter();
   const data = Route.useLoaderData();
+  const [retrying, setRetrying] = useState(false);
   const copy = studentApplicationsCopy[locale];
   const statusLabels = applicationStatusLabels[locale];
   const localizedDestinations = localizeTree(locale, destinations);
@@ -62,15 +77,48 @@ function PortalApplicationDetailPage() {
   };
 
   if (data.status === "not-found" || data.status === "unavailable") {
+    const isError = data.status === "unavailable";
     return (
-      <div className="grid gap-4 rounded-2xl border border-border bg-white p-6">
-        <h1 className="text-xl font-bold text-navy">
-          {data.status === "not-found" ? copy.notFoundTitle : copy.unavailableTitle}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {data.status === "not-found" ? copy.notFoundBody : copy.unavailableBody}
-        </p>
-        <div>
+      <div
+        role={isError ? "alert" : undefined}
+        className={`grid gap-4 rounded-2xl border bg-white p-6 ${isError ? "border-rose-200" : "border-border"}`}
+      >
+        <div className="flex items-start gap-3">
+          {isError && (
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+          )}
+          <div>
+            <h1 className="text-xl font-bold text-navy">
+              {isError ? copy.unavailableTitle : copy.notFoundTitle}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {isError ? copy.unavailableBody : copy.notFoundBody}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {isError && (
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={async () => {
+                if (retrying) return;
+                setRetrying(true);
+                try {
+                  await router.invalidate();
+                } finally {
+                  setRetrying(false);
+                }
+              }}
+              className="btn btn-primary min-h-11 gap-2 px-5 text-sm font-semibold"
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-4 w-4 ${retrying ? "animate-spin" : ""}`}
+              />
+              <span>{retrying ? copy.retryingBtn : copy.retryBtn}</span>
+            </button>
+          )}
           <Link
             to="/portal/applications"
             className="btn btn-outline-dark min-h-11 gap-2 px-5 text-sm font-semibold"

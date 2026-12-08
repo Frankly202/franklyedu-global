@@ -12,7 +12,13 @@ import type {
   StudentApplicationSummary,
 } from "./student-applications";
 
-const apiTimeoutMs = 8_000;
+const apiTimeoutMs = 15_000;
+
+function classifyFetchError(error: unknown): string {
+  if (error instanceof DOMException && error.name === "TimeoutError") return "timeout";
+  if (error instanceof Error && error.name === "TimeoutError") return "timeout";
+  return "network_error";
+}
 
 function readEnv(name: string): string | null {
   const value = process.env[name]?.trim();
@@ -123,16 +129,19 @@ export async function loadMyStudentApplications(): Promise<StudentApplicationsLi
     });
 
     if (response.status === 401) return { status: "unauthenticated" };
-    if (!response.ok) return { status: "unavailable" };
+    if (!response.ok) return { status: "unavailable", errorCode: `http_${response.status}` };
 
     const body = (await response.json()) as { applications?: StudentApplicationSummary[] };
+    if (!Array.isArray(body.applications)) {
+      return { status: "unavailable", errorCode: "invalid_payload" };
+    }
     return {
       status: "ready",
       email: session.email,
-      applications: Array.isArray(body.applications) ? body.applications : [],
+      applications: body.applications,
     };
-  } catch {
-    return { status: "unavailable" };
+  } catch (error) {
+    return { status: "unavailable", errorCode: classifyFetchError(error) };
   }
 }
 
@@ -174,7 +183,7 @@ export async function loadMyStudentApplicationDetail(
     if (response.status === 404 || response.status === 400) {
       return { status: "not-found", email: session.email };
     }
-    if (!response.ok) return { status: "unavailable" };
+    if (!response.ok) return { status: "unavailable", errorCode: `http_${response.status}` };
 
     const body = (await response.json()) as { application?: StudentApplicationDetail };
     if (!body.application) return { status: "not-found", email: session.email };
@@ -184,8 +193,8 @@ export async function loadMyStudentApplicationDetail(
       email: session.email,
       application: body.application,
     };
-  } catch {
-    return { status: "unavailable" };
+  } catch (error) {
+    return { status: "unavailable", errorCode: classifyFetchError(error) };
   }
 }
 

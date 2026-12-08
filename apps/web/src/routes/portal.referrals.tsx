@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { PortalFormSkeleton } from "@/components/portal/PortalSkeletons";
 import { useTranslations } from "@/data/translations";
 import {
   acceptReferralRegistrationConsent,
@@ -26,6 +27,9 @@ export const Route = createFileRoute("/portal/referrals")({
   staleTime: 0,
   gcTime: 0,
   preload: false,
+  pendingMs: 120,
+  pendingMinMs: 250,
+  pendingComponent: PortalFormSkeleton,
   component: PortalReferralsPage,
 });
 
