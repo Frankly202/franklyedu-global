@@ -203,30 +203,41 @@ export function UniversityCard({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">{location}</p>
           <p className="mt-3 text-sm leading-relaxed">{u.summary}</p>
-          <section className="mt-4">
-            <h3 className="font-semibold text-navy">{education.universities.studyAreasLabel}</h3>
-            {u.studyAreas?.length ? (
-              <ul className="mt-2 grid list-disc gap-x-6 gap-y-1 pl-5 text-sm sm:grid-cols-2">
+          {u.officialUrl ? (
+            <a
+              href={u.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-block text-sm font-semibold text-navy underline underline-offset-4"
+            >
+              {education.universities.officialSiteLabel}
+            </a>
+          ) : null}
+          {u.studyAreas?.length ? (
+            <section className="mt-4">
+              <h3 className="font-semibold text-navy">{education.universities.studyAreasLabel}</h3>
+              <ul className="mt-2 flex flex-wrap gap-2 text-sm">
                 {u.studyAreas.map((area) => (
-                  <li key={area}>{area}</li>
+                  <li
+                    key={area}
+                    className="rounded-full border border-border bg-cream px-3 py-1 text-navy"
+                  >
+                    {area}
+                  </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {education.universities.studyAreasPending}
-              </p>
-            )}
-            {u.studyAreasUrl ? (
-              <a
-                href={u.studyAreasUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block text-sm font-semibold text-navy underline underline-offset-4"
-              >
-                {education.universities.studyAreasSource}
-              </a>
-            ) : null}
-          </section>
+              {u.studyAreasUrl ? (
+                <a
+                  href={u.studyAreasUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-sm font-semibold text-navy underline underline-offset-4"
+                >
+                  {education.universities.studyAreasSource}
+                </a>
+              ) : null}
+            </section>
+          ) : null}
           {u.feeInfo ? (
             <section className="mt-4 rounded-xl border border-border bg-cream p-3">
               <h3 className="text-sm font-semibold text-navy">
@@ -342,42 +353,48 @@ export function CourseCard({ c }: { c: Course }) {
       <p className="mt-1 break-words text-sm text-muted-foreground">
         {c.university} · {c.country}
       </p>
-      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{education.courses.startLabel}</dt>
-          <dd className="break-words font-medium">{c.intake}</dd>
+      {(c.intake || c.applicationWindow || c.duration || c.tuition) && (
+        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+          {[
+            [education.courses.startLabel, c.intake],
+            [education.courses.applicationWindowLabel, c.applicationWindow],
+            [common.cards.specs.duration, c.duration],
+            [common.cards.specs.tuition, c.tuition],
+          ].map(
+            ([label, value]) =>
+              value && (
+                <div key={label} className="min-w-0">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="break-words font-medium">{value}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+      )}
+      {c.language && (
+        <p className="mt-3 text-sm">
+          <span className="font-medium text-navy">{common.cards.specs.language}: </span>
+          {c.language}
+        </p>
+      )}
+      {c.requirements?.length ? (
+        <div className="mt-4">
+          <h4 className="text-sm font-semibold text-navy">{education.courses.requirementsLabel}</h4>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+            {c.requirements.map((requirement) => (
+              <li key={requirement} className="break-words">
+                {requirement}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{education.courses.applicationWindowLabel}</dt>
-          <dd className="break-words font-medium">{c.applicationWindow}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{common.cards.specs.duration}</dt>
-          <dd className="break-words font-medium">{c.duration}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{common.cards.specs.tuition}</dt>
-          <dd className="break-words font-medium">{c.tuition}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-sm">
-        <span className="font-medium text-navy">{common.cards.specs.language}: </span>
-        {c.language}
-      </p>
-      <div className="mt-4">
-        <h4 className="text-sm font-semibold text-navy">{education.courses.requirementsLabel}</h4>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
-          {c.requirements.map((requirement) => (
-            <li key={requirement} className="break-words">
-              {requirement}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="mt-4 break-words rounded-lg border border-border bg-muted/60 p-3 text-sm leading-relaxed">
-        <span className="font-semibold text-navy">{education.courses.noticeLabel}: </span>
-        {c.notice}
-      </p>
+      ) : null}
+      {c.notice && (
+        <p className="mt-4 break-words rounded-lg border border-border bg-muted/60 p-3 text-sm leading-relaxed">
+          <span className="font-semibold text-navy">{education.courses.noticeLabel}: </span>
+          {c.notice}
+        </p>
+      )}
       {c.frankeduDeadline ? (
         <p className="mt-3 break-words rounded-lg border border-sky/40 bg-sky/10 p-3 text-sm leading-relaxed">
           <span className="font-semibold text-navy">

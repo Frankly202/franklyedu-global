@@ -11,12 +11,12 @@ export interface EducationTranslation {
     emptyHeading: string;
     emptyDesc: string;
     studyAreasLabel: string;
-    studyAreasPending: string;
     studyAreasSource: string;
     feeInfoLabel: string;
     feeInfoSource: string;
     feeProgrammeLabel: string;
     annualTuitionLabel: string;
+    officialSiteLabel: string;
     scholarshipLabel: string;
     scholarshipPending: string;
     scholarshipSource: string;
@@ -87,15 +87,13 @@ export interface EducationTranslation {
     eligibilityLabel: string;
     deadlineLabel: string;
     deadlineNotPublished: string;
-    deadlineUnconfirmed: string;
-    amountNotPublished: string;
     levelUnspecified: string;
     sourceLabel: string;
-    verifiedLabel: string;
-    sourceReviewedLabel: string;
-    confirmedCurrent: string;
-    officialInfoUnconfirmed: string;
-    awaitingVerification: string;
+    opportunityMessage: string;
+    amountNeedsConfirmation: string;
+    eligibilityNeedsConfirmation: string;
+    coverageNeedsConfirmation: string;
+    pastAwardCycleMessage: string;
     enquiryMessageTemplate: string;
   };
   services: {
@@ -121,14 +119,15 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       emptyHeading: "Inquire for this destination",
       emptyDesc: "Contact us to discuss study options for this destination.",
       studyAreasLabel: "Study areas",
-      studyAreasPending: "Study areas require confirmation with the university.",
       studyAreasSource: "University study information",
       feeInfoLabel: "Fee information",
       feeInfoSource: "University fee source",
       feeProgrammeLabel: "Programme / category",
       annualTuitionLabel: "Annual tuition after scholarship",
+      officialSiteLabel: "Official university website",
       scholarshipLabel: "Scholarship information",
-      scholarshipPending: "No confirmed scholarship details are published for this university.",
+      scholarshipPending:
+        "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards.",
       scholarshipSource: "University scholarship information",
       applicationGuidanceNote:
         "FranklyEdu provides application guidance and does not directly submit applications to universities.",
@@ -184,10 +183,10 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       eyebrow: "Scholarships",
       title: "University scholarship information",
       subtitle:
-        "Browse scholarship information published by universities. Each listing is labelled as confirmed current, official information with availability unconfirmed, or awaiting verification. Unconfirmed entries are not offers of an open award.",
+        "Explore scholarship opportunities listed by universities. Awards, eligibility and deadlines can vary by programme and intake; contact us to confirm current details.",
       noMatchingHeading: "No scholarship information matches these filters",
       noMatchingDesc:
-        "Clear a filter or contact us for help confirming details with a university. Unconfirmed information must not be treated as an open award.",
+        "Clear a filter or contact us to ask a university about current scholarship opportunities.",
       clearBtn: "Clear filters",
       foundCount: "scholarship listings",
       universityLabel: "University",
@@ -201,21 +200,22 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       amountLabel: "Amount",
       levelLabel: "Study level",
       coverageLabel: "Coverage basis",
-      tuitionOnly: "Tuition fees only; no living-cost coverage is stated.",
+      tuitionOnly: "Tuition fees only.",
       tuitionAndLiving: "Tuition and living costs, as stated by the source.",
-      coverageUnspecified: "The source does not specify what costs the award covers.",
+      coverageUnspecified: "Coverage varies by award; contact us to confirm.",
       eligibilityLabel: "Eligibility",
       deadlineLabel: "Deadline",
-      deadlineNotPublished: "No deadline published",
-      deadlineUnconfirmed: "Not confirmed",
-      amountNotPublished: "Not published by the source",
-      levelUnspecified: "Not specified by the source",
-      sourceLabel: "Official source reference",
-      verifiedLabel: "Last verified",
-      sourceReviewedLabel: "Official source page reviewed",
-      confirmedCurrent: "Confirmed current",
-      officialInfoUnconfirmed: "Official information; current availability unconfirmed",
-      awaitingVerification: "Awaiting verification",
+      deadlineNotPublished: "Contact us to confirm the current deadline",
+      levelUnspecified: "Study level varies by award",
+      sourceLabel: "Official scholarship information",
+      opportunityMessage:
+        "Scholarship opportunities available — contact us to confirm eligibility and current awards.",
+      amountNeedsConfirmation: "Contact us to confirm current award details.",
+      eligibilityNeedsConfirmation:
+        "Eligibility varies by programme and intake; contact us to confirm.",
+      coverageNeedsConfirmation: "Coverage varies by award; contact us to confirm.",
+      pastAwardCycleMessage:
+        "This published award cycle has ended. Contact us to ask about the next cycle.",
       enquiryMessageTemplate:
         "Hello FranklyEdu Global, I have a question about {award} at {university}.",
     },
@@ -241,14 +241,15 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       emptyHeading: "Bu ülke için doğrudan danışın",
       emptyDesc: "Bu ülkeyle ilgili eğitim seçeneklerini görüşmek için bizimle iletişime geçin.",
       studyAreasLabel: "Eğitim alanları",
-      studyAreasPending: "Eğitim alanları üniversiteden teyit edilmelidir.",
       studyAreasSource: "Üniversitenin eğitim bilgileri",
       feeInfoLabel: "Ücret bilgileri",
       feeInfoSource: "Üniversitenin ücret kaynağı",
       feeProgrammeLabel: "Program / kategori",
       annualTuitionLabel: "Burs sonrası yıllık öğrenim ücreti",
+      officialSiteLabel: "Üniversitenin resmî web sitesi",
       scholarshipLabel: "Burs bilgileri",
-      scholarshipPending: "Bu üniversite için teyit edilmiş burs ayrıntıları yayımlanmamıştır.",
+      scholarshipPending:
+        "Burs olanakları bulunabilir. Uygunluğu ve güncel bursları teyit etmek için bize ulaşın.",
       scholarshipSource: "Üniversitenin burs bilgileri",
       applicationGuidanceNote:
         "FranklyEdu başvuru rehberliği sağlar ve üniversitelere doğrudan başvuru göndermez.",
@@ -304,10 +305,10 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       eyebrow: "Burs Olanakları",
       title: "Üniversite burs bilgileri",
       subtitle:
-        "Üniversitelerin yayımladığı burs bilgilerini inceleyin. Her kayıt; güncel olduğu teyit edilen, resmî ancak güncel uygunluğu teyit edilmemiş veya doğrulama bekleyen olarak etiketlenir. Teyit edilmemiş kayıtlar açık burs teklifi değildir.",
+        "Üniversitelerin sunduğu burs olanaklarını inceleyin. Burslar, uygunluk koşulları ve son tarihler programa ve döneme göre değişebilir; güncel ayrıntıları teyit etmek için bize ulaşın.",
       noMatchingHeading: "Bu filtrelerle eşleşen burs bilgisi yok",
       noMatchingDesc:
-        "Bir filtreyi temizleyin veya bilgileri üniversiteyle teyit etmek için destek alın. Teyit edilmemiş bilgiler açık burs teklifi olarak değerlendirilmemelidir.",
+        "Bir filtreyi temizleyin veya güncel burs olanaklarını üniversiteye sormak için bizimle iletişime geçin.",
       clearBtn: "Filtreleri temizle",
       foundCount: "burs kaydı",
       universityLabel: "Üniversite",
@@ -321,21 +322,21 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       amountLabel: "Miktar",
       levelLabel: "Eğitim seviyesi",
       coverageLabel: "Kapsam",
-      tuitionOnly: "Yalnızca öğrenim ücreti; yaşam gideri kapsamı belirtilmemiştir.",
+      tuitionOnly: "Yalnızca öğrenim ücreti.",
       tuitionAndLiving: "Kaynakta belirtildiği üzere öğrenim ve yaşam giderleri.",
-      coverageUnspecified: "Kaynak, bursun hangi giderleri karşıladığını belirtmiyor.",
+      coverageUnspecified: "Kapsam bursa göre değişir; teyit etmek için bize ulaşın.",
       eligibilityLabel: "Uygunluk",
       deadlineLabel: "Son Tarih",
-      deadlineNotPublished: "Son tarih yayımlanmamış",
-      deadlineUnconfirmed: "Teyit edilmedi",
-      amountNotPublished: "Kaynakta yayımlanmamış",
-      levelUnspecified: "Kaynakta belirtilmemiş",
-      sourceLabel: "Resmî kaynak referansı",
-      verifiedLabel: "Son doğrulama",
-      sourceReviewedLabel: "Resmî kaynak sayfası inceleme tarihi",
-      confirmedCurrent: "Güncel olduğu teyit edildi",
-      officialInfoUnconfirmed: "Resmî bilgi; güncel uygunluk teyit edilmedi",
-      awaitingVerification: "Doğrulama bekliyor",
+      deadlineNotPublished: "Güncel son tarihi teyit etmek için bize ulaşın",
+      levelUnspecified: "Eğitim seviyesi bursa göre değişir",
+      sourceLabel: "Resmî burs bilgileri",
+      opportunityMessage:
+        "Burs olanakları mevcut — uygunluğu ve güncel bursları teyit etmek için bize ulaşın.",
+      amountNeedsConfirmation: "Güncel burs ayrıntılarını teyit etmek için bize ulaşın.",
+      eligibilityNeedsConfirmation:
+        "Uygunluk programa ve döneme göre değişir; teyit için bize ulaşın.",
+      coverageNeedsConfirmation: "Kapsam bursa göre değişir; teyit için bize ulaşın.",
+      pastAwardCycleMessage: "Yayımlanan burs dönemi sona erdi. Sonraki dönem için bize ulaşın.",
       enquiryMessageTemplate:
         "Merhaba FranklyEdu Global, {university} bünyesindeki {award} hakkında bilgi almak istiyorum.",
     },

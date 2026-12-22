@@ -46,7 +46,22 @@ function CoursesPage() {
               .filter((entry) => !level || entry.level === level)
               .map((entry) => ({
                 ...entry,
-                groups: entry.groups.filter((group) => !subject || group.subject === subject),
+                groups: entry.groups
+                  .filter((group) => !subject || group.subject === subject)
+                  .map((group) => ({
+                    ...group,
+                    programmes: group.programmes.filter(
+                      (programme) =>
+                        !entry.level ||
+                        !courses.some(
+                          (course) =>
+                            course.universitySlug === u.slug &&
+                            course.level === entry.level &&
+                            course.title.replace(/ \((MBA|MSc|PhD)\)$/, "") === programme,
+                        ),
+                    ),
+                  }))
+                  .filter((group) => group.programmes.length),
               }))
               .filter((entry) => entry.groups.length),
           },
@@ -184,6 +199,11 @@ function CoursesPage() {
           const u = localizeTree(locale, exampleUniversity);
           const catalogue = u.catalogueExamples;
           if (!catalogue) return null;
+          const matchedExampleCount = levels.reduce(
+            (count, entry) =>
+              count + entry.groups.reduce((total, group) => total + group.programmes.length, 0),
+            0,
+          );
           return (
             <section
               key={u.slug}
@@ -193,160 +213,163 @@ function CoursesPage() {
               <h2 className="font-display text-xl font-semibold text-navy">
                 {u.name} — {localizeText(locale, "Catalogue examples — availability unconfirmed")}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed">{catalogue.notice}</p>
-              {catalogue.levelCoverage ? (
-                <p className="mt-2 text-sm leading-relaxed">{catalogue.levelCoverage}</p>
-              ) : null}
-              <p className="mt-2 text-sm text-muted-foreground">
-                {levels.reduce(
-                  (count, entry) =>
-                    count +
-                    entry.groups.reduce((total, group) => total + group.programmes.length, 0),
-                  0,
-                )}{" "}
-                {localizeText(locale, "catalogue examples match these filters")}
-              </p>
-              {levels.length ? (
-                levels.map((entry) => {
-                  const localized = localizeTree(locale, entry);
-                  const levelLabel = entry.level
-                    ? {
-                        Foundation: education.courses.levels.foundation,
-                        "Bachelor's": education.courses.levels.bachelors,
-                        "Master's": education.courses.levels.masters,
-                        PhD: education.courses.levels.phd,
-                      }[entry.level]
-                    : localizeText(locale, "Programme examples — level unassigned");
-                  return (
-                    <div
-                      key={entry.level ?? "unassigned"}
-                      data-example-level={entry.level ?? "unassigned"}
-                      className="mt-5 rounded-xl border border-border bg-white p-4"
-                    >
-                      <h3 className="text-lg font-semibold text-navy">{levelLabel}</h3>
+              <details className="mt-4">
+                <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-white p-3 text-sm font-semibold text-navy hover:border-navy/40">
+                  <span>{localizeText(locale, "View unconfirmed programme and fee examples")}</span>
+                  <span className="shrink-0 text-muted-foreground">{matchedExampleCount}</span>
+                </summary>
+                <div className="mt-4">
+                  <p className="mt-2 text-sm leading-relaxed">{catalogue.notice}</p>
+                  {catalogue.levelCoverage ? (
+                    <p className="mt-2 text-sm leading-relaxed">{catalogue.levelCoverage}</p>
+                  ) : null}
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {matchedExampleCount}{" "}
+                    {localizeText(locale, "catalogue examples match these filters")}
+                  </p>
+                  {levels.length ? (
+                    levels.map((entry) => {
+                      const localized = localizeTree(locale, entry);
+                      const levelLabel = entry.level
+                        ? {
+                            Foundation: education.courses.levels.foundation,
+                            "Bachelor's": education.courses.levels.bachelors,
+                            "Master's": education.courses.levels.masters,
+                            PhD: education.courses.levels.phd,
+                          }[entry.level]
+                        : localizeText(locale, "Programme examples — level unassigned");
+                      return (
+                        <div
+                          key={entry.level ?? "unassigned"}
+                          data-example-level={entry.level ?? "unassigned"}
+                          className="mt-5 rounded-xl border border-border bg-white p-4"
+                        >
+                          <h3 className="text-lg font-semibold text-navy">{levelLabel}</h3>
+                          <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
+                            {localized.groups.map((group) => (
+                              <div key={group.subject} className="min-w-0">
+                                <h4 className="font-semibold">{group.subject}</h4>
+                                <ul className="mt-1 list-disc pl-5 text-sm leading-relaxed">
+                                  {group.programmes.map((programme) => (
+                                    <li key={programme} className="break-words">
+                                      {programme}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
+                          {localized.documents ? (
+                            <>
+                              <h4 className="mt-4 font-semibold">
+                                {localizeText(
+                                  locale,
+                                  "Admissions document guidance — confirm with the university",
+                                )}
+                              </h4>
+                              <p className="mt-1 text-sm leading-relaxed">{localized.documents}</p>
+                            </>
+                          ) : null}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="mt-4 font-medium">{education.courses.emptyHeading}</p>
+                  )}
+                  {catalogue.englishGuidance ? (
+                    <p className="mt-4 text-sm leading-relaxed">{catalogue.englishGuidance}</p>
+                  ) : null}
+                  <p className="mt-3 text-sm leading-relaxed">{u.scholarship?.summary}</p>
+                  <p className="mt-3 text-sm leading-relaxed">{u.feeInfo?.summary}</p>
+                  {u.feeInfo?.costEstimate ? (
+                    <section data-cost-estimate className="mt-5">
+                      <h3 className="text-lg font-semibold text-navy">
+                        {u.feeInfo.costEstimate.caption}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed">{u.feeInfo.costEstimate.note}</p>
                       <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
-                        {localized.groups.map((group) => (
-                          <div key={group.subject} className="min-w-0">
-                            <h4 className="font-semibold">{group.subject}</h4>
-                            <ul className="mt-1 list-disc pl-5 text-sm leading-relaxed">
-                              {group.programmes.map((programme) => (
-                                <li key={programme} className="break-words">
-                                  {programme}
-                                </li>
-                              ))}
-                            </ul>
+                        {u.feeInfo.costEstimate.rows.map((row) => (
+                          <div
+                            key={row.expense}
+                            data-cost-row
+                            className="min-w-0 rounded-xl border border-border bg-white p-4"
+                          >
+                            <h4 className="break-words font-semibold">{row.expense}</h4>
+                            <dl className="mt-2 grid gap-2 text-sm">
+                              <div>
+                                <dt>{localizeText(locale, "Undergraduate estimate")}</dt>
+                                <dd className="font-medium">{row.undergraduate}</dd>
+                              </div>
+                              <div>
+                                <dt>{localizeText(locale, "Graduate estimate")}</dt>
+                                <dd className="font-medium">{row.graduate}</dd>
+                              </div>
+                            </dl>
                           </div>
                         ))}
                       </div>
-                      {localized.documents ? (
-                        <>
-                          <h4 className="mt-4 font-semibold">
-                            {localizeText(
-                              locale,
-                              "Admissions document guidance — confirm with the university",
-                            )}
-                          </h4>
-                          <p className="mt-1 text-sm leading-relaxed">{localized.documents}</p>
-                        </>
-                      ) : null}
+                    </section>
+                  ) : null}
+                  {catalogue.sources?.length ? (
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      {catalogue.sources.map((source) => (
+                        <a
+                          key={source.url}
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-semibold text-navy underline underline-offset-4"
+                        >
+                          {source.label}
+                        </a>
+                      ))}
                     </div>
-                  );
-                })
-              ) : (
-                <p className="mt-4 font-medium">{education.courses.emptyHeading}</p>
-              )}
-              {catalogue.englishGuidance ? (
-                <p className="mt-4 text-sm leading-relaxed">{catalogue.englishGuidance}</p>
-              ) : null}
-              <p className="mt-3 text-sm leading-relaxed">{u.scholarship?.summary}</p>
-              <p className="mt-3 text-sm leading-relaxed">{u.feeInfo?.summary}</p>
-              {u.feeInfo?.costEstimate ? (
-                <section data-cost-estimate className="mt-5">
-                  <h3 className="text-lg font-semibold text-navy">
-                    {u.feeInfo.costEstimate.caption}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed">{u.feeInfo.costEstimate.note}</p>
-                  <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
-                    {u.feeInfo.costEstimate.rows.map((row) => (
-                      <div
-                        key={row.expense}
-                        data-cost-row
-                        className="min-w-0 rounded-xl border border-border bg-white p-4"
-                      >
-                        <h4 className="break-words font-semibold">{row.expense}</h4>
-                        <dl className="mt-2 grid gap-2 text-sm">
-                          <div>
-                            <dt>{localizeText(locale, "Undergraduate estimate")}</dt>
-                            <dd className="font-medium">{row.undergraduate}</dd>
+                  ) : null}
+                  {u.feeInfo?.selectedSchedule ? (
+                    <section data-selected-fees className="mt-5">
+                      <h3 className="text-lg font-semibold text-navy">
+                        {u.feeInfo.selectedSchedule.caption}
+                      </h3>
+                      <p className="mt-2 text-sm">
+                        {localizeText(
+                          locale,
+                          "Selected fee examples below are separate from the filtered catalogue names; they do not confirm a programme level or current availability.",
+                        )}
+                      </p>
+                      <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-2">
+                        {u.feeInfo.selectedSchedule.rows.map((row) => (
+                          <div
+                            key={row.programme}
+                            data-fee-programme
+                            className="min-w-0 rounded-xl border border-border bg-white p-4"
+                          >
+                            <h4 className="break-words font-semibold">{row.programme}</h4>
+                            <dl className="mt-3 grid gap-3 text-sm">
+                              {(
+                                [
+                                  ["Annual tuition before scholarship", row.beforeScholarship],
+                                  [
+                                    "Listed 50% scholarship figure / special scholarship",
+                                    row.scholarshipFigure,
+                                  ],
+                                  ["Total including VAT/administrative fee", row.total],
+                                ] as const
+                              ).map(([label, value]) => (
+                                <div key={label}>
+                                  <dt className="break-words text-muted-foreground">
+                                    {localizeText(locale, label)}
+                                  </dt>
+                                  <dd className="mt-1 break-words font-medium">{value}</dd>
+                                </div>
+                              ))}
+                            </dl>
                           </div>
-                          <div>
-                            <dt>{localizeText(locale, "Graduate estimate")}</dt>
-                            <dd className="font-medium">{row.graduate}</dd>
-                          </div>
-                        </dl>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-              {catalogue.sources?.length ? (
-                <div className="mt-5 flex flex-wrap gap-3">
-                  {catalogue.sources.map((source) => (
-                    <a
-                      key={source.url}
-                      href={source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-semibold text-navy underline underline-offset-4"
-                    >
-                      {source.label}
-                    </a>
-                  ))}
+                    </section>
+                  ) : null}
                 </div>
-              ) : null}
-              {u.feeInfo?.selectedSchedule ? (
-                <section data-selected-fees className="mt-5">
-                  <h3 className="text-lg font-semibold text-navy">
-                    {u.feeInfo.selectedSchedule.caption}
-                  </h3>
-                  <p className="mt-2 text-sm">
-                    {localizeText(
-                      locale,
-                      "Selected fee examples below are separate from the filtered catalogue names; they do not confirm a programme level or current availability.",
-                    )}
-                  </p>
-                  <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-2">
-                    {u.feeInfo.selectedSchedule.rows.map((row) => (
-                      <div
-                        key={row.programme}
-                        data-fee-programme
-                        className="min-w-0 rounded-xl border border-border bg-white p-4"
-                      >
-                        <h4 className="break-words font-semibold">{row.programme}</h4>
-                        <dl className="mt-3 grid gap-3 text-sm">
-                          {(
-                            [
-                              ["Annual tuition before scholarship", row.beforeScholarship],
-                              [
-                                "Listed 50% scholarship figure / special scholarship",
-                                row.scholarshipFigure,
-                              ],
-                              ["Total including VAT/administrative fee", row.total],
-                            ] as const
-                          ).map(([label, value]) => (
-                            <div key={label}>
-                              <dt className="break-words text-muted-foreground">
-                                {localizeText(locale, label)}
-                              </dt>
-                              <dd className="mt-1 break-words font-medium">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
+              </details>
               <div className="mt-5 flex flex-wrap gap-2 [&>a]:max-w-full [&>a]:whitespace-normal [&>a]:text-center">
                 <Link
                   to="/application"

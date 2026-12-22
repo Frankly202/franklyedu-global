@@ -3,6 +3,11 @@ import { createServer } from "node:net";
 import { readFile, readdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer as createViteServer } from "vite";
+import {
+  courses as catalogueCourses,
+  universities as catalogueUniversities,
+} from "../src/data/content.ts";
+import { localizeTree } from "../src/data/translations/localize.ts";
 
 const routes = [
   "/",
@@ -687,80 +692,98 @@ async function assertGauFees(dialog, locale) {
 async function assertKyreniaFees(dialog, locale) {
   const expected = {
     en: {
-      areas: ["Aviation", "Business", "Engineering", "Health Sciences", "Postgraduate studies"],
+      areas: [
+        "Aviation",
+        "Business and Maritime Management",
+        "Engineering",
+        "Health Sciences",
+        "Tourism",
+        "Postgraduate studies",
+      ],
       fee: [
         /2026\/2027/,
-        /regular Master’s tuition for international students/,
-        /25% scholarship/,
-        /€1,272 per semester/,
-        /programme fee covers four academic semesters/,
-        /subject to the university’s stated conditions/,
-        /No total programme fee is stated/,
-        /Undergraduate tuition and initial payments must be confirmed for the selected programme/,
+        /international students with the 25% scholarship/,
+        /€1,254 per semester/,
+        /includes student service fees/,
+        /covers four academic semesters/,
+        /fifth semester is listed as free/,
+        /later extensions charged separately/,
+        /Confirm the selected programme’s eligibility and payable amount/,
       ],
-      scholarship: /25% scholarship.*conditions apply.*confirm applicability/s,
+      scholarship: /25% scholarship rate.*Confirm programme eligibility.*payable tuition/s,
+      amount: "€1,254",
     },
     tr: {
-      areas: ["Havacılık", "İşletme", "Mühendislik", "Sağlık Bilimleri", "Lisansüstü eğitim"],
+      areas: [
+        "Havacılık",
+        "İşletme ve Denizcilik Yönetimi",
+        "Mühendislik",
+        "Sağlık Bilimleri",
+        "Turizm",
+        "Lisansüstü eğitim",
+      ],
       fee: [
         /2026\/2027/,
-        /uluslararası öğrencilere/,
-        /%25 burslu/,
-        /dönem başına €1,272/,
-        /program ücreti.*dört akademik dönemi kapsar/,
-        /üniversitenin belirttiği koşullara tabi/,
-        /toplam program ücreti belirtilmemektedir/,
-        /Lisans öğrenim ücreti ve ilk ödemeler, seçilen program.*teyit edilmelidir/,
+        /%25 burslu uluslararası öğrenciler/,
+        /dönem başına €1\.254/,
+        /öğrenci hizmet ücretleri dahildir/,
+        /dört akademik dönemi kapsar/,
+        /Beşinci dönem ücretsiz/,
+        /sonraki uzatmalar ise ayrıca ücretlidir/,
+        /Seçilen programın uygunluğunu ve ödenecek tutarı/,
       ],
-      scholarship: /%25 burslu.*koşullar geçerlidir.*teyit edin/s,
+      scholarship: /%25 burs oranı.*programa uygunluğu.*ödenecek öğrenim ücretini/s,
+      amount: "€1.254",
     },
     fr: {
       areas: [
         "Aviation",
-        "Commerce",
+        "Gestion des affaires et maritime",
         "Ingénierie",
         "Sciences de la santé",
+        "Tourisme",
         "Études de deuxième et troisième cycles",
       ],
       fee: [
         /2026\/2027/,
-        /master standard pour les étudiants internationaux/,
-        /bourse de 25 %/,
-        /€1,272 par semestre/,
-        /couvrent quatre semestres universitaires/,
-        /sous réserve des conditions/,
-        /Aucun montant total du programme/,
-        /premier cycle et les paiements initiaux doivent être confirmés pour la formation choisie/,
+        /1 254 € par semestre/,
+        /frais de services étudiants/,
+        /couvre quatre semestres universitaires/,
+        /cinquième semestre est indiqué comme gratuit/,
+        /prolongations ultérieures sont facturées séparément/,
+        /Confirmez auprès de l’Université de Kyrenia l’admissibilité/,
       ],
-      scholarship: /bourse de 25 %.*conditions.*confirmez leur applicabilité/s,
+      scholarship: /bourse de 25 %.*Confirmez l’admissibilité au programme.*frais à payer/s,
+      amount: "1 254 €",
     },
     sw: {
       areas: [
         "Usafiri wa Anga",
-        "Biashara",
+        "Usimamizi wa Biashara na Bahari",
         "Uhandisi",
         "Sayansi za Afya",
+        "Utalii",
         "Masomo ya uzamili na uzamivu",
       ],
       fee: [
         /2026\/2027/,
-        /uzamili kwa wanafunzi wa kimataifa/,
-        /ufadhili wa 25%/,
-        /€1,272 kwa muhula/,
-        /inahusisha mihula minne ya kitaaluma/,
-        /kwa kuzingatia masharti/,
-        /Hakuna jumla ya ada ya programu/,
-        /shahada ya kwanza na malipo ya awali lazima zithibitishwe kwa programu iliyochaguliwa/,
+        /€1,254 kwa muhula/,
+        /ada za huduma za wanafunzi/,
+        /inahusu mihula minne ya masomo/,
+        /Muhula wa tano umeorodheshwa kuwa bila malipo/,
+        /muda wa ziada baadaye hutozwa tofauti/,
+        /Thibitisha ustahiki wa programu uliyochagua/,
       ],
-      scholarship: /ufadhili wa 25%.*Masharti.*thibitisha matumizi yake/s,
+      scholarship: /ufadhili wa 25%.*Thibitisha ustahiki wa programu.*ada ya masomo inayolipwa/s,
+      amount: "€1,254",
     },
   }[locale];
   assert.deepEqual(await dialog.locator("li").allTextContents(), expected.areas);
   const fee = await dialog.locator("section").nth(1).innerText();
   for (const pattern of expected.fee) assert.match(fee, pattern);
-  assert.deepEqual(fee.match(/€[\d,]+/g), ["€1,272"]);
+  assert.ok(fee.includes(expected.amount));
   assert.match(await dialog.locator("section").last().innerText(), expected.scholarship);
-  assert.equal(await dialog.locator("section a, table").count(), 0);
+  assert.equal(await dialog.locator("section a, table").count(), 3);
 }
 
 async function assertCiuModal(dialog, locale) {
@@ -797,8 +820,16 @@ async function assertCiuModal(dialog, locale) {
   assert.doesNotMatch(text, /[€£$]\s*\d|IELTS|TOEFL/);
 }
 
+async function openCatalogueExamples(section) {
+  const disclosure = section.locator("details");
+  if ((await disclosure.count()) && !(await disclosure.evaluate((element) => element.open))) {
+    await disclosure.locator("summary").click();
+  }
+}
+
 async function checkCiuCatalogue(page, baseUrl, locale) {
   const section = page.locator('[data-university-examples="cyprus-international-university"]');
+  await openCatalogueExamples(section);
   const expected = {
     en: {
       heading: /Catalogue examples — availability unconfirmed/,
@@ -858,11 +889,11 @@ async function checkCiuCatalogue(page, baseUrl, locale) {
     },
   }[locale];
   assert.match(await section.getByRole("heading", { level: 2 }).innerText(), expected.heading);
-  assert.equal(await section.locator("li").count(), 38);
+  assert.equal(await section.locator("li").count(), 33);
   for (const [level, count] of [
-    ["Bachelor's", 24],
-    ["Master's", 8],
-    ["PhD", 6],
+    ["Bachelor's", 21],
+    ["Master's", 7],
+    ["PhD", 5],
   ]) {
     assert.equal(await section.locator(`[data-example-level="${level}"] li`).count(), count);
   }
@@ -883,19 +914,16 @@ async function checkCiuCatalogue(page, baseUrl, locale) {
     assert.deepEqual(
       [...new Set(names)].sort(),
       [
-        "Business Administration",
         "International Business",
         "Accounting and Finance",
         "Marketing",
         "Human Resource Management",
         "Economics",
-        "Computer Engineering",
         "Software Engineering",
         "Civil Engineering",
         "Electrical and Electronic Engineering",
         "Mechanical Engineering",
         "Information Technology",
-        "Nursing",
         "Pharmacy",
         "Physiotherapy and Rehabilitation",
         "Nutrition and Dietetics",
@@ -916,7 +944,7 @@ async function checkCiuCatalogue(page, baseUrl, locale) {
   }
   const filters = page.locator("main select");
   await filters.nth(1).selectOption("Master's");
-  assert.equal(await section.locator("li").count(), 8);
+  assert.equal(await section.locator("li").count(), 7);
   assert.ok((await section.locator("li").allTextContents()).includes(expected.master));
   await filters.nth(0).selectOption("Computer Science & IT");
   assert.equal(await section.locator("li").count(), 1);
@@ -930,21 +958,22 @@ async function checkCiuCatalogue(page, baseUrl, locale) {
   assert.equal(await section.locator("li").count(), 1);
   await filters.nth(0).selectOption("");
   await filters.nth(1).selectOption("PhD");
-  assert.equal(await section.locator("li").count(), 6);
+  assert.equal(await section.locator("li").count(), 5);
   assert.ok((await section.locator("li").allTextContents()).includes(expected.phd));
   await filters.nth(1).selectOption("Foundation");
   assert.equal(await section.locator("li").count(), 0);
   await filters.nth(1).selectOption("Bachelor's");
   await filters.nth(0).selectOption("Health Sciences & Nursing");
-  assert.equal(await section.locator("li").count(), 4);
+  assert.equal(await section.locator("li").count(), 3);
   await filters.nth(2).selectOption("oth-regensburg");
   assert.equal(await section.count(), 0);
   await filters.nth(1).selectOption("Master's");
   assert.equal(await page.locator("main article.card-light").count(), 1);
 
   await gotoReady(page, `${baseUrl}/courses`);
-  assert.equal(await page.locator("main article.card-light").count(), 3);
-  assert.equal(await section.locator("li").count(), 38);
+  assert.equal(await page.locator("main article.card-light").count(), catalogueCourses.length);
+  assert.equal(await section.locator("li").count(), 33);
+  await openCatalogueExamples(section);
   await page.setViewportSize({ width: 320, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   for (const level of ["Bachelor's", "Master's", "PhD"]) {
@@ -973,43 +1002,21 @@ async function assertNeuModal(dialog, locale) {
     await dialog.locator('a[href="/courses?university=near-east-university"]').count(),
     1,
   );
+  assert.equal(
+    await dialog.locator('a[href="https://neu.edu.tr/students/scholarships/?lang=en"]').count(),
+    1,
+  );
+  const university = catalogueUniversities.find((entry) => entry.slug === "near-east-university");
+  assert.ok(university?.feeInfo && university.scholarship);
+  const localized = localizeTree(locale, university);
   const text = await dialog.innerText();
-  assert.match(text, /2026\/2027/);
-  assert.match(text, /50\s*%|%50/);
-  const patterns = {
-    en: [
-      /Unlisted scholarship figures are not zero/,
-      /Pharmacy has a special scholarship listed without a tuition figure/,
-      /availability and language of instruction vary/,
-      /deposit and payment schedule remain unconfirmed/,
-      /excluding Medicine and Dentistry/,
-    ],
-    tr: [
-      /Listelenmeyen burslu tutarlar sıfır değildir/,
-      /Eczacılık.*özel burs/,
-      /eğitim dili değişir/,
-      /depozito ve ödeme takvimi teyit edilmemiştir/,
-      /Tıp ve Diş Hekimliği hariç/,
-    ],
-    fr: [
-      /montants avec bourse non indiqués ne sont pas nuls/,
-      /bourse spéciale.*pharmacie/,
-      /langue d’enseignement varient/,
-      /dépôt initial et l’échéancier restent non confirmés/,
-      /hors médecine et dentisterie/,
-    ],
-    sw: [
-      /Kiasi cha ufadhili kisichoorodheshwa si sifuri/,
-      /Famasia ina ufadhili maalumu/,
-      /lugha ya kufundishia hutofautiana/,
-      /Amana ya awali na ratiba ya malipo bado hazijathibitishwa/,
-      /isipokuwa Udaktari na Udaktari wa Meno/,
-    ],
-  }[locale];
-  for (const pattern of patterns) assert.match(text, pattern);
+  assert.ok(text.includes(localized.feeInfo.summary));
+  assert.ok(text.includes(localized.scholarship.summary));
+  assert.doesNotMatch(text, /2026\/2027|50\s*%|%50/);
 }
 
 async function assertNeuCatalogue(section, locale) {
+  await openCatalogueExamples(section);
   assert.equal(await section.locator("li").count(), 31);
   assert.equal(await section.locator('[data-example-level="unassigned"]').count(), 1);
   const feeCards = section.locator("[data-fee-programme]");
@@ -1197,9 +1204,9 @@ async function checkNeuCatalogue(page, baseUrl, locale) {
   assert.equal(await section.locator("li").count(), 31);
   assert.equal(
     await page.locator('[data-university-examples="cyprus-international-university"] li').count(),
-    38,
+    33,
   );
-  assert.equal(await page.locator("main article.card-light").count(), 3);
+  assert.equal(await page.locator("main article.card-light").count(), catalogueCourses.length);
   await filters.nth(2).selectOption("oth-regensburg");
   assert.equal(await section.count(), 0);
   assert.equal(await page.locator("main article.card-light").count(), 1);
@@ -1249,6 +1256,7 @@ async function checkFloridaCatalogue(page, baseUrl, locale) {
   const slug = "florida-international-university";
   await gotoReady(page, `${baseUrl}/courses?university=${slug}`);
   const section = page.locator(`[data-university-examples="${slug}"]`);
+  await openCatalogueExamples(section);
   assert.equal(await section.locator("li").count(), 23);
   assert.equal(await section.locator('[data-example-level="Bachelor\'s"] li').count(), 14);
   assert.equal(await section.locator('[data-example-level="unassigned"] li').count(), 9);
@@ -1400,7 +1408,7 @@ async function checkFloridaCatalogue(page, baseUrl, locale) {
   await assertApplicationAuthGate(page, baseUrl, `/application?university=${slug}`);
   await gotoReady(page, `${baseUrl}/courses`);
   assert.equal(await section.locator("li").count(), 23);
-  assert.equal(await page.locator("main article.card-light").count(), 3);
+  assert.equal(await page.locator("main article.card-light").count(), catalogueCourses.length);
   await filters.nth(2).selectOption("final-international-university");
   assert.equal(await section.count(), 0);
 }
@@ -1540,67 +1548,47 @@ async function checkScholarshipDirectory(page, baseUrl) {
   const labels = {
     en: {
       awards: ["International Student Scholarship", "Academic Scholarship"],
-      confirmed: "Confirmed current",
-      official: "Official information; current availability unconfirmed",
-      awaiting: "Awaiting verification",
       emptyHeading: "No scholarship information matches these filters",
       clear: "Clear filters",
       levels: "All study levels",
       allTypes: "All types",
       found: "scholarship listings",
       uokDeadline: "18 September 2026",
-      fiuAmount: "$4,000–$24,000",
+      pastAward: "This published award cycle has ended",
       bursaryType: "Bursary",
-      sunderlandAmount: "£1,000",
-      reviewedDate: "25 October 2026",
     },
     tr: {
       awards: ["Uluslararası Öğrenci Bursu", "Akademik Başarı Bursu"],
-      confirmed: "Güncel olduğu teyit edildi",
-      official: "Resmî bilgi; güncel uygunluk teyit edilmedi",
-      awaiting: "Doğrulama bekliyor",
       emptyHeading: "Bu filtrelerle eşleşen burs bilgisi yok",
       clear: "Filtreleri temizle",
       levels: "Tüm eğitim seviyeleri",
       allTypes: "Tüm türler",
       found: "burs kaydı",
       uokDeadline: "18 Eylül 2026",
-      fiuAmount: "4.000–24.000 ABD doları",
+      pastAward: "Yayımlanan burs dönemi sona erdi",
       bursaryType: "Karşılıksız eğitim desteği",
-      sunderlandAmount: "1.000 £",
-      reviewedDate: "25 Ekim 2026",
     },
     fr: {
       awards: ["Bourse pour étudiants internationaux", "Bourse au mérite académique"],
-      confirmed: "Confirmée en vigueur",
-      official: "Information officielle ; disponibilité actuelle non confirmée",
-      awaiting: "En attente de vérification",
       emptyHeading: "Aucune information sur les bourses ne correspond à ces filtres",
       clear: "Effacer les filtres",
       levels: "Tous les niveaux d’études",
       allTypes: "Tous les types",
       found: "fiches de bourses",
       uokDeadline: "18 septembre 2026",
-      fiuAmount: "4 000 à 24 000 $",
+      pastAward: "La campagne publiée est terminée",
       bursaryType: "Aide financière non remboursable",
-      sunderlandAmount: "1 000 £",
-      reviewedDate: "25 octobre 2026",
     },
     sw: {
       awards: ["Ufadhili kwa Wanafunzi wa Kimataifa", "Ufadhili wa Mafanikio ya Kitaaluma"],
-      confirmed: "Imethibitishwa kuwa ya sasa",
-      official: "Taarifa rasmi; upatikanaji wa sasa haujathibitishwa",
-      awaiting: "Inasubiri uthibitisho",
       emptyHeading: "Hakuna taarifa za ufadhili zinazolingana na vichujio hivi",
       clear: "Futa vichujio",
       levels: "Ngazi zote za masomo",
       allTypes: "Aina zote",
       found: "matangazo ya ufadhili",
       uokDeadline: "18 Septemba 2026",
-      fiuAmount: "Dola 4,000–24,000",
+      pastAward: "Kipindi cha tuzo kilichochapishwa kimeisha",
       bursaryType: "Ruzuku ya elimu",
-      sunderlandAmount: "£1,000",
-      reviewedDate: "25 Oktoba 2026",
     },
   };
 
@@ -1608,37 +1596,25 @@ async function checkScholarshipDirectory(page, baseUrl) {
     const copy = labels[code];
     await gotoReady(page, `${baseUrl}/scholarships`);
     await selectLanguage(page, language, code);
-    const cards = page.locator("main article[data-scholarship-status]");
+    const cards = page.locator("main article[data-scholarship-slug]");
     assert.equal(await cards.count(), 17, `${code} should render all scholarship records.`);
     assert.equal(
       await page.locator("main").getByText(copy.found, { exact: false }).count(),
       1,
       `${code} should show the scholarship record count.`,
     );
-    assert.equal(
-      await page.locator("main article[data-scholarship-status='confirmed-current']").count(),
-      2,
-    );
-    assert.equal(
-      await page
-        .locator("main article[data-scholarship-status='official-info-unconfirmed']")
-        .count(),
-      14,
-    );
-    assert.equal(
-      await page.locator("main article[data-scholarship-status='awaiting-verification']").count(),
-      1,
+    assert.equal(await page.locator("main [data-scholarship-status]").count(), 0);
+    assert.doesNotMatch(
+      await page.locator("main").innerText(),
+      /awaiting verification|awaiting confirmation|official information; current availability unconfirmed/i,
     );
     for (const [index, slug] of [
       "ciu-international-undergraduate-tuition-scholarship",
       "ciu-undergraduate-academic-merit-scholarship",
     ].entries()) {
       const ciuCard = page.locator(`main article[data-scholarship-slug='${slug}']`);
-      assert.equal(await ciuCard.getAttribute("data-scholarship-status"), "confirmed-current");
-      assert.equal(await ciuCard.getAttribute("data-scholarship-source-reviewed-at"), "2026-10-25");
       assert.ok((await ciuCard.innerText()).includes(copy.awards[index]));
-      assert.ok((await ciuCard.innerText()).includes(copy.reviewedDate));
-      assert.match(await ciuCard.innerText(), new RegExp(copy.confirmed));
+      if (index === 0) assert.match(await ciuCard.innerText(), /50\s*%|%50/);
     }
     for (const card of await cards.all()) {
       const universitySlug = await card.getAttribute("data-scholarship-university");
@@ -1648,11 +1624,6 @@ async function checkScholarshipDirectory(page, baseUrl) {
       });
       assert.equal(await apply.getAttribute("href"), `/application?university=${universitySlug}`);
       assert.match(await apply.getAttribute("class"), /\bbtn-primary\b/);
-      assert.equal(
-        await card.locator('a[href^="https://"]:not([href^="https://wa.me/"])').count(),
-        0,
-        `${code} cards must keep users on FranklyEdu rather than link out to the university scholarship page.`,
-      );
       const enquiry = card.locator('a[href^="https://wa.me/"]');
       assert.match(
         await enquiry.innerText(),
@@ -1662,44 +1633,45 @@ async function checkScholarshipDirectory(page, baseUrl) {
     const neuCard = page.locator(
       "main article[data-scholarship-slug='neu-international-undergraduate-scholarship']",
     );
-    assert.equal(await neuCard.getAttribute("data-scholarship-status"), "awaiting-verification");
-    assert.match(await neuCard.innerText(), new RegExp(copy.awaiting));
-    assert.match(await neuCard.innerText(), /50/);
+    assert.match(
+      await neuCard.innerText(),
+      /Scholarship opportunities available|Burs olanakları mevcut|possibilités de bourses existent|Fursa za ufadhili wa masomo zinapatikana/i,
+    );
+    assert.doesNotMatch(await neuCard.innerText(), /50\s*%|%50/);
     const kyreniaCard = page.locator(
       "main article[data-scholarship-slug='kyrenia-2026-27-international-graduate-scholarship']",
     );
-    assert.equal(
-      await kyreniaCard.getAttribute("data-scholarship-status"),
-      "official-info-unconfirmed",
-    );
     assert.ok((await kyreniaCard.innerText()).includes(copy.uokDeadline));
-    assert.match(await kyreniaCard.innerText(), new RegExp(copy.official));
+    const kyreniaText = await kyreniaCard.innerText();
+    assert.ok(
+      kyreniaText.includes(copy.pastAward),
+      `${code} should explain that the published award cycle has ended: ${kyreniaText}`,
+    );
+    assert.doesNotMatch(
+      await kyreniaCard.innerText(),
+      /awaiting verification|pending verification/i,
+    );
     const fiuCard = page.locator(
       "main article[data-scholarship-slug='fiu-gold-and-blue-scholarship']",
     );
-    assert.ok((await fiuCard.innerText()).includes(copy.fiuAmount));
-    assert.match(await fiuCard.innerText(), new RegExp(copy.official));
+    assert.doesNotMatch(await fiuCard.innerText(), /\$4,000|4\.000|4 000/);
     const sunderlandCard = page.locator(
       "main article[data-scholarship-slug='sunderland-journey-award-2028-29']",
     );
-    assert.equal(
-      await sunderlandCard.getAttribute("data-scholarship-status"),
-      "official-info-unconfirmed",
-    );
-    assert.ok((await sunderlandCard.innerText()).includes(copy.sunderlandAmount));
     assert.match(await sunderlandCard.innerText(), new RegExp(copy.bursaryType));
-    assert.match(await sunderlandCard.innerText(), /www\.sunderland\.ac\.uk/);
+    assert.doesNotMatch(await sunderlandCard.innerText(), /£1,000|1\.000 £|1 000 £/);
+    assert.equal(
+      await sunderlandCard.locator('a[href*="sunderland.ac.uk"]').count(),
+      1,
+      `${code} should retain the official Sunderland scholarship source.`,
+    );
 
     const filters = page.locator("main select");
     assert.equal(await filters.count(), 3);
     await filters.nth(0).selectOption("near-east-university");
     await filters.nth(1).selectOption("Bachelor's");
     await filters.nth(2).selectOption("scholarship");
-    assert.equal(
-      await cards.count(),
-      1,
-      `${code} filters should include awaiting-verification records.`,
-    );
+    assert.equal(await cards.count(), 1, `${code} filters should include scholarship records.`);
     assert.match(page.url(), /university=near-east-university/);
     assert.match(page.url(), /level=Bachelor(?:%27|')s/);
     assert.match(page.url(), /type=scholarship/);
@@ -2870,26 +2842,12 @@ async function runSmokeTests() {
       await page.setViewportSize({ width: 1440, height: 1000 });
 
       await gotoReady(page, `${baseUrl}/scholarships`);
-      const scholarshipCards = page.locator("main article[data-scholarship-status]");
+      const scholarshipCards = page.locator("main article[data-scholarship-slug]");
       assert.equal(await scholarshipCards.count(), 17);
       assert.equal(
-        await page.locator("main article[data-scholarship-status='confirmed-current']").count(),
-        2,
-      );
-      assert.equal(
-        await page
-          .locator("main article[data-scholarship-status='official-info-unconfirmed']")
-          .count(),
-        14,
-      );
-      assert.equal(
-        await page.locator("main article[data-scholarship-status='awaiting-verification']").count(),
-        1,
-      );
-      assert.equal(
-        await scholarshipCards.locator('a[href^="https://"]:not([href^="https://wa.me/"])').count(),
+        await page.locator("main [data-scholarship-status]").count(),
         0,
-        `${locale} scholarship cards must not link out to external scholarship pages.`,
+        `${locale} scholarship cards must not expose internal editorial statuses.`,
       );
     }
 
@@ -3443,12 +3401,6 @@ async function runSmokeTests() {
         assert.match(await enquiry.getAttribute("href"), /^https:\/\/wa\.me\//);
         assert.match(await enquiry.getAttribute("class"), /\bbtn-outline-dark\b/);
       }
-      const summaryText = {
-        en: "Ask us for current admissions information for this institution.",
-        tr: "Bu kurumun güncel kabul bilgileri için bize danışın.",
-        fr: "Contactez-nous pour obtenir les informations actuelles sur les admissions de cet établissement.",
-        sw: "Wasiliana nasi kupata taarifa za sasa za udahili katika taasisi hii.",
-      }[locale];
       const localizedLocation = (university) =>
         university.slug === "cyprus-international-university"
           ? {
@@ -3619,7 +3571,13 @@ async function runSmokeTests() {
         );
         assert.ok(
           await detailsDialog
-            .getByText(university.summary?.[locale] ?? summaryText, { exact: true })
+            .getByText(
+              localizeTree(
+                locale,
+                catalogueUniversities.find((entry) => entry.slug === university.slug),
+              ).summary,
+              { exact: true },
+            )
             .count(),
         );
         await assertUniversityActions(detailsDialog, university);
@@ -3631,7 +3589,8 @@ async function runSmokeTests() {
         );
         assert.equal(
           await detailsDialog.locator("li").count(),
-          university.studyAreaCount ?? 0,
+          catalogueUniversities.find((entry) => entry.slug === university.slug).studyAreas
+            ?.length ?? 0,
           `${locale} modal must show only supplied or sourced study areas.`,
         );
         const modalText = await detailsDialog.innerText();
@@ -3927,15 +3886,15 @@ async function runSmokeTests() {
         assert.equal(await page.locator("main select").nth(2).inputValue(), slug);
         assert.equal(
           await page.locator("main article.card-light").count(),
-          slug === "oth-regensburg" ? 1 : 0,
+          catalogueCourses.filter((course) => course.universitySlug === slug).length,
           `${locale} View Courses must show only published programmes for that university.`,
         );
         if (["cyprus-international-university", "near-east-university"].includes(slug)) {
           assert.equal(
             await page.locator("[data-university-examples] li").count(),
-            slug === "near-east-university" ? 31 : 38,
+            slug === "near-east-university" ? 31 : 33,
           );
-        } else if (slug !== "oth-regensburg") {
+        } else if (!catalogueCourses.some((course) => course.universitySlug === slug)) {
           assert.ok(
             (await page.locator("main").innerText()).includes(
               {
@@ -4031,8 +3990,8 @@ async function runSmokeTests() {
       const courseCards = page.locator("main article.card-light");
       assert.equal(
         await courseCards.count(),
-        3,
-        `${locale} must show the three programme records.`,
+        catalogueCourses.length,
+        `${locale} must show all published programme records.`,
       );
       for (const title of expectedCourseTitles) {
         const card = courseCards.filter({ has: page.getByRole("heading", { name: title }) });
@@ -4155,8 +4114,10 @@ async function runSmokeTests() {
         .selectOption("hof-university-of-applied-sciences");
       assert.equal(
         await courseCards.count(),
-        1,
-        `${locale} university filter must show the matching Hof programme only.`,
+        catalogueCourses.filter(
+          (course) => course.universitySlug === "hof-university-of-applied-sciences",
+        ).length,
+        `${locale} university filter must show only matching Hof programmes.`,
       );
       await page.setViewportSize({ width: 320, height: 844 });
       const courseLayout = await page.evaluate(() => ({
@@ -4379,11 +4340,17 @@ async function runSmokeTests() {
     console.log("All production-readiness smoke tests passed with zero browser errors.");
   } finally {
     if (browser) await browser.close();
-    if (server) await server.close();
+    if (server) {
+      await server.ws.close();
+      server.httpServer.closeAllConnections?.();
+      await server.close();
+    }
   }
 }
 
-runSmokeTests().catch((error) => {
-  console.error("Production-readiness test suite failed:", error);
-  process.exitCode = 1;
-});
+runSmokeTests()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error("Production-readiness test suite failed:", error);
+    process.exit(1);
+  });
