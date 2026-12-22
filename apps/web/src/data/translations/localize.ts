@@ -2,6 +2,97 @@ import type { Locale } from "@/lib/locale";
 
 const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = {
   tr: {
+    "Business and Maritime Management": "İşletme ve Denizcilik Yönetimi",
+    "Engineering and Informatics": "Mühendislik ve Bilişim",
+    "View unconfirmed programme and fee examples":
+      "Teyit edilmemiş program ve ücret örneklerini görüntüleyin",
+    "Scholarship opportunities available — contact us to confirm eligibility and current awards.":
+      "Burs olanakları mevcut — uygunluğu ve güncel bursları teyit etmek için bize ulaşın.",
+    "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards.":
+      "Burs olanakları bulunabilir. Uygunluğu ve güncel bursları teyit etmek için bize ulaşın.",
+    "Contact us to confirm current award details.":
+      "Güncel burs ayrıntılarını teyit etmek için bize ulaşın.",
+    "Eligibility depends on the university, programme and intake. Contact us to confirm.":
+      "Uygunluk üniversiteye, programa ve döneme bağlıdır. Teyit etmek için bize ulaşın.",
+    "Coverage depends on the award. Contact us to confirm.":
+      "Kapsam bursa bağlıdır. Teyit etmek için bize ulaşın.",
+    "This published award cycle has ended. Contact us to ask about the next cycle.":
+      "Yayımlanan burs dönemi sona erdi. Sonraki dönem için bize ulaşın.",
+    "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards with Near East University.":
+      "Burs olanakları bulunabilir. Near East University ile uygunluğu ve güncel bursları teyit etmek için bize ulaşın.",
+    "The university’s 2026/2027 postgraduate listing publishes a 25% scholarship rate for international Master’s students. Confirm programme eligibility and payable tuition before applying.":
+      "Üniversitenin 2026/2027 lisansüstü listesinde uluslararası yüksek lisans öğrencileri için %25 burs oranı yayımlanmıştır. Başvurmadan önce programa uygunluğu ve ödenecek öğrenim ücretini teyit edin.",
+    "The 2026/2027 postgraduate listing gives €1,254 per semester for international students with the 25% scholarship; the stated price includes student service fees and covers four academic semesters. The fifth semester is listed as free, with later extensions charged separately. Confirm the selected programme’s eligibility and payable amount with the University of Kyrenia.":
+      "2026/2027 lisansüstü listesinde %25 burslu uluslararası öğrenciler için dönem başına €1.254 belirtilmiştir; belirtilen fiyata öğrenci hizmet ücretleri dahildir ve dört akademik dönemi kapsar. Beşinci dönem ücretsiz, sonraki uzatmalar ise ayrıca ücretlidir. Seçilen programın uygunluğunu ve ödenecek tutarı Girne Üniversitesi ile teyit edin.",
+    "Confirm the current curriculum and intake with the university.":
+      "Güncel müfredatı ve öğrenci alımını üniversiteyle teyit edin.",
+    "The official programme listing gives a two-year duration; confirm current intake and thesis options.":
+      "Resmî program listesinde süre iki yıl olarak belirtilmiştir; güncel öğrenci alımını ve tez seçeneklerini teyit edin.",
+    "The official programme listing gives a two-year duration; confirm current intake.":
+      "Resmî program listesinde süre iki yıl olarak belirtilmiştir; güncel öğrenci alımını teyit edin.",
+    "Listed in the official faculty programme catalogue; confirm current intake and curriculum.":
+      "Resmî fakülte program kataloğunda listelenmiştir; güncel öğrenci alımını ve müfredatı teyit edin.",
+    "The official postgraduate programme catalogue lists this subject at Master's level; confirm current intake and study options.":
+      "Resmî lisansüstü program kataloğu bu alanı yüksek lisans düzeyinde listeler; güncel öğrenci alımını ve seçenekleri teyit edin.",
+    "The available official course catalogue is for 2021/22; confirm the current curriculum and intake.":
+      "Mevcut resmî ders kataloğu 2021/22 dönemine aittir; güncel müfredatı ve öğrenci alımını teyit edin.",
+    "The official overview lists seven semesters; check the programme page for teaching language and current admission details.":
+      "Resmî genel bakışta yedi dönem belirtilmiştir; eğitim dili ve güncel kabul koşulları için program sayfasını inceleyin.",
+    "English in early semesters; German language study is part of the programme.":
+      "İlk dönemlerde İngilizce; program kapsamında Almanca eğitimi de bulunur.",
+    "OTH states German at A2 is required, with B2 expected by the practical-placement semester. Confirm the current language and admission requirements.":
+      "OTH, A2 düzeyinde Almanca gerektiğini ve uygulamalı dönem öncesinde B2 beklendiğini belirtir. Güncel dil ve kabul koşullarını teyit edin.",
+    "Pace lists this programme as not F-1 visa eligible. Confirm suitability for your immigration status with the university.":
+      "Pace bu programı F-1 vizesine uygun olmayan program olarak listeler. Göçmenlik durumunuza uygunluğunu üniversiteyle teyit edin.",
+    "Full-time programme; confirm language and professional recognition with EHS.":
+      "Tam zamanlı programdır; eğitim dilini ve mesleki denkliği EHS ile doğrulayın.",
+    German: "Almanca",
+    English: "İngilizce",
+    "Social Work": "Sosyal Hizmet",
+    "Social Management": "Sosyal Yönetim",
+    "EUL describes free education or grants for qualifying international students from low- or lower-middle-income countries, with a quota of five students per country.":
+      "Avrupa Lefke Üniversitesi, düşük veya düşük-orta gelirli ülkelerden uygun uluslararası öğrenciler için ücretsiz eğitim veya hibeler ve ülke başına beş öğrencilik kota açıklamaktadır.",
+    "Confirm teaching language and professional recognition with the university before applying.":
+      "Başvurmadan önce eğitim dilini ve mesleki denkliği üniversiteyle doğrulayın.",
+    "International undergraduate applicants; confirm eligibility, programme-specific payable tuition and conditions with CIU.":
+      "Uluslararası lisans başvuru sahipleri; uygunluğu, programa özgü ödenecek öğrenim ücretini ve koşulları UKÜ ile teyit edin.",
+    "Confirm the current award coverage and conditions with EUL.":
+      "Güncel burs kapsamını ve koşullarını Avrupa Lefke Üniversitesi ile doğrulayın.",
+    "The listed deadline has passed. Confirm the next application cycle and its conditions with FIU.":
+      "Belirtilen son başvuru tarihi geçti. Bir sonraki başvuru dönemini ve koşullarını FIU ile doğrulayın.",
+    "Final International University in Kyrenia offers programmes in engineering, business, health, education and the arts.":
+      "Girne'deki Uluslararası Final Üniversitesi mühendislik, işletme, sağlık, eğitim ve sanat alanlarında programlar sunar.",
+    "Cyprus International University offers undergraduate and postgraduate study in Nicosia across fields from business and engineering to health and education.":
+      "Uluslararası Kıbrıs Üniversitesi, Lefkoşa'da işletme ve mühendislikten sağlık ve eğitime uzanan lisans ve lisansüstü programlar sunar.",
+    "The University of Kyrenia offers study in aviation, engineering, business and health, alongside postgraduate programmes.":
+      "Girne Üniversitesi havacılık, mühendislik, işletme ve sağlık alanlarının yanı sıra lisansüstü programlar sunar.",
+    "Near East University in Nicosia offers programmes across disciplines including health, engineering, business and architecture.":
+      "Lefkoşa'daki Yakın Doğu Üniversitesi sağlık, mühendislik, işletme ve mimarlık dahil çeşitli alanlarda programlar sunar.",
+    "Eastern Mediterranean University in Famagusta offers undergraduate and graduate study across faculties including business, engineering, health and the arts.":
+      "Gazimağusa'daki Doğu Akdeniz Üniversitesi işletme, mühendislik, sağlık ve sanat dahil birçok fakültede lisans ve lisansüstü eğitim sunar.",
+    "Girne American University offers programmes in business, engineering, health, architecture and tourism in Kyrenia.":
+      "Girne Amerikan Üniversitesi Girne'de işletme, mühendislik, sağlık, mimarlık ve turizm programları sunar.",
+    "The European University of Lefke brings together faculties in business, engineering, architecture, education and health sciences.":
+      "Avrupa Lefke Üniversitesi işletme, mühendislik, mimarlık, eğitim ve sağlık bilimleri fakültelerini bir araya getirir.",
+    "Cyprus Health and Social Sciences University offers health and social sciences programmes alongside business and postgraduate study.":
+      "Kıbrıs Sağlık ve Toplum Bilimleri Üniversitesi sağlık ve sosyal bilimlerin yanı sıra işletme ve lisansüstü programlar sunar.",
+    "Bahçeşehir Cyprus University offers programmes in business, engineering, architecture, law, education and tourism.":
+      "Bahçeşehir Kıbrıs Üniversitesi işletme, mühendislik, mimarlık, hukuk, eğitim ve turizm programları sunar.",
+    "Florida International University in Miami offers undergraduate and graduate degrees across business, technology, health and the arts.":
+      "Miami'deki Florida International University işletme, teknoloji, sağlık ve sanat alanlarında lisans ve lisansüstü eğitim sunar.",
+    "The University of Memphis offers undergraduate and graduate study in Tennessee, including programmes in computer science.":
+      "University of Memphis, Tennessee'de bilgisayar bilimi dahil lisans ve lisansüstü programlar sunar.",
+    "Pace University offers undergraduate and graduate programmes across its New York City and Westchester campuses.":
+      "Pace University New York City ve Westchester kampüslerinde lisans ve lisansüstü programlar sunar.",
+    "The University of Sunderland offers undergraduate and postgraduate study across fields including computing, business and health.":
+      "University of Sunderland bilişim, işletme ve sağlık dahil alanlarda lisans ve lisansüstü eğitim sunar.",
+    "Hof University of Applied Sciences offers programmes in computer science and nursing alongside other applied disciplines.":
+      "Hof Uygulamalı Bilimler Üniversitesi bilgisayar bilimi ve hemşirelik dahil uygulamalı alanlarda programlar sunar.",
+    "OTH Regensburg offers applied study across engineering, business, computing, architecture and health.":
+      "OTH Regensburg mühendislik, işletme, bilişim, mimarlık ve sağlık alanlarında uygulamalı eğitim sunar.",
+    "Evangelische Hochschule Dresden focuses on social work, education and nursing, with full-time and work-integrated study options.":
+      "Evangelische Hochschule Dresden sosyal hizmet, eğitim ve hemşireliğe odaklanır; tam zamanlı ve çalışma ile bütünleşik eğitim seçenekleri sunar.",
+    Turkish: "Türkçe",
     "Admissions document guidance — confirm with the university":
       "Başvuru belgesi rehberi — üniversiteyle teyit edin",
     "Computing and Engineering": "Bilişim ve Mühendislik",
@@ -52,8 +143,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Total including VAT/administrative fee": "KDV/idari ücret dahil toplam",
     "No scholarship figure listed": "Burslu tutar listelenmemiş",
     "Special scholarship listed; figure not supplied": "Özel burs listelenmiş; tutar sağlanmamış",
-    "Selected programmes from the supplied NEU 2026/2027 schedule are shown on View Courses, separating annual tuition before scholarship, the listed scholarship figure and total including VAT/administrative fee. Unlisted scholarship figures are not zero; Pharmacy has a special scholarship listed without a tuition figure. Programme availability and language of instruction vary and require confirmation. The initial deposit and payment schedule remain unconfirmed; contact FranklyEdu to confirm payable fees with NEU.":
-      "Sağlanan NEU 2026/2027 çizelgesindeki seçili programlar Programları Gör bölümünde gösterilir; burs öncesi yıllık öğrenim ücreti, listelenen burslu tutar ve KDV/idari ücret dahil toplam ayrı tutulur. Listelenmeyen burslu tutarlar sıfır değildir; Eczacılık için burslu öğrenim tutarı verilmeden özel burs listelenmiştir. Programların açık olması ve eğitim dili değişir, teyit gerektirir. İlk depozito ve ödeme takvimi teyit edilmemiştir; ödenecek ücretleri NEU ile teyit etmek için FranklyEdu ile iletişime geçin.",
+    "Tuition and scholarship amounts vary by programme. Confirm current availability, payable tuition, additional fees and the initial payment directly with Near East University.":
+      "Öğrenim ücreti ve burs miktarları programa göre değişir. Güncel uygunluğu, ödenecek öğrenim ücretini, ek ücretleri ve ilk ödemeyi doğrudan Yakın Doğu Üniversitesi ile teyit edin.",
     "NEU catalogue examples supplied by Frank, not confirmed current programme-level records. Programme availability and language of instruction vary and must be confirmed with NEU. Duration, intake, programme-specific requirements and current fees require confirmation. Named examples have no confirmed level assignment and are shown only when no study-level filter is selected.":
       "Frank'ın sağladığı NEU katalog örnekleridir; teyit edilmiş güncel program kayıtları değildir. Programların açık olması ve eğitim dili değişir ve NEU ile teyit edilmelidir. Süre, öğrenci alımı, programa özgü koşullar ve güncel ücretler teyit gerektirir. İsimli örneklerin teyit edilmiş seviye ataması yoktur; yalnızca eğitim seviyesi filtresi seçilmediğinde gösterilir.",
     "Supplied level coverage: Associate degree, Bachelor’s, Master’s and PhD. No named Associate degree, Master’s or PhD offerings are confirmed here; no named example is assigned to a level.":
@@ -426,8 +517,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "50%–100% of tuition": "Öğrenim ücretinin %50–%100'ü",
     "CIU states that all international undergraduate students are granted this tuition scholarship. Confirm programme-specific payable tuition and conditions with CIU.":
       "CIU, tüm uluslararası lisans öğrencilerine bu öğrenim bursunun verildiğini belirtir. Programa özgü ödenecek öğrenim ücretini ve koşulları CIU ile teyit edin.",
-    "Prospective undergraduate students may apply based on academic merit. CIU determines the award; confirm current eligibility and conditions with the university.":
-      "Aday lisans öğrencileri akademik başarıya göre başvurabilir. Ödülü CIU belirler; güncel uygunluk ve koşulları üniversiteyle teyit edin.",
+    "Prospective undergraduates may apply based on academic merit; CIU determines awards. Confirm current conditions.":
+      "Aday lisans öğrencileri akademik başarıya göre başvurabilir; bursları CIU belirler. Güncel koşulları teyit edin.",
     "International scholarship information": "Uluslararası burs bilgileri",
     "University scholarship information": "Üniversite burs bilgileri",
     "Browse scholarship information published by universities. Each listing is labelled as confirmed current, official information with availability unconfirmed, or awaiting verification. Unconfirmed entries are not offers of an open award.":
@@ -1141,6 +1232,102 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Kampüs yakınındaki öğrenci yurtları ve kiralık konutlar, yatırım amaçlı gayrimenkullerden ayrı tutulur.",
   },
   fr: {
+    "Business and Maritime Management": "Gestion des affaires et maritime",
+    "Engineering and Informatics": "Ingénierie et informatique",
+    "View unconfirmed programme and fee examples":
+      "Voir les exemples de formations et de frais non confirmés",
+    "Scholarship opportunities available — contact us to confirm eligibility and current awards.":
+      "Des possibilités de bourses existent — contactez-nous pour confirmer l’admissibilité et les bourses actuelles.",
+    "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards.":
+      "Des possibilités de bourses peuvent exister. Contactez-nous pour confirmer l’admissibilité et les bourses actuelles.",
+    "Tuition fees only.": "Frais de scolarité uniquement.",
+    "Eligibility varies by programme and intake; contact us to confirm.":
+      "L’admissibilité varie selon le programme et la rentrée ; contactez-nous pour confirmation.",
+    "Coverage varies by award; contact us to confirm.":
+      "La couverture varie selon la bourse ; contactez-nous pour confirmation.",
+    "Contact us to confirm current award details.":
+      "Contactez-nous pour confirmer les détails des bourses actuelles.",
+    "Eligibility depends on the university, programme and intake. Contact us to confirm.":
+      "L’admissibilité dépend de l’université, du programme et de la rentrée. Contactez-nous pour confirmation.",
+    "Coverage depends on the award. Contact us to confirm.":
+      "La couverture dépend de la bourse. Contactez-nous pour confirmation.",
+    "This published award cycle has ended. Contact us to ask about the next cycle.":
+      "La campagne publiée est terminée. Contactez-nous pour connaître la prochaine.",
+    "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards with Near East University.":
+      "Des possibilités de bourses peuvent exister. Contactez-nous pour confirmer l’admissibilité et les bourses actuelles auprès de Near East University.",
+    "The university’s 2026/2027 postgraduate listing publishes a 25% scholarship rate for international Master’s students. Confirm programme eligibility and payable tuition before applying.":
+      "La liste de troisième cycle 2026/2027 de l’université indique une bourse de 25 % pour les étudiants internationaux de master. Confirmez l’admissibilité au programme et les frais à payer avant de postuler.",
+    "The 2026/2027 postgraduate listing gives €1,254 per semester for international students with the 25% scholarship; the stated price includes student service fees and covers four academic semesters. The fifth semester is listed as free, with later extensions charged separately. Confirm the selected programme’s eligibility and payable amount with the University of Kyrenia.":
+      "La liste de troisième cycle 2026/2027 indique 1 254 € par semestre pour les étudiants internationaux bénéficiant de la bourse de 25 % ; le prix comprend les frais de services étudiants et couvre quatre semestres universitaires. Le cinquième semestre est indiqué comme gratuit ; les prolongations ultérieures sont facturées séparément. Confirmez auprès de l’Université de Kyrenia l’admissibilité au programme et le montant à payer.",
+    "Confirm the current curriculum and intake with the university.":
+      "Confirmez auprès de l’université le programme d’études et la rentrée actuels.",
+    "The official programme listing gives a two-year duration; confirm current intake and thesis options.":
+      "La liste officielle indique une durée de deux ans ; confirmez la rentrée et les options de mémoire actuelles.",
+    "The official programme listing gives a two-year duration; confirm current intake.":
+      "La liste officielle indique une durée de deux ans ; confirmez la rentrée actuelle.",
+    "Listed in the official faculty programme catalogue; confirm current intake and curriculum.":
+      "Répertorié dans le catalogue officiel de la faculté ; confirmez la rentrée et le programme actuels.",
+    "The official postgraduate programme catalogue lists this subject at Master's level; confirm current intake and study options.":
+      "Le catalogue officiel des programmes de troisième cycle répertorie cette formation au niveau master ; confirmez la rentrée et les options actuelles.",
+    "The available official course catalogue is for 2021/22; confirm the current curriculum and intake.":
+      "Le catalogue officiel disponible date de 2021/2022 ; confirmez le programme et la rentrée actuels.",
+    "The official overview lists seven semesters; check the programme page for teaching language and current admission details.":
+      "La présentation officielle indique sept semestres ; consultez la page du programme pour la langue d’enseignement et les conditions d’admission actuelles.",
+    "English in early semesters; German language study is part of the programme.":
+      "Anglais durant les premiers semestres ; l’apprentissage de l’allemand fait partie du programme.",
+    "OTH states German at A2 is required, with B2 expected by the practical-placement semester. Confirm the current language and admission requirements.":
+      "OTH indique qu’un niveau A2 en allemand est requis et qu’un niveau B2 est attendu avant le semestre de stage pratique. Confirmez les exigences actuelles de langue et d’admission.",
+    "Pace lists this programme as not F-1 visa eligible. Confirm suitability for your immigration status with the university.":
+      "Pace indique que ce programme n’est pas admissible au visa F-1. Confirmez auprès de l’université sa compatibilité avec votre statut d’immigration.",
+    "Full-time programme; confirm language and professional recognition with EHS.":
+      "Formation à temps plein ; confirmez la langue et la reconnaissance professionnelle auprès d’EHS.",
+    German: "Allemand",
+    English: "Anglais",
+    "Social Work": "Travail social",
+    "Social Management": "Gestion sociale",
+    "EUL describes free education or grants for qualifying international students from low- or lower-middle-income countries, with a quota of five students per country.":
+      "EUL décrit des études gratuites ou des aides pour les étudiants internationaux admissibles de pays à revenu faible ou intermédiaire inférieur, avec un quota de cinq étudiants par pays.",
+    "Confirm teaching language and professional recognition with the university before applying.":
+      "Avant de postuler, confirmez auprès de l’université la langue d’enseignement et la reconnaissance professionnelle.",
+    "International undergraduate applicants; confirm eligibility, programme-specific payable tuition and conditions with CIU.":
+      "Pour les candidats internationaux au premier cycle ; confirmez auprès de CIU l’admissibilité, les frais de scolarité à payer pour le programme et les conditions.",
+    "Confirm the current award coverage and conditions with EUL.":
+      "Confirmez auprès d’EUL la couverture et les conditions actuelles de la bourse.",
+    "The listed deadline has passed. Confirm the next application cycle and its conditions with FIU.":
+      "La date limite indiquée est passée. Confirmez auprès de FIU la prochaine campagne et ses conditions.",
+    "Final International University in Kyrenia offers programmes in engineering, business, health, education and the arts.":
+      "À Kyrenia, Final International University propose des formations en ingénierie, gestion, santé, éducation et arts.",
+    "Cyprus International University offers undergraduate and postgraduate study in Nicosia across fields from business and engineering to health and education.":
+      "À Nicosie, Cyprus International University propose des études de premier et deuxième cycles en gestion, ingénierie, santé et éducation.",
+    "The University of Kyrenia offers study in aviation, engineering, business and health, alongside postgraduate programmes.":
+      "L’Université de Kyrenia propose des études en aviation, ingénierie, gestion et santé ainsi que des programmes de troisième cycle.",
+    "Near East University in Nicosia offers programmes across disciplines including health, engineering, business and architecture.":
+      "À Nicosie, Near East University propose des formations en santé, ingénierie, gestion et architecture.",
+    "Eastern Mediterranean University in Famagusta offers undergraduate and graduate study across faculties including business, engineering, health and the arts.":
+      "À Famagouste, Eastern Mediterranean University propose des études de premier et deuxième cycles en gestion, ingénierie, santé et arts.",
+    "Girne American University offers programmes in business, engineering, health, architecture and tourism in Kyrenia.":
+      "À Kyrenia, Girne American University propose des formations en gestion, ingénierie, santé, architecture et tourisme.",
+    "The European University of Lefke brings together faculties in business, engineering, architecture, education and health sciences.":
+      "European University of Lefke réunit des facultés de gestion, ingénierie, architecture, éducation et sciences de la santé.",
+    "Cyprus Health and Social Sciences University offers health and social sciences programmes alongside business and postgraduate study.":
+      "Cyprus Health and Social Sciences University propose des formations en santé, sciences sociales et gestion, ainsi que des études supérieures.",
+    "Bahçeşehir Cyprus University offers programmes in business, engineering, architecture, law, education and tourism.":
+      "Bahçeşehir Cyprus University propose des formations en gestion, ingénierie, architecture, droit, éducation et tourisme.",
+    "Florida International University in Miami offers undergraduate and graduate degrees across business, technology, health and the arts.":
+      "À Miami, Florida International University propose des diplômes de premier et deuxième cycles en gestion, technologie, santé et arts.",
+    "The University of Memphis offers undergraduate and graduate study in Tennessee, including programmes in computer science.":
+      "Au Tennessee, University of Memphis propose des études de premier et deuxième cycles, notamment en informatique.",
+    "Pace University offers undergraduate and graduate programmes across its New York City and Westchester campuses.":
+      "Pace University propose des formations de premier et deuxième cycles sur ses campus de New York et de Westchester.",
+    "The University of Sunderland offers undergraduate and postgraduate study across fields including computing, business and health.":
+      "University of Sunderland propose des études de premier et deuxième cycles notamment en informatique, gestion et santé.",
+    "Hof University of Applied Sciences offers programmes in computer science and nursing alongside other applied disciplines.":
+      "Hof University of Applied Sciences propose des formations en informatique et soins infirmiers parmi d’autres disciplines appliquées.",
+    "OTH Regensburg offers applied study across engineering, business, computing, architecture and health.":
+      "OTH Regensburg propose des études appliquées en ingénierie, gestion, informatique, architecture et santé.",
+    "Evangelische Hochschule Dresden focuses on social work, education and nursing, with full-time and work-integrated study options.":
+      "Evangelische Hochschule Dresden se concentre sur le travail social, l’éducation et les soins infirmiers, à temps plein ou en parallèle d’une activité professionnelle.",
+    Turkish: "Turc",
     "Admissions document guidance — confirm with the university":
       "Documents de candidature — à confirmer auprès de l’université",
     "Computing and Engineering": "Informatique et ingénierie",
@@ -1192,8 +1379,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "No scholarship figure listed": "Aucun montant avec bourse indiqué",
     "Special scholarship listed; figure not supplied":
       "Bourse spéciale indiquée ; montant non communiqué",
-    "Selected programmes from the supplied NEU 2026/2027 schedule are shown on View Courses, separating annual tuition before scholarship, the listed scholarship figure and total including VAT/administrative fee. Unlisted scholarship figures are not zero; Pharmacy has a special scholarship listed without a tuition figure. Programme availability and language of instruction vary and require confirmation. The initial deposit and payment schedule remain unconfirmed; contact FranklyEdu to confirm payable fees with NEU.":
-      "Les formations sélectionnées du barème NEU 2026/2027 communiqué figurent dans Voir les formations, en distinguant les frais de scolarité annuels avant bourse, le montant indiqué avec bourse et le total incluant TVA/frais administratifs. Les montants avec bourse non indiqués ne sont pas nuls ; une bourse spéciale est indiquée en pharmacie sans montant de scolarité avec bourse. La disponibilité et la langue d’enseignement varient et sont à confirmer. Le dépôt initial et l’échéancier restent non confirmés ; contactez FranklyEdu pour confirmer les frais à payer auprès de NEU.",
+    "Tuition and scholarship amounts vary by programme. Confirm current availability, payable tuition, additional fees and the initial payment directly with Near East University.":
+      "Les frais de scolarité et les bourses varient selon le programme. Confirmez directement auprès de Near East University la disponibilité actuelle, les frais à payer, les frais supplémentaires et le premier paiement.",
     "NEU catalogue examples supplied by Frank, not confirmed current programme-level records. Programme availability and language of instruction vary and must be confirmed with NEU. Duration, intake, programme-specific requirements and current fees require confirmation. Named examples have no confirmed level assignment and are shown only when no study-level filter is selected.":
       "Exemples du catalogue NEU communiqués par Frank, et non des fiches de formations actuelles confirmées. La disponibilité et la langue d’enseignement varient et doivent être confirmées auprès de NEU. Durée, rentrée, conditions propres aux formations et frais actuels sont à confirmer. Aucun niveau n’est confirmé pour les exemples nommés ; ils ne sont affichés que sans filtre de niveau d’études.",
     "Supplied level coverage: Associate degree, Bachelor’s, Master’s and PhD. No named Associate degree, Master’s or PhD offerings are confirmed here; no named example is assigned to a level.":
@@ -1605,8 +1792,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "50%–100% of tuition": "50 % à 100 % des frais de scolarité",
     "CIU states that all international undergraduate students are granted this tuition scholarship. Confirm programme-specific payable tuition and conditions with CIU.":
       "CIU indique que tous les étudiants internationaux de premier cycle bénéficient de cette bourse sur les frais de scolarité. Confirmez auprès de CIU les frais dus et conditions propres à la formation.",
-    "Prospective undergraduate students may apply based on academic merit. CIU determines the award; confirm current eligibility and conditions with the university.":
-      "Les futurs étudiants de premier cycle peuvent candidater selon leur mérite académique. CIU détermine l’attribution ; confirmez les critères et conditions actuels auprès de l’université.",
+    "Prospective undergraduates may apply based on academic merit; CIU determines awards. Confirm current conditions.":
+      "Les candidats au premier cycle peuvent postuler selon leurs résultats scolaires ; CIU décide de l’attribution. Confirmez les conditions actuelles.",
     "The source does not specify what costs the award covers.":
       "La source ne précise pas les frais couverts par la bourse.",
     "Not confirmed": "Non confirmé",
@@ -2469,6 +2656,102 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Résidences et locations étudiantes près du campus, distinctes des biens d’investissement.",
   },
   sw: {
+    "Business and Maritime Management": "Usimamizi wa Biashara na Bahari",
+    "Engineering and Informatics": "Uhandisi na Informatika",
+    "View unconfirmed programme and fee examples":
+      "Tazama mifano ya programu na ada ambayo haijathibitishwa",
+    "Scholarship opportunities available — contact us to confirm eligibility and current awards.":
+      "Fursa za ufadhili wa masomo zinapatikana — wasiliana nasi kuthibitisha ustahiki na tuzo za sasa.",
+    "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards.":
+      "Fursa za ufadhili zinaweza kupatikana. Wasiliana nasi kuthibitisha ustahiki na tuzo za sasa.",
+    "Tuition fees only.": "Ada za masomo pekee.",
+    "Eligibility varies by programme and intake; contact us to confirm.":
+      "Ustahiki hutofautiana kulingana na programu na kipindi cha udahili; wasiliana nasi kuthibitisha.",
+    "Coverage varies by award; contact us to confirm.":
+      "Gharama zinazofunikwa hutofautiana kulingana na tuzo; wasiliana nasi kuthibitisha.",
+    "Contact us to confirm current award details.":
+      "Wasiliana nasi kuthibitisha maelezo ya tuzo za sasa.",
+    "Eligibility depends on the university, programme and intake. Contact us to confirm.":
+      "Ustahiki hutegemea chuo kikuu, programu na kipindi cha udahili. Wasiliana nasi kuthibitisha.",
+    "Coverage depends on the award. Contact us to confirm.":
+      "Gharama zinazofunikwa hutegemea tuzo. Wasiliana nasi kuthibitisha.",
+    "This published award cycle has ended. Contact us to ask about the next cycle.":
+      "Kipindi cha tuzo kilichochapishwa kimeisha. Wasiliana nasi kuulizia kipindi kijacho.",
+    "Scholarship opportunities may be available. Contact us to confirm eligibility and current awards with Near East University.":
+      "Fursa za ufadhili zinaweza kupatikana. Wasiliana nasi kuthibitisha ustahiki na tuzo za sasa na Near East University.",
+    "The university’s 2026/2027 postgraduate listing publishes a 25% scholarship rate for international Master’s students. Confirm programme eligibility and payable tuition before applying.":
+      "Orodha ya uzamili ya chuo ya 2026/2027 inaonyesha ufadhili wa 25% kwa wanafunzi wa kimataifa wa uzamili. Thibitisha ustahiki wa programu na ada ya masomo inayolipwa kabla ya kutuma maombi.",
+    "The 2026/2027 postgraduate listing gives €1,254 per semester for international students with the 25% scholarship; the stated price includes student service fees and covers four academic semesters. The fifth semester is listed as free, with later extensions charged separately. Confirm the selected programme’s eligibility and payable amount with the University of Kyrenia.":
+      "Orodha ya uzamili ya 2026/2027 inaonyesha €1,254 kwa muhula kwa wanafunzi wa kimataifa wenye ufadhili wa 25%; bei iliyotajwa inajumuisha ada za huduma za wanafunzi na inahusu mihula minne ya masomo. Muhula wa tano umeorodheshwa kuwa bila malipo, na muda wa ziada baadaye hutozwa tofauti. Thibitisha ustahiki wa programu uliyochagua na kiasi cha kulipa na University of Kyrenia.",
+    "Confirm the current curriculum and intake with the university.":
+      "Thibitisha mtaala na udahili wa sasa na chuo kikuu.",
+    "The official programme listing gives a two-year duration; confirm current intake and thesis options.":
+      "Orodha rasmi ya programu inaonyesha muda wa miaka miwili; thibitisha udahili wa sasa na chaguo za tasnifu.",
+    "The official programme listing gives a two-year duration; confirm current intake.":
+      "Orodha rasmi ya programu inaonyesha muda wa miaka miwili; thibitisha udahili wa sasa.",
+    "Listed in the official faculty programme catalogue; confirm current intake and curriculum.":
+      "Imeorodheshwa katika katalogi rasmi ya programu za kitivo; thibitisha udahili na mtaala wa sasa.",
+    "The official postgraduate programme catalogue lists this subject at Master's level; confirm current intake and study options.":
+      "Katalogi rasmi ya programu za uzamili inaorodhesha somo hili katika kiwango cha uzamili; thibitisha udahili na chaguo za masomo za sasa.",
+    "The available official course catalogue is for 2021/22; confirm the current curriculum and intake.":
+      "Katalogi rasmi ya kozi inayopatikana ni ya 2021/22; thibitisha mtaala na udahili wa sasa.",
+    "The official overview lists seven semesters; check the programme page for teaching language and current admission details.":
+      "Muhtasari rasmi unaonyesha mihula saba; angalia ukurasa wa programu kwa lugha ya kufundishia na maelezo ya sasa ya udahili.",
+    "English in early semesters; German language study is part of the programme.":
+      "Kiingereza katika mihula ya mwanzo; kujifunza Kijerumani ni sehemu ya programu.",
+    "OTH states German at A2 is required, with B2 expected by the practical-placement semester. Confirm the current language and admission requirements.":
+      "OTH inasema Kijerumani cha kiwango cha A2 kinahitajika, na B2 kinatarajiwa kabla ya muhula wa mafunzo kwa vitendo. Thibitisha masharti ya sasa ya lugha na udahili.",
+    "Pace lists this programme as not F-1 visa eligible. Confirm suitability for your immigration status with the university.":
+      "Pace inaorodhesha programu hii kuwa haistahiki visa ya F-1. Thibitisha na chuo kikuu kama inafaa hali yako ya uhamiaji.",
+    "Full-time programme; confirm language and professional recognition with EHS.":
+      "Programu ya muda wote; thibitisha lugha na utambuzi wa kitaaluma na EHS.",
+    German: "Kijerumani",
+    English: "Kiingereza",
+    "Social Work": "Kazi za Jamii",
+    "Social Management": "Usimamizi wa Jamii",
+    "EUL describes free education or grants for qualifying international students from low- or lower-middle-income countries, with a quota of five students per country.":
+      "EUL inaeleza kuhusu elimu bila malipo au ruzuku kwa wanafunzi wa kimataifa wanaostahili kutoka nchi zenye kipato cha chini au cha kati cha chini, kwa nafasi tano kwa kila nchi.",
+    "Confirm teaching language and professional recognition with the university before applying.":
+      "Kabla ya kutuma maombi, thibitisha lugha ya kufundishia na utambuzi wa kitaaluma na chuo kikuu.",
+    "International undergraduate applicants; confirm eligibility, programme-specific payable tuition and conditions with CIU.":
+      "Kwa waombaji wa kimataifa wa shahada ya kwanza; thibitisha ustahiki, ada za masomo za programu na masharti na CIU.",
+    "Confirm the current award coverage and conditions with EUL.":
+      "Thibitisha na EUL gharama zinazofunikwa na masharti ya sasa ya tuzo.",
+    "The listed deadline has passed. Confirm the next application cycle and its conditions with FIU.":
+      "Tarehe ya mwisho iliyoonyeshwa imepita. Thibitisha na FIU kipindi kijacho cha maombi na masharti yake.",
+    "Final International University in Kyrenia offers programmes in engineering, business, health, education and the arts.":
+      "Final International University huko Kyrenia hutoa programu za uhandisi, biashara, afya, elimu na sanaa.",
+    "Cyprus International University offers undergraduate and postgraduate study in Nicosia across fields from business and engineering to health and education.":
+      "Cyprus International University huko Nicosia hutoa shahada za awali na za uzamili katika biashara, uhandisi, afya na elimu.",
+    "The University of Kyrenia offers study in aviation, engineering, business and health, alongside postgraduate programmes.":
+      "University of Kyrenia hutoa masomo ya anga, uhandisi, biashara na afya pamoja na programu za uzamili.",
+    "Near East University in Nicosia offers programmes across disciplines including health, engineering, business and architecture.":
+      "Near East University huko Nicosia hutoa programu katika afya, uhandisi, biashara na usanifu majengo.",
+    "Eastern Mediterranean University in Famagusta offers undergraduate and graduate study across faculties including business, engineering, health and the arts.":
+      "Eastern Mediterranean University huko Famagusta hutoa shahada za awali na za uzamili katika biashara, uhandisi, afya na sanaa.",
+    "Girne American University offers programmes in business, engineering, health, architecture and tourism in Kyrenia.":
+      "Girne American University huko Kyrenia hutoa programu za biashara, uhandisi, afya, usanifu majengo na utalii.",
+    "The European University of Lefke brings together faculties in business, engineering, architecture, education and health sciences.":
+      "European University of Lefke ina vitivo vya biashara, uhandisi, usanifu majengo, elimu na sayansi za afya.",
+    "Cyprus Health and Social Sciences University offers health and social sciences programmes alongside business and postgraduate study.":
+      "Cyprus Health and Social Sciences University hutoa programu za afya, sayansi za jamii na biashara pamoja na masomo ya uzamili.",
+    "Bahçeşehir Cyprus University offers programmes in business, engineering, architecture, law, education and tourism.":
+      "Bahçeşehir Cyprus University hutoa programu za biashara, uhandisi, usanifu majengo, sheria, elimu na utalii.",
+    "Florida International University in Miami offers undergraduate and graduate degrees across business, technology, health and the arts.":
+      "Florida International University huko Miami hutoa shahada za awali na za uzamili katika biashara, teknolojia, afya na sanaa.",
+    "The University of Memphis offers undergraduate and graduate study in Tennessee, including programmes in computer science.":
+      "University of Memphis huko Tennessee hutoa shahada za awali na za uzamili, ikiwemo sayansi ya kompyuta.",
+    "Pace University offers undergraduate and graduate programmes across its New York City and Westchester campuses.":
+      "Pace University hutoa programu za shahada za awali na za uzamili katika kampasi zake za New York City na Westchester.",
+    "The University of Sunderland offers undergraduate and postgraduate study across fields including computing, business and health.":
+      "University of Sunderland hutoa masomo ya shahada za awali na za uzamili katika kompyuta, biashara na afya.",
+    "Hof University of Applied Sciences offers programmes in computer science and nursing alongside other applied disciplines.":
+      "Hof University of Applied Sciences hutoa programu za sayansi ya kompyuta na uuguzi pamoja na taaluma nyingine za vitendo.",
+    "OTH Regensburg offers applied study across engineering, business, computing, architecture and health.":
+      "OTH Regensburg hutoa masomo ya vitendo katika uhandisi, biashara, kompyuta, usanifu majengo na afya.",
+    "Evangelische Hochschule Dresden focuses on social work, education and nursing, with full-time and work-integrated study options.":
+      "Evangelische Hochschule Dresden hujikita katika kazi za kijamii, elimu na uuguzi, kwa masomo ya muda wote au yanayounganishwa na kazi.",
+    Turkish: "Kituruki",
     "Admissions document guidance — confirm with the university":
       "Mwongozo wa hati za udahili — thibitisha na chuo kikuu",
     "Computing and Engineering": "Kompyuta na Uhandisi",
@@ -2520,8 +2803,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "No scholarship figure listed": "Hakuna kiasi cha ufadhili kilichoorodheshwa",
     "Special scholarship listed; figure not supplied":
       "Ufadhili maalumu umeorodheshwa; kiasi hakijatolewa",
-    "Selected programmes from the supplied NEU 2026/2027 schedule are shown on View Courses, separating annual tuition before scholarship, the listed scholarship figure and total including VAT/administrative fee. Unlisted scholarship figures are not zero; Pharmacy has a special scholarship listed without a tuition figure. Programme availability and language of instruction vary and require confirmation. The initial deposit and payment schedule remain unconfirmed; contact FranklyEdu to confirm payable fees with NEU.":
-      "Programu zilizochaguliwa kutoka ratiba ya NEU 2026/2027 iliyotolewa zinaonyeshwa kwenye Angalia programu, zikitenganisha ada ya masomo ya mwaka kabla ya ufadhili, kiasi kilichoorodheshwa kwa ufadhili na jumla ikijumuisha VAT/ada ya utawala. Kiasi cha ufadhili kisichoorodheshwa si sifuri; Famasia ina ufadhili maalumu ulioorodheshwa bila kiasi cha ada ya masomo baada ya ufadhili. Upatikanaji wa programu na lugha ya kufundishia hutofautiana na vinahitaji uthibitisho. Amana ya awali na ratiba ya malipo bado hazijathibitishwa; wasiliana na FranklyEdu ili kuthibitisha ada zinazolipwa na NEU.",
+    "Tuition and scholarship amounts vary by programme. Confirm current availability, payable tuition, additional fees and the initial payment directly with Near East University.":
+      "Ada za masomo na ufadhili hutofautiana kulingana na programu. Thibitisha moja kwa moja na Near East University upatikanaji wa sasa, ada zinazolipwa, gharama za ziada na malipo ya awali.",
     "NEU catalogue examples supplied by Frank, not confirmed current programme-level records. Programme availability and language of instruction vary and must be confirmed with NEU. Duration, intake, programme-specific requirements and current fees require confirmation. Named examples have no confirmed level assignment and are shown only when no study-level filter is selected.":
       "Mifano ya katalogi ya NEU iliyotolewa na Frank, si rekodi za sasa za programu zilizothibitishwa. Upatikanaji wa programu na lugha ya kufundishia hutofautiana na lazima vithibitishwe na NEU. Muda, udahili, mahitaji ya kila programu na ada za sasa zinahitaji uthibitisho. Mifano yenye majina haina ngazi iliyothibitishwa na huonyeshwa tu wakati hakuna kichujio cha ngazi ya masomo kilichochaguliwa.",
     "Supplied level coverage: Associate degree, Bachelor’s, Master’s and PhD. No named Associate degree, Master’s or PhD offerings are confirmed here; no named example is assigned to a level.":
@@ -2933,8 +3216,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "50%–100% of tuition": "50%–100% ya ada ya masomo",
     "CIU states that all international undergraduate students are granted this tuition scholarship. Confirm programme-specific payable tuition and conditions with CIU.":
       "CIU inasema kuwa wanafunzi wote wa kimataifa wa shahada ya kwanza wanapewa ufadhili huu wa ada ya masomo. Thibitisha ada halisi ya programu na masharti na CIU.",
-    "Prospective undergraduate students may apply based on academic merit. CIU determines the award; confirm current eligibility and conditions with the university.":
-      "Wanafunzi watarajiwa wa shahada ya kwanza wanaweza kutuma maombi kwa kuzingatia ufaulu wa kitaaluma. CIU huamua tuzo; thibitisha ustahiki na masharti ya sasa na chuo.",
+    "Prospective undergraduates may apply based on academic merit; CIU determines awards. Confirm current conditions.":
+      "Waombaji wa shahada ya kwanza wanaweza kutuma maombi kwa kuzingatia matokeo ya kitaaluma; CIU huamua tuzo. Thibitisha masharti ya sasa.",
     "The source does not specify what costs the award covers.":
       "Chanzo hakijabainisha gharama zinazolipiwa na ufadhili huu.",
     "Not confirmed": "Haijathibitishwa",

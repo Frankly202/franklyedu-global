@@ -22,7 +22,7 @@ export const Route = createFileRoute("/scholarships")({
   head: () =>
     pageMeta(
       "Scholarships",
-      "Browse university scholarship information by verification status. Unconfirmed listings are not offers of open awards; confirm current terms with each institution.",
+      "Explore university scholarship opportunities. Confirm eligibility, current awards and deadlines with each institution.",
       { path: "/scholarships" },
     ),
   component: ScholarshipsPage,
@@ -43,8 +43,6 @@ function ScholarshipsPage() {
     ),
   );
   const levels = [...new Set(scholarships.flatMap((scholarship) => scholarship.levels))];
-  const dateLocale = { en: "en-GB", tr: "tr-TR", fr: "fr-FR", sw: "sw-KE" }[locale];
-
   return (
     <>
       <PageHero
@@ -128,13 +126,14 @@ function ScholarshipsPage() {
                 (candidate) => candidate.slug === award.universitySlug,
               );
               if (!institution) return null;
+              const detailsConfirmed = award.currentStatus === "confirmed-current";
+              const deadlinePassed =
+                award.deadlineAt !== undefined && Date.parse(award.deadlineAt) < Date.now();
               return (
                 <article
                   key={award.slug}
                   data-scholarship-slug={award.slug}
                   data-scholarship-university={award.universitySlug}
-                  data-scholarship-status={award.currentStatus}
-                  data-scholarship-source-reviewed-at={award.sourceReviewedAt}
                   className="card-light flex min-w-0 flex-col p-5 sm:p-6"
                 >
                   <p className="eyebrow text-[0.7rem] text-sky">
@@ -142,25 +141,14 @@ function ScholarshipsPage() {
                   </p>
                   <h2 className="mt-2 text-xl font-semibold leading-snug">{award.awardName}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{institution.name}</p>
-                  <p
-                    className={`mt-2 inline-flex self-start rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      award.currentStatus === "confirmed-current"
-                        ? "bg-sky/10 text-navy"
-                        : "bg-amber-100 text-amber-950"
-                    }`}
-                  >
-                    {award.currentStatus === "confirmed-current"
-                      ? education.scholarships.confirmedCurrent
-                      : award.currentStatus === "official-info-unconfirmed"
-                        ? education.scholarships.officialInfoUnconfirmed
-                        : education.scholarships.awaitingVerification}
-                  </p>
-                  {award.statusNote && (
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {localizeText(locale, award.statusNote)}
+                  {deadlinePassed || !detailsConfirmed ? (
+                    <p className="mt-3 border-l-2 border-sky pl-3 text-sm leading-relaxed text-navy">
+                      {deadlinePassed
+                        ? education.scholarships.pastAwardCycleMessage
+                        : education.scholarships.opportunityMessage}
                     </p>
-                  )}
-                  <dl className="mt-4 grid min-w-0 gap-3 text-sm">
+                  ) : null}
+                  <dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 text-sm min-[360px]:grid-cols-2">
                     <div>
                       <dt className="text-muted-foreground">{education.scholarships.typeLabel}</dt>
                       <dd className="font-medium">
@@ -176,21 +164,9 @@ function ScholarshipsPage() {
                         {education.scholarships.amountLabel}
                       </dt>
                       <dd className="break-words font-medium">
-                        {award.amount
+                        {detailsConfirmed && award.amount
                           ? localizeText(locale, award.amount)
-                          : education.scholarships.amountNotPublished}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">
-                        {education.scholarships.coverageLabel}
-                      </dt>
-                      <dd className="break-words">
-                        {award.coverageBasis === "tuition-only"
-                          ? education.scholarships.tuitionOnly
-                          : award.coverageBasis === "tuition-and-living-costs"
-                            ? education.scholarships.tuitionAndLiving
-                            : education.scholarships.coverageUnspecified}
+                          : education.scholarships.amountNeedsConfirmation}
                       </dd>
                     </div>
                     <div>
@@ -205,9 +181,27 @@ function ScholarshipsPage() {
                     </div>
                     <div>
                       <dt className="text-muted-foreground">
+                        {education.scholarships.coverageLabel}
+                      </dt>
+                      <dd className="break-words">
+                        {detailsConfirmed
+                          ? award.coverageBasis === "tuition-only"
+                            ? education.scholarships.tuitionOnly
+                            : award.coverageBasis === "tuition-and-living-costs"
+                              ? education.scholarships.tuitionAndLiving
+                              : education.scholarships.coverageUnspecified
+                          : education.scholarships.coverageNeedsConfirmation}
+                      </dd>
+                    </div>
+                    <div className="min-w-0 min-[360px]:col-span-2">
+                      <dt className="text-muted-foreground">
                         {education.scholarships.eligibilityLabel}
                       </dt>
-                      <dd className="break-words leading-relaxed">{award.eligibility}</dd>
+                      <dd className="break-words leading-relaxed">
+                        {detailsConfirmed
+                          ? award.eligibility
+                          : education.scholarships.eligibilityNeedsConfirmation}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">
@@ -216,35 +210,20 @@ function ScholarshipsPage() {
                       <dd>
                         {award.deadline
                           ? localizeText(locale, award.deadline)
-                          : award.currentStatus === "awaiting-verification"
-                            ? education.scholarships.deadlineUnconfirmed
-                            : education.scholarships.deadlineNotPublished}
+                          : education.scholarships.deadlineNotPublished}
                       </dd>
                     </div>
-                    {award.officialSource && (
-                      <div>
-                        <dt className="text-muted-foreground">
-                          {education.scholarships.sourceLabel}
-                        </dt>
-                        <dd className="break-all">{new URL(award.officialSource).hostname}</dd>
-                      </div>
-                    )}
-                    {award.sourceReviewedAt && (
-                      <div>
-                        <dt className="text-muted-foreground">
-                          {award.currentStatus === "confirmed-current"
-                            ? education.scholarships.verifiedLabel
-                            : education.scholarships.sourceReviewedLabel}
-                        </dt>
-                        <dd>
-                          {new Intl.DateTimeFormat(dateLocale, {
-                            dateStyle: "long",
-                            timeZone: "UTC",
-                          }).format(new Date(`${award.sourceReviewedAt}T00:00:00Z`))}
-                        </dd>
-                      </div>
-                    )}
                   </dl>
+                  {award.officialSource ? (
+                    <a
+                      href={award.officialSource}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 text-sm font-semibold text-navy underline underline-offset-4"
+                    >
+                      {education.scholarships.sourceLabel}
+                    </a>
+                  ) : null}
                   <div className="mt-auto flex flex-wrap gap-2 pt-5">
                     <Link
                       to="/application"
