@@ -257,6 +257,12 @@ async function run() {
     await page.waitForURL((u) => u.pathname === "/portal", { timeout: 15_000 });
     await page.waitForSelector("[data-student-portal-workspace]");
     await page.waitForSelector("[data-portal-overview]");
+    assert.ok(
+      await page
+        .locator("[data-student-portal-sidebar]")
+        .getByText("FranklyEdu", { exact: true })
+        .isVisible(),
+    );
     assert.equal(await page.locator("footer").count(), 0, "Portal shell must hide public footer");
 
     // 2a. Already-authenticated /login CTA points to /portal, and non-enrolled /participant redirects to /portal/referrals

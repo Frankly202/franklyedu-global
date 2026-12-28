@@ -1,5 +1,5 @@
 /**
- * Central content and data configuration for Frankedu Global.
+ * Central content and data configuration for FranklyEdu Global.
  * Contains university information, service offerings, and supported destinations.
  */
 
@@ -1480,7 +1480,7 @@ export const courses: Course[] = [
     admissionsUrl:
       "https://www.hof-university.com/studying-at-hof-university/application-and-admission.html",
     frankeduDeadline:
-      "Frankedu document-sharing deadline: 15 November 2026. This is a preparation target set by Frankedu, not a confirmed Hof application deadline.",
+      "FranklyEdu document-sharing deadline: 15 November 2026. This is a preparation target set by FranklyEdu, not a confirmed Hof application deadline.",
   },
   {
     slug: "advanced-nursing-practice-oth-regensburg",
@@ -1958,7 +1958,7 @@ export interface PropertyDetail {
 
 export const aboutContent = {
   mission:
-    "Frankedu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.",
+    "FranklyEdu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.",
   office: "Lefkoşa, North Cyprus",
   values: [
     {

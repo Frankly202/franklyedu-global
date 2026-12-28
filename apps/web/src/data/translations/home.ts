@@ -73,7 +73,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
       titleHighlight: "your next decision.",
       subhead: "Study options • Property information • Digital services",
       description:
-        "Frankedu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.",
+        "FranklyEdu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.",
       applyCta: "Start Application",
       whatsappCta: "Chat on WhatsApp",
       search: {
@@ -158,7 +158,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
       eyebrow: "Get in touch",
       title: "Have a question about your next step?",
       subtitle:
-        "Contact Frankedu Global to discuss study information, real estate enquiries, or digital services.",
+        "Contact FranklyEdu Global to discuss study information, real estate enquiries, or digital services.",
       whatsappCta: "Chat on WhatsApp",
       consultationCta: "Contact us",
       applyCta: "Contact us",
@@ -171,7 +171,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
       titleHighlight: "açık bilgiler.",
       subhead: "Eğitim seçenekleri • Gayrimenkul bilgileri • Dijital hizmetler",
       description:
-        "Frankedu Global; öğrencilere, ailelere ve müşterilere eğitim seçenekleri, gayrimenkul bilgileri ve dijital hizmetler hakkında bilgi edinme konusunda yardımcı olur.",
+        "FranklyEdu Global; öğrencilere, ailelere ve müşterilere eğitim seçenekleri, gayrimenkul bilgileri ve dijital hizmetler hakkında bilgi edinme konusunda yardımcı olur.",
       applyCta: "Başvuru Yap",
       whatsappCta: "WhatsApp'tan Yazın",
       search: {
@@ -254,7 +254,7 @@ export const homeTranslations: Record<"en" | "tr", HomeTranslation> = {
       eyebrow: "İletişim",
       title: "Bir sonraki adımınız hakkında sorunuz mu var?",
       subtitle:
-        "Eğitim bilgileri, gayrimenkul danışmanlığı veya dijital hizmetler hakkında Frankedu Global ile iletişime geçin.",
+        "Eğitim bilgileri, gayrimenkul danışmanlığı veya dijital hizmetler hakkında FranklyEdu Global ile iletişime geçin.",
       whatsappCta: "WhatsApp ile İletişim",
       consultationCta: "Bize ulaşın",
       applyCta: "Bize ulaşın",

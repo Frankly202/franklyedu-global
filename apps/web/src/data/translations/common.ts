@@ -172,13 +172,13 @@ export const commonTranslations: Record<"en" | "tr", CommonTranslation> = {
       availableFrom: "Available",
       whatsappMessages: {
         course: (title, university) =>
-          `Hello Frankedu Global, I'd like to ask about ${title} at ${university}.`,
+          `Hello FranklyEdu Global, I'd like to ask about ${title} at ${university}.`,
         university: (name) =>
-          `Hello Frankedu Global, I'd like to ask about current admissions information at ${name}.`,
+          `Hello FranklyEdu Global, I'd like to ask about current admissions information at ${name}.`,
         listing: (title) =>
-          `Hello Frankedu Global, I'm interested in "${title}". Could you share current information?`,
+          `Hello FranklyEdu Global, I'm interested in "${title}". Could you share current information?`,
         marketplace: (title) =>
-          `Hello Frankedu Global, I'm interested in "${title}" on the marketplace. Could you share more information?`,
+          `Hello FranklyEdu Global, I'm interested in "${title}" on the marketplace. Could you share more information?`,
       },
       specs: {
         degreeLevel: "Degree level",
@@ -193,11 +193,11 @@ export const commonTranslations: Record<"en" | "tr", CommonTranslation> = {
       },
     },
     whatsappCta: {
-      eyebrow: "Talk to Frankedu",
+      eyebrow: "Talk to FranklyEdu",
       titleLine1: "Not sure where to start?",
       titleLine2: "Let’s make a plan.",
       subtitle:
-        "Message Frankedu Global to ask about study information, property listings, or digital services.",
+        "Message FranklyEdu Global to ask about study information, property listings, or digital services.",
       button: "Chat on WhatsApp",
     },
     errors: {
@@ -279,13 +279,13 @@ export const commonTranslations: Record<"en" | "tr", CommonTranslation> = {
       availableFrom: "Müsaitlik:",
       whatsappMessages: {
         course: (title, university) =>
-          `Merhaba Frankedu Global, ${university} bünyesindeki ${title} programı hakkında bilgi almak istiyorum.`,
+          `Merhaba FranklyEdu Global, ${university} bünyesindeki ${title} programı hakkında bilgi almak istiyorum.`,
         university: (name) =>
-          `Merhaba Frankedu Global, ${name} kurumunun güncel kabul bilgileri hakkında bilgi almak istiyorum.`,
+          `Merhaba FranklyEdu Global, ${name} kurumunun güncel kabul bilgileri hakkında bilgi almak istiyorum.`,
         listing: (title) =>
-          `Merhaba Frankedu Global, "${title}" ilanıyla ilgileniyorum. Güncel bilgi alabilir miyim?`,
+          `Merhaba FranklyEdu Global, "${title}" ilanıyla ilgileniyorum. Güncel bilgi alabilir miyim?`,
         marketplace: (title) =>
-          `Merhaba Frankedu Global, pazaryerindeki "${title}" ilanıyla ilgileniyorum. Daha fazla bilgi alabilir miyim?`,
+          `Merhaba FranklyEdu Global, pazaryerindeki "${title}" ilanıyla ilgileniyorum. Daha fazla bilgi alabilir miyim?`,
       },
       specs: {
         degreeLevel: "Eğitim Seviyesi",
@@ -300,11 +300,11 @@ export const commonTranslations: Record<"en" | "tr", CommonTranslation> = {
       },
     },
     whatsappCta: {
-      eyebrow: "Frankedu ile Görüşün",
+      eyebrow: "FranklyEdu ile Görüşün",
       titleLine1: "Nereden başlayacağınızı",
       titleLine2: "birlikte planlayalım.",
       subtitle:
-        "Eğitim bilgileri, gayrimenkul ilanları veya dijital hizmetler hakkında Frankedu Global'e WhatsApp'tan yazın.",
+        "Eğitim bilgileri, gayrimenkul ilanları veya dijital hizmetler hakkında FranklyEdu Global'e WhatsApp'tan yazın.",
       button: "WhatsApp'tan Yazın",
     },
     errors: {

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/real-estate_/$slug")({
     throw redirect({ to: "/about", hash: "contact", replace: true });
   },
   head: ({ params }) =>
-    pageMeta("Real Estate", "Contact Frankedu Global for real estate enquiries.", {
+    pageMeta("Real Estate", "Contact FranklyEdu Global for real estate enquiries.", {
       path: `/real-estate/${params.slug}`,
       noindex: true,
     }),

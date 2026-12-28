@@ -241,7 +241,7 @@ export function AdminWorkspace({
               />
               <div className="flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
                 <div>
-                  <p className="eyebrow text-sky-contrast">Frankedu Global</p>
+                  <p className="eyebrow text-sky-contrast">FranklyEdu Global</p>
                   <h1
                     id="admin-overview-title"
                     className="mt-3 text-[clamp(2rem,5vw,3rem)] leading-[1.08] font-bold"

@@ -106,7 +106,7 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
       applyingTo: "Applying to",
       defaultSubtitle:
         "Complete four short steps to submit your application request and track updates in your Student Portal.",
-      whatsappIntro: "Hello Frankedu Global, I'd like guidance with my study application.",
+      whatsappIntro: "Hello FranklyEdu Global, I'd like guidance with my study application.",
       whatsappNotice:
         "Submitting saves your application request to your Student Portal with a tracking reference. Optional WhatsApp advisor follow-up is available after submission. Documents are not uploaded in this step.",
       steps: {
@@ -180,7 +180,7 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
       passwordPlaceholder: "Password",
       forgotPassword: "Forgot password?",
       submitBtn: "Log in (integration ready)",
-      newToBrand: "New to Frankedu?",
+      newToBrand: "New to FranklyEdu?",
       createAccount: "Create your account",
       previewDashboard: "Preview student dashboard →",
     },
@@ -209,7 +209,7 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
       applyingTo: "Başvurulan Kurum:",
       defaultSubtitle:
         "Başvuru talebinizi göndermek ve Öğrenci Portalınızdan takip etmek için dört kısa adımı tamamlayın.",
-      whatsappIntro: "Merhaba Frankedu Global, eğitim başvurum için rehberlik almak istiyorum.",
+      whatsappIntro: "Merhaba FranklyEdu Global, eğitim başvurum için rehberlik almak istiyorum.",
       whatsappNotice:
         "Gönderdiğinizde başvuru talebiniz bir takip referansıyla Öğrenci Portalınıza kaydedilir. İsteğe bağlı WhatsApp danışman takibi başvuru sonrasında sunulur. Bu adımda belge yüklenmez.",
       steps: {
@@ -283,7 +283,7 @@ export const portalTranslations: Record<"en" | "tr", PortalTranslation> = {
       passwordPlaceholder: "Şifre",
       forgotPassword: "Şifremi unuttum",
       submitBtn: "Giriş Yap (entegrasyona hazır)",
-      newToBrand: "Frankedu'da yeni misiniz?",
+      newToBrand: "FranklyEdu'da yeni misiniz?",
       createAccount: "Hesap oluşturun",
       previewDashboard: "Öğrenci panelini önizleyin →",
     },

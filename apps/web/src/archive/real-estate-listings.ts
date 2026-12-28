@@ -26,9 +26,9 @@ export const propertyDetails: PropertyDetail[] = [
   {
     slug: "sarcon-87-renovated-villa-north-cyprus",
     title: "Sarcon №87 Property Listing",
-    seoTitle: "Sarcon №87 Property Listing | Frankedu Global",
+    seoTitle: "Sarcon №87 Property Listing | FranklyEdu Global",
     seoDescription:
-      "View photographs associated with the Sarcon №87 property listing and contact Frankedu Global to ask about current details.",
+      "View photographs associated with the Sarcon №87 property listing and contact FranklyEdu Global to ask about current details.",
     eyebrow: "Sarcon №87 · Enquiry",
     reference: "Sarcon №87",
     propertyType: "Property listing",
@@ -88,7 +88,7 @@ export const propertyDetails: PropertyDetail[] = [
     contactEmail: "emmanuel@frankedu-global.com",
     contactPhone: "+90 548 850 4146",
     whatsappMessage:
-      'Hello Frankedu Global, I\'m interested in "Sarcon №87 Property Listing". Could you share current information?',
+      'Hello FranklyEdu Global, I\'m interested in "Sarcon №87 Property Listing". Could you share current information?',
   },
 ];
 

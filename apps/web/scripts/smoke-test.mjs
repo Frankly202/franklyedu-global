@@ -2493,29 +2493,29 @@ async function runSmokeTests() {
     console.log("Checking localized recovery screens remain gated and responsive...");
     const referralRouteTitles = {
       en: {
-        "/referrals/recovery": "Recover a Referral Programme Account | Frankedu Global",
-        "/referrals/recovery/reset": "Reset a Referral Programme Password | Frankedu Global",
-        "/participant": "Participant Dashboard | Frankedu Global",
-        "/participant/refer": "Refer a Student | Frankedu Global",
+        "/referrals/recovery": "Recover a Referral Programme Account | FranklyEdu Global",
+        "/referrals/recovery/reset": "Reset a Referral Programme Password | FranklyEdu Global",
+        "/participant": "Participant Dashboard | FranklyEdu Global",
+        "/participant/refer": "Refer a Student | FranklyEdu Global",
       },
       tr: {
-        "/referrals/recovery": "Tavsiye Programı Hesabını Kurtarın | Frankedu Global",
-        "/referrals/recovery/reset": "Tavsiye Programı Şifresini Sıfırlayın | Frankedu Global",
-        "/participant": "Katılımcı Paneli | Frankedu Global",
-        "/participant/refer": "Bir Öğrenciyi Tavsiye Edin | Frankedu Global",
+        "/referrals/recovery": "Tavsiye Programı Hesabını Kurtarın | FranklyEdu Global",
+        "/referrals/recovery/reset": "Tavsiye Programı Şifresini Sıfırlayın | FranklyEdu Global",
+        "/participant": "Katılımcı Paneli | FranklyEdu Global",
+        "/participant/refer": "Bir Öğrenciyi Tavsiye Edin | FranklyEdu Global",
       },
       fr: {
-        "/referrals/recovery": "Récupérer un compte de recommandation | Frankedu Global",
+        "/referrals/recovery": "Récupérer un compte de recommandation | FranklyEdu Global",
         "/referrals/recovery/reset":
-          "Réinitialiser un mot de passe de recommandation | Frankedu Global",
-        "/participant": "Tableau de bord participant | Frankedu Global",
-        "/participant/refer": "Recommander un étudiant | Frankedu Global",
+          "Réinitialiser un mot de passe de recommandation | FranklyEdu Global",
+        "/participant": "Tableau de bord participant | FranklyEdu Global",
+        "/participant/refer": "Recommander un étudiant | FranklyEdu Global",
       },
       sw: {
-        "/referrals/recovery": "Rejesha akaunti ya mpango wa rufaa | Frankedu Global",
-        "/referrals/recovery/reset": "Weka upya nenosiri la mpango wa rufaa | Frankedu Global",
-        "/participant": "Dashibodi ya mshiriki | Frankedu Global",
-        "/participant/refer": "Mrejelee mwanafunzi | Frankedu Global",
+        "/referrals/recovery": "Rejesha akaunti ya mpango wa rufaa | FranklyEdu Global",
+        "/referrals/recovery/reset": "Weka upya nenosiri la mpango wa rufaa | FranklyEdu Global",
+        "/participant": "Dashibodi ya mshiriki | FranklyEdu Global",
+        "/participant/refer": "Mrejelee mwanafunzi | FranklyEdu Global",
       },
     };
     for (const [locale, language, requestTitle, resetTitle] of [
@@ -2983,6 +2983,23 @@ async function runSmokeTests() {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await gotoReady(page, `${baseUrl}/`);
       await selectLanguage(page, languageName, locale);
+      assert.equal(
+        await page.locator("header [data-brand-wordmark]").locator("span").first().innerText(),
+        "FranklyEdu",
+        `${locale} header must show the correct brand name.`,
+      );
+      assert.match(await page.locator("footer").innerText(), /FranklyEdu Global/);
+      assert.match(await page.title(), /FranklyEdu Global/);
+      for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) {
+        assert.match(
+          (await page.locator(selector).getAttribute("content")) ?? "",
+          /FranklyEdu Global/,
+        );
+      }
+      assert.equal(
+        await page.locator('meta[property="og:site_name"]').getAttribute("content"),
+        "FranklyEdu Global",
+      );
       for (const width of [320, 390, 768, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         const layout = await page.evaluate(() => {
@@ -4004,7 +4021,7 @@ async function runSmokeTests() {
         assert.equal(
           await card.locator('a[href^="/application?course="]').count(),
           0,
-          `${locale} ${title} must not imply that Frankedu submits university applications.`,
+          `${locale} ${title} must not imply that FranklyEdu submits university applications.`,
         );
         assert.ok(
           await card
@@ -4032,7 +4049,7 @@ async function runSmokeTests() {
             sw: "15 Novemba 2026",
           }[locale],
         ),
-        `${locale} Hof card must distinguish Frankedu's document-sharing date.`,
+        `${locale} Hof card must distinguish FranklyEdu's document-sharing date.`,
       );
       assert.equal(
         await courseCards.locator('a[href^="/application?course="]').count(),

@@ -231,6 +231,7 @@ async function run() {
 
     // 4. Desktop sidebar collapse/expand + persistence
     const sidebar = page.locator("[data-participant-sidebar]");
+    assert.ok(await sidebar.getByText("FranklyEdu", { exact: true }).isVisible());
     assert.equal(await sidebar.getAttribute("data-collapsed"), "false");
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     assert.equal(await sidebar.getAttribute("data-collapsed"), "true");
