@@ -13,7 +13,7 @@ export const Route = createFileRoute("/about")({
   head: () =>
     pageMeta(
       "About and Contact",
-      "Learn about Frankedu Global and contact us about study information, property listings, or digital services.",
+      "Learn about FranklyEdu Global and contact us about study information, property listings, or digital services.",
       { path: "/about" },
     ),
   component: AboutPage,
@@ -46,7 +46,7 @@ function AboutPage() {
               <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border-2 border-white bg-navy shadow-panel">
                 <img
                   src={leadershipPhoto}
-                  alt="Portrait of a person at a desk with Frankedu Global branding"
+                  alt="Portrait of a person at a desk with FranklyEdu Global branding"
                   className="h-full w-full object-cover object-[center_20%]"
                   loading="lazy"
                 />
@@ -107,7 +107,7 @@ function AboutPage() {
                 href={whatsappLink(
                   localizeText(
                     locale,
-                    "Hello Frankedu Global, I'd like to learn more about your services.",
+                    "Hello FranklyEdu Global, I'd like to learn more about your services.",
                   ),
                 )}
                 target="_blank"

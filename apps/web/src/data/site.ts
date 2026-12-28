@@ -1,5 +1,5 @@
 /**
- * Central site configuration for Frankedu Global.
+ * Central site configuration for FranklyEdu Global.
  * Replace brand assets, navigation labels and contact details here.
  */
 import heroImage from "@/assets/background-photo.webp";
@@ -31,8 +31,8 @@ export interface NavItem {
 export const siteUrl = "https://franklyedu.com";
 
 export const brand = {
-  name: "Frankedu Global",
-  shortName: "Frankedu",
+  name: "FranklyEdu Global",
+  shortName: "FranklyEdu",
   /** Fallback single-letter mark if image logo cannot be rendered */
   mark: "F",
   tagline: "Your Future • Our Priority",
@@ -52,7 +52,7 @@ export const images = {
   hero: heroImage,
   heroMobile: heroMobileImage,
   heroAlt:
-    "Frankedu Global representative with international education and career planning materials",
+    "FranklyEdu Global representative with international education and career planning materials",
   heroWidth: 941,
   heroHeight: 1672,
 };
@@ -62,7 +62,7 @@ export const contact = {
   phone: "+90 548 850 4146",
   /** Digits only, international format — used to build the WhatsApp link. */
   whatsappNumber: "905488504146",
-  whatsappDefaultMessage: "Hello Frankedu Global, I'd like guidance on studying abroad.",
+  whatsappDefaultMessage: "Hello FranklyEdu Global, I'd like guidance on studying abroad.",
   address: "Lefkoşa, North Cyprus",
   /** Working hours unconfigured — will be supplied separately by management */
   hours: undefined as string | undefined,

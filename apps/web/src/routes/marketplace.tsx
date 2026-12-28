@@ -6,7 +6,7 @@ export const Route = createFileRoute("/marketplace")({
     throw redirect({ to: "/", replace: true });
   },
   head: () =>
-    pageMeta("Marketplace", "Frankedu Global study and support services.", {
+    pageMeta("Marketplace", "FranklyEdu Global study and support services.", {
       path: "/marketplace",
       noindex: true,
     }),

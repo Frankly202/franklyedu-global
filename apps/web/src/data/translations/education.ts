@@ -158,7 +158,7 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       applicationWindowLabel: "Application window",
       requirementsLabel: "Entry requirements",
       noticeLabel: "Information to confirm",
-      frankeduDeadlineLabel: "Frankedu document-sharing deadline",
+      frankeduDeadlineLabel: "FranklyEdu document-sharing deadline",
       disclaimerTitle: "Before you apply",
       disclaimer:
         "Programme details and admission decisions belong to each university and may change. This website does not submit an application. Visa decisions are made by the relevant authorities; admission, visas, professional recognition, employment, and job outcomes are not guaranteed. Confirm current requirements and fees with the university before applying.",
@@ -280,7 +280,7 @@ export const educationTranslations: Record<"en" | "tr", EducationTranslation> = 
       applicationWindowLabel: "Başvuru dönemi",
       requirementsLabel: "Kabul koşulları",
       noticeLabel: "Teyit edilmesi gereken bilgi",
-      frankeduDeadlineLabel: "Frankedu belge paylaşım son tarihi",
+      frankeduDeadlineLabel: "FranklyEdu belge paylaşım son tarihi",
       disclaimerTitle: "Başvurmadan önce",
       disclaimer:
         "Program ayrıntıları ve kabul kararları ilgili üniversiteye aittir ve değişebilir. Bu web sitesi başvuru göndermez. Vize kararları ilgili makamlarca verilir; kabul, vize, mesleki tanınma, iş veya istihdam sonucu garanti edilmez. Başvurmadan önce güncel koşulları ve ücretleri üniversiteden teyit edin.",

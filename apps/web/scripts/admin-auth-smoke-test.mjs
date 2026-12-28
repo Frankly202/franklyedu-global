@@ -512,6 +512,7 @@ async function run() {
       ]);
     await page.goto(`${reservedOrigin}/admin`, { waitUntil: "networkidle" });
     await page.waitForURL("**/admin/login");
+    assert.equal(await page.getByRole("link", { name: "FranklyEdu Global home" }).count(), 1);
     const login = async (password = "fixture-password") => {
       await page.getByLabel("Email").fill("fixture@example.test");
       await page.getByLabel("Password").fill(password);
@@ -568,6 +569,7 @@ async function run() {
     await login();
     await page.waitForURL((url) => url.pathname === "/admin");
     await page.getByRole("heading", { name: "Programme Overview" }).waitFor();
+    assert.ok(await page.getByText("FranklyEdu", { exact: true }).first().isVisible());
     await page.getByText("€340.00", { exact: true }).waitFor();
     await page.getByText("Referral Created", { exact: true }).waitFor();
     await page.goto(`${reservedOrigin}/admin/settings`, { waitUntil: "networkidle" });

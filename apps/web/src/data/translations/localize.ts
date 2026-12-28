@@ -297,7 +297,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Application window": "Başvuru dönemi",
     "Entry requirements": "Kabul koşulları",
     "Information to confirm": "Teyit edilmesi gereken bilgi",
-    "Frankedu document-sharing deadline": "Frankedu belge paylaşım son tarihi",
+    "FranklyEdu document-sharing deadline": "FranklyEdu belge paylaşım son tarihi",
     "Before you apply": "Başvurmadan önce",
     "Programme details and admission decisions belong to each university and may change. This website does not submit an application. Visa decisions are made by the relevant authorities; admission, visas, professional recognition, employment, and job outcomes are not guaranteed. Confirm current requirements and fees with the university before applying.":
       "Program ayrıntıları ve kabul kararları ilgili üniversiteye aittir ve değişebilir. Bu web sitesi başvuru göndermez. Vize kararları ilgili makamlarca verilir; kabul, vize, mesleki tanınma, iş veya istihdam sonucu garanti edilmez. Başvurmadan önce güncel koşulları ve ücretleri üniversiteden teyit edin.",
@@ -313,8 +313,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Hof'un genel dil kuralları: İngilizce programlarda TOEFL iBT 90 veya IELTS 6.5; Almanca programlarda B2 gerekir. Bu bilgiler söz konusu programın özel koşullarını doğrulamaz.",
     "The available official programme flyer is dated 2025, and the programme-specific page is currently unavailable. Confirm that the programme and Spring 2027 intake are open directly with Hof.":
       "Erişilebilen resmî program broşürü 2025 tarihlidir ve programa özel sayfa şu anda kullanılamamaktadır. Programın ve 2027 Bahar dönemi alımının açık olduğunu doğrudan Hof'tan teyit edin.",
-    "Frankedu document-sharing deadline: 15 November 2026. This is a preparation target set by Frankedu, not a confirmed Hof application deadline.":
-      "Frankedu belge paylaşım son tarihi: 15 Kasım 2026. Bu, Frankedu'nun belirlediği hazırlık hedefidir; Hof tarafından teyit edilmiş başvuru son tarihi değildir.",
+    "FranklyEdu document-sharing deadline: 15 November 2026. This is a preparation target set by FranklyEdu, not a confirmed Hof application deadline.":
+      "FranklyEdu belge paylaşım son tarihi: 15 Kasım 2026. Bu, FranklyEdu'nun belirlediği hazırlık hedefidir; Hof tarafından teyit edilmiş başvuru son tarihi değildir.",
     "3 theoretical study semesters; full-time": "3 teorik dönem; tam zamanlı",
     "A student-services contribution is payable at OTH; see the current fee schedule for the amount.":
       "OTH'ye öğrenci hizmetleri katkı payı ödenir; tutar için güncel ücret çizelgesine bakın.",
@@ -376,15 +376,15 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Eğitim seçenekleri, gayrimenkul ilanları ve dijital hizmetler hakkında bilgi.",
     "Ask us to confirm current details before making a decision.":
       "Karar vermeden önce güncel ayrıntıları teyit etmek için bize ulaşın.",
-    "Message Frankedu Global to ask about study information, property listings, or digital services.":
-      "Eğitim bilgileri, gayrimenkul ilanları veya dijital hizmetler hakkında Frankedu Global'e WhatsApp'tan yazın.",
+    "Message FranklyEdu Global to ask about study information, property listings, or digital services.":
+      "Eğitim bilgileri, gayrimenkul ilanları veya dijital hizmetler hakkında FranklyEdu Global'e WhatsApp'tan yazın.",
     "Education • Property • Digital Services": "Eğitim • Gayrimenkul • Dijital Hizmetler",
     "Clear information for": "Açık bilgiler",
     "your next decision.": "bir sonraki kararınız için.",
     "Study options • Property information • Digital services":
       "Eğitim seçenekleri • Gayrimenkul bilgileri • Dijital hizmetler",
-    "Frankedu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.":
-      "Frankedu Global; öğrencilere, ailelere ve müşterilere eğitim seçenekleri, gayrimenkul bilgileri ve dijital hizmetler hakkında bilinçli sorular sormalarında yardımcı olur.",
+    "FranklyEdu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.":
+      "FranklyEdu Global; öğrencilere, ailelere ve müşterilere eğitim seçenekleri, gayrimenkul bilgileri ve dijital hizmetler hakkında bilinçli sorular sormalarında yardımcı olur.",
     "Straightforward enquiries": "Açık ve doğrudan talepler",
     "Study options • Property information": "Eğitim seçenekleri • Gayrimenkul bilgileri",
     "Study, property, and digital enquiries.": "Eğitim, gayrimenkul ve dijital hizmet talepleri.",
@@ -427,11 +427,11 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Scope, availability, and pricing are discussed per enquiry.":
       "Kapsam, uygunluk ve fiyat her talep için ayrıca görüşülür.",
     "Sarcon №87 Property Listing": "Sarcon №87 Gayrimenkul İlanı",
-    "Sarcon №87 Property Listing | Frankedu Global":
-      "Sarcon №87 Gayrimenkul İlanı | Frankedu Global",
+    "Sarcon №87 Property Listing | FranklyEdu Global":
+      "Sarcon №87 Gayrimenkul İlanı | FranklyEdu Global",
     "Sarcon №87 · Enquiry": "Sarcon №87 · Bilgi Talebi",
-    "View photographs associated with the Sarcon №87 property listing and contact Frankedu Global to ask about current details.":
-      "Sarcon №87 gayrimenkul ilanıyla ilişkili fotoğrafları inceleyin ve güncel ayrıntıları sormak için Frankedu Global'e ulaşın.",
+    "View photographs associated with the Sarcon №87 property listing and contact FranklyEdu Global to ask about current details.":
+      "Sarcon №87 gayrimenkul ilanıyla ilişkili fotoğrafları inceleyin ve güncel ayrıntıları sormak için FranklyEdu Global'e ulaşın.",
     "Price details not published": "Fiyat bilgileri yayımlanmamıştır",
     "Photograph associated with the Sarcon №87 property listing.":
       "Sarcon №87 gayrimenkul ilanıyla ilişkili fotoğraf.",
@@ -441,8 +441,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "İlerlemeye karar vermeden önce gayrimenkul ayrıntıları, fiyat, konum ve uygunluk teyit edilmelidir.",
     "Photographs available": "Fotoğraflar mevcut",
     "Confirm current availability": "Güncel uygunluğu teyit edin",
-    "Frankedu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.":
-      "Frankedu Global eğitim seçenekleri, gayrimenkul ve dijital hizmetler hakkında bilgi paylaşır. Güncel olarak nelerin mevcut olduğunu sormak için bize ulaşın.",
+    "FranklyEdu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.":
+      "FranklyEdu Global eğitim seçenekleri, gayrimenkul ve dijital hizmetler hakkında bilgi paylaşır. Güncel olarak nelerin mevcut olduğunu sormak için bize ulaşın.",
     "Admissions, fees, availability, and other details can change. Ask us to confirm current information before making a decision.":
       "Kabul, ücret, uygunluk ve diğer ayrıntılar değişebilir. Karar vermeden önce güncel bilgileri teyit etmek için bize ulaşın.",
     "No assumed details": "Varsayımda bulunmamak",
@@ -465,8 +465,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Listing information may change. Confirm current details before making a decision.":
       "İlan bilgileri değişebilir. Karar vermeden önce güncel ayrıntıları teyit edin.",
     "Have a question about your next step?": "Bir sonraki adımınızla ilgili sorunuz mu var?",
-    "Contact Frankedu Global to discuss study information, a property listing, or digital services.":
-      "Eğitim bilgilerini, gayrimenkul ilanını veya dijital hizmetleri görüşmek için Frankedu Global'e ulaşın.",
+    "Contact FranklyEdu Global to discuss study information, a property listing, or digital services.":
+      "Eğitim bilgilerini, gayrimenkul ilanını veya dijital hizmetleri görüşmek için FranklyEdu Global'e ulaşın.",
     "University directory": "Üniversite rehberi",
     "Browse institutions by destination. Final International University (FIU) is the only confirmed recruitment relationship; contact us about current admissions details.":
       "Kurumlara destinasyona göre göz atın. Final International University (FIU), proje bağlamında doğrulanmış tek öğrenci alım ilişkisidir; güncel kabul ayrıntıları için bize ulaşın.",
@@ -612,7 +612,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "How we can help": "Nasıl yardımcı olabiliriz?",
     "Ask about study information, property details, or digital services. Scope and availability are confirmed per enquiry.":
       "Eğitim bilgilerini, gayrimenkul ayrıntılarını veya dijital hizmetleri sorun. Kapsam ve uygunluk her talep için teyit edilir.",
-    "About Frankedu Global": "Frankedu Global hakkında",
+    "About FranklyEdu Global": "FranklyEdu Global hakkında",
     "Study and property information": "Eğitim ve gayrimenkul bilgileri",
     "What we do": "Ne yapıyoruz?",
     "Clear information for your next decision.": "Bir sonraki kararınız için açık bilgiler.",
@@ -694,7 +694,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Duration: "Süre",
     Tuition: "Öğrenim ücreti",
     Language: "Dil",
-    "Talk to Frankedu": "Frankedu ile görüşün",
+    "Talk to FranklyEdu": "FranklyEdu ile görüşün",
     "Not sure where to start?": "Nereden başlayacağınızdan emin değil misiniz?",
     "Let’s make a plan.": "Birlikte plan yapalım.",
     "Page not found": "Sayfa bulunamadı",
@@ -1024,8 +1024,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Personalized arrival reception and transfer directly to student accommodation.":
       "Öğrenci konaklamasına kişiye özel karşılama ve transfer.",
     Lefkoşa: "Lefkoşa",
-    "Explore Sarcon №87, a renovated villa for sale in North Cyprus. View the property gallery and contact Frankedu Global for viewing and purchase assistance.":
-      "Kuzey Kıbrıs'ta satılık, yenilenmiş Sarcon №87 villasını inceleyin. Mülk galerisine göz atın; gösterim ve satın alma desteği için Frankedu Global ile iletişime geçin.",
+    "Explore Sarcon №87, a renovated villa for sale in North Cyprus. View the property gallery and contact FranklyEdu Global for viewing and purchase assistance.":
+      "Kuzey Kıbrıs'ta satılık, yenilenmiş Sarcon №87 villasını inceleyin. Mülk galerisine göz atın; gösterim ve satın alma desteği için FranklyEdu Global ile iletişime geçin.",
     "Sarcon 87 renovated villa in North Cyprus – exterior street view and gated entrance":
       "Kuzey Kıbrıs'taki yenilenmiş Sarcon 87 villası – sokaktan dış görünüm ve kapılı giriş",
     "Exterior Street View & Gated Entrance": "Sokaktan Dış Görünüm ve Kapılı Giriş",
@@ -1127,8 +1127,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Önemli destinasyonlarda eğitim sonrası çalışma yolları hakkında bilgi",
     "Professional CV and application profile review":
       "Profesyonel özgeçmiş ve başvuru profili incelemesi",
-    "Graphic, web design & branding solutions by Frankedu":
-      "Frankedu'dan grafik, web tasarım ve marka çözümleri",
+    "Graphic, web design & branding solutions by FranklyEdu":
+      "FranklyEdu'dan grafik, web tasarım ve marka çözümleri",
     "Kyrenia (Girne)": "Girne (Kyrenia)",
     "Bachelor's, Master's, PhD": "Lisans, Yüksek Lisans, Doktora",
     "Programmes available across confirmed faculties (contact advisor)":
@@ -1136,8 +1136,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Contact advisor for verified fee schedule":
       "Doğrulanmış ücret çizelgesi için danışmana ulaşın",
     "Renovated Villa for Sale in North Cyprus": "Kuzey Kıbrıs'ta Satılık Yenilenmiş Villa",
-    "Renovated Villa for Sale in North Cyprus | Frankedu Global":
-      "Kuzey Kıbrıs'ta Satılık Yenilenmiş Villa | Frankedu Global",
+    "Renovated Villa for Sale in North Cyprus | FranklyEdu Global":
+      "Kuzey Kıbrıs'ta Satılık Yenilenmiş Villa | FranklyEdu Global",
     "Contact advisor for intake schedules": "Kayıt dönemleri için danışmana ulaşın",
     "Frank & transparent": "Açık ve şeffaf",
     "Honest, realistic advice regarding admissions criteria, visa regulations, and living costs — with no overselling.":
@@ -1153,8 +1153,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Computer Science & IT": "Bilgisayar Bilimleri ve Bilişim",
     "A beautifully renovated villa finished with a design-led approach and prepared for resale. This property is suitable for buyers looking for a refreshed home or investment opportunity in North Cyprus.":
       "Tasarım odaklı biçimde yenilenmiş ve yeniden satışa hazırlanmış bu villa, Kuzey Kıbrıs'ta yenilenmiş bir ev veya yatırım fırsatı arayan alıcılara uygundur.",
-    "Full property photographs and the exact map location are available upon request. Contact Frankedu Global for viewing arrangements and dedicated purchasing assistance.":
-      "Mülkün tüm fotoğrafları ve kesin harita konumu talep üzerine iletilir. Gösterim ve satın alma desteği için Frankedu Global ile iletişime geçin.",
+    "Full property photographs and the exact map location are available upon request. Contact FranklyEdu Global for viewing arrangements and dedicated purchasing assistance.":
+      "Mülkün tüm fotoğrafları ve kesin harita konumu talep üzerine iletilir. Gösterim ve satın alma desteği için FranklyEdu Global ile iletişime geçin.",
     "Explore university options & tuition": "Üniversite seçeneklerini ve harçları inceleyin",
     "Contact us about study destinations and university admissions.":
       "Eğitim ülkeleri ve üniversite başvuruları hakkında bizimle iletişime geçin.",
@@ -1189,13 +1189,13 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "İlanda tapunun yabancı uyruklu alıcıya uygun olduğu belirtilmektedir*",
     "Listing states title is suitable for foreign buyers*":
       "İlanda tapunun yabancı alıcılara uygun olduğu belirtilmektedir*",
-    "Frankedu Global provides guidance for students, families, and investors navigating university admissions, scholarships, student accommodation, and overseas property opportunities.":
-      "Frankedu Global, öğrencilere, ailelere ve yatırımcılara üniversite kabulleri, burslar, öğrenci konaklaması ve yurtdışı gayrimenkul fırsatları konusunda rehberlik sunar.",
+    "FranklyEdu Global provides guidance for students, families, and investors navigating university admissions, scholarships, student accommodation, and overseas property opportunities.":
+      "FranklyEdu Global, öğrencilere, ailelere ve yatırımcılara üniversite kabulleri, burslar, öğrenci konaklaması ve yurtdışı gayrimenkul fırsatları konusunda rehberlik sunar.",
     "Clear information": "Açık bilgi",
     "We aim to provide clear information about admissions, tuition, and scholarship terms. Contact us for current details.":
       "Kabul, öğrenim ücreti ve burs koşulları hakkında açık bilgi sunmayı amaçlıyoruz. Güncel ayrıntılar için bizimle iletişime geçin.",
-    "Frankedu Global provides guidance for students and families. Contact us for current admissions, tuition, and scholarship details.":
-      "Frankedu Global, öğrencilere ve ailelere rehberlik sunar. Güncel kabul, öğrenim ücreti ve burs bilgileri için bizimle iletişime geçin.",
+    "FranklyEdu Global provides guidance for students and families. Contact us for current admissions, tuition, and scholarship details.":
+      "FranklyEdu Global, öğrencilere ve ailelere rehberlik sunar. Güncel kabul, öğrenim ücreti ve burs bilgileri için bizimle iletişime geçin.",
     "Company & Approach": "Şirket ve Yaklaşım",
     Brand: "Marka",
     "Customer-facing brand": "Müşterilere sunulan marka",
@@ -1556,7 +1556,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Application window": "Période de candidature",
     "Entry requirements": "Conditions d’admission",
     "Information to confirm": "Informations à confirmer",
-    "Frankedu document-sharing deadline": "Date limite d’envoi des documents à Frankedu",
+    "FranklyEdu document-sharing deadline": "Date limite d’envoi des documents à FranklyEdu",
     "Before you apply": "Avant de postuler",
     "Programme details and admission decisions belong to each university and may change. This website does not submit an application. Visa decisions are made by the relevant authorities; admission, visas, professional recognition, employment, and job outcomes are not guaranteed. Confirm current requirements and fees with the university before applying.":
       "Les détails des formations et les décisions d’admission relèvent de chaque université et peuvent changer. Ce site ne dépose pas de candidature. Les autorités compétentes prennent les décisions de visa ; l’admission, les visas, la reconnaissance professionnelle, l’emploi et les débouchés ne sont pas garantis. Vérifiez les conditions et frais actuels auprès de l’université avant de postuler.",
@@ -1573,8 +1573,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Règles linguistiques générales de Hof : TOEFL iBT 90 ou IELTS 6.5 pour les formations en anglais ; niveau B2 en allemand pour celles en allemand. Ces règles ne confirment pas les exigences propres à cette formation.",
     "The available official programme flyer is dated 2025, and the programme-specific page is currently unavailable. Confirm that the programme and Spring 2027 intake are open directly with Hof.":
       "La brochure officielle disponible date de 2025 et la page dédiée à la formation n’est actuellement pas accessible. Vérifiez directement auprès de Hof que la formation et la rentrée du printemps 2027 sont ouvertes.",
-    "Frankedu document-sharing deadline: 15 November 2026. This is a preparation target set by Frankedu, not a confirmed Hof application deadline.":
-      "Date limite d’envoi des documents à Frankedu : 15 novembre 2026. Il s’agit d’un objectif de préparation fixé par Frankedu, et non d’une date limite de candidature confirmée par Hof.",
+    "FranklyEdu document-sharing deadline: 15 November 2026. This is a preparation target set by FranklyEdu, not a confirmed Hof application deadline.":
+      "Date limite d’envoi des documents à FranklyEdu : 15 novembre 2026. Il s’agit d’un objectif de préparation fixé par FranklyEdu, et non d’une date limite de candidature confirmée par Hof.",
     "3 theoretical study semesters; full-time": "3 semestres théoriques ; à temps plein",
     "A student-services contribution is payable at OTH; see the current fee schedule for the amount.":
       "Une contribution aux services étudiants est due à l’OTH ; consultez le barème actuel pour connaître son montant.",
@@ -1651,15 +1651,15 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Informations sur les études, les annonces immobilières et les services numériques.",
     "Ask us to confirm current details before making a decision.":
       "Demandez-nous de confirmer les informations actuelles avant de prendre une décision.",
-    "Message Frankedu Global to ask about study information, property listings, or digital services.":
-      "Écrivez à Frankedu Global sur WhatsApp pour demander des informations sur les études, les annonces immobilières ou les services numériques.",
+    "Message FranklyEdu Global to ask about study information, property listings, or digital services.":
+      "Écrivez à FranklyEdu Global sur WhatsApp pour demander des informations sur les études, les annonces immobilières ou les services numériques.",
     "Education • Property • Digital Services": "Études • Immobilier • Services numériques",
     "Clear information for": "Des informations claires pour",
     "your next decision.": "votre prochaine décision.",
     "Study options • Property information • Digital services":
       "Études • Informations immobilières • Services numériques",
-    "Frankedu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.":
-      "Frankedu Global aide les étudiants, les familles et les clients à poser des questions éclairées sur les études, l’immobilier et les services numériques.",
+    "FranklyEdu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.":
+      "FranklyEdu Global aide les étudiants, les familles et les clients à poser des questions éclairées sur les études, l’immobilier et les services numériques.",
     "Straightforward enquiries": "Des demandes en toute simplicité",
     "Study options • Property information": "Études • Informations immobilières",
     "Study, property, and digital enquiries.":
@@ -1703,11 +1703,11 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Scope, availability, and pricing are discussed per enquiry.":
       "Le périmètre, la disponibilité et le prix sont discutés pour chaque demande.",
     "Sarcon №87 Property Listing": "Annonce immobilière Sarcon №87",
-    "Sarcon №87 Property Listing | Frankedu Global":
-      "Annonce immobilière Sarcon №87 | Frankedu Global",
+    "Sarcon №87 Property Listing | FranklyEdu Global":
+      "Annonce immobilière Sarcon №87 | FranklyEdu Global",
     "Sarcon №87 · Enquiry": "Sarcon №87 · Renseignements",
-    "View photographs associated with the Sarcon №87 property listing and contact Frankedu Global to ask about current details.":
-      "Consultez les photographies associées à l’annonce immobilière Sarcon №87 et contactez Frankedu Global pour connaître les informations actuelles.",
+    "View photographs associated with the Sarcon №87 property listing and contact FranklyEdu Global to ask about current details.":
+      "Consultez les photographies associées à l’annonce immobilière Sarcon №87 et contactez FranklyEdu Global pour connaître les informations actuelles.",
     "Price details not published": "Informations sur le prix non publiées",
     "Photograph associated with the Sarcon №87 property listing.":
       "Photographie associée à l’annonce immobilière Sarcon №87.",
@@ -1717,8 +1717,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Les caractéristiques, le prix, le lieu et la disponibilité doivent être confirmés avant toute démarche.",
     "Photographs available": "Photographies disponibles",
     "Confirm current availability": "Confirmer la disponibilité actuelle",
-    "Frankedu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.":
-      "Frankedu Global partage des informations sur les études, l’immobilier et les services numériques. Contactez-nous pour connaître les options actuelles.",
+    "FranklyEdu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.":
+      "FranklyEdu Global partage des informations sur les études, l’immobilier et les services numériques. Contactez-nous pour connaître les options actuelles.",
     "Admissions, fees, availability, and other details can change. Ask us to confirm current information before making a decision.":
       "Les admissions, frais, disponibilités et autres informations peuvent changer. Demandez confirmation avant toute décision.",
     "No assumed details": "Aucune supposition",
@@ -1741,8 +1741,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Listing information may change. Confirm current details before making a decision.":
       "Les informations de l’annonce peuvent changer. Confirmez les détails actuels avant de prendre une décision.",
     "Have a question about your next step?": "Une question sur votre prochaine étape ?",
-    "Contact Frankedu Global to discuss study information, a property listing, or digital services.":
-      "Contactez Frankedu Global pour parler d’études, d’une annonce immobilière ou de services numériques.",
+    "Contact FranklyEdu Global to discuss study information, a property listing, or digital services.":
+      "Contactez FranklyEdu Global pour parler d’études, d’une annonce immobilière ou de services numériques.",
     "University directory": "Répertoire des universités",
     "Browse institutions by destination. Final International University (FIU) is the only confirmed recruitment relationship; contact us about current admissions details.":
       "Consultez les établissements par destination. Final International University (FIU) est la seule relation de recrutement confirmée dans le contexte du projet ; contactez-nous pour connaître les admissions actuelles.",
@@ -1901,7 +1901,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "How we can help": "Comment nous pouvons vous aider",
     "Ask about study information, property details, or digital services. Scope and availability are confirmed per enquiry.":
       "Renseignez-vous sur les études, l’immobilier ou les services numériques. Le périmètre et la disponibilité sont confirmés pour chaque demande.",
-    "About Frankedu Global": "À propos de Frankedu Global",
+    "About FranklyEdu Global": "À propos de FranklyEdu Global",
     "Study and property information": "Informations sur les études et l’immobilier",
     "What we do": "Notre activité",
     "Clear information for your next decision.":
@@ -1991,7 +1991,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Duration: "Durée",
     Tuition: "Frais de scolarité",
     Language: "Langue",
-    "Talk to Frankedu": "Parler à Frankedu",
+    "Talk to FranklyEdu": "Parler à FranklyEdu",
     "Not sure where to start?": "Vous ne savez pas par où commencer ?",
     "Let’s make a plan.": "Établissons un plan ensemble.",
     "Page not found": "Page introuvable",
@@ -2168,8 +2168,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Student Dashboard Preview": "Aperçu de l’espace étudiant",
     "Something went wrong on our end. You can try refreshing or head back home.":
       "Une erreur s’est produite. Réessayez ou retournez à l’accueil.",
-    "Message Frankedu Global to discuss countries, courses, scholarships, tuition, and your application pathway.":
-      "Écrivez à Frankedu Global pour parler des pays, formations, bourses, frais et de votre candidature.",
+    "Message FranklyEdu Global to discuss countries, courses, scholarships, tuition, and your application pathway.":
+      "Écrivez à FranklyEdu Global pour parler des pays, formations, bourses, frais et de votre candidature.",
     "We connect students, families, and investors to verified global opportunities through world-class university admissions, trusted property advisory, and professional services.":
       "Nous accompagnons étudiants, familles et investisseurs vers des possibilités internationales vérifiées, des admissions universitaires et des services professionnels.",
     "Education, real estate, creative services, and property care — all delivered under one trusted name.":
@@ -2187,8 +2187,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Seafront Resort Residences": "Résidences en bord de mer",
     "Property Acquisition Advisory": "Conseil en acquisition immobilière",
     "UK & Dubai Opportunities": "Possibilités au Royaume-Uni et à Dubaï",
-    "Brand development, bespoke websites, student portfolio polish, and creative digital solutions by Frankedu.":
-      "Développement de marque, sites web sur mesure, portfolios étudiants et solutions numériques créatives par Frankedu.",
+    "Brand development, bespoke websites, student portfolio polish, and creative digital solutions by FranklyEdu.":
+      "Développement de marque, sites web sur mesure, portfolios étudiants et solutions numériques créatives par FranklyEdu.",
     "Brand Identity & Logo Design": "Identité de marque et création de logo",
     "Modern Website Development": "Création de sites web modernes",
     "Academic CV & Portfolio Polish": "Amélioration de CV universitaire et de portfolio",
@@ -2205,22 +2205,22 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Découvrez des destinations d’études prisées et recevez des conseils vérifiés selon vos objectifs, votre budget et la période souhaitée.",
     "Straightforward guidance from your shortlist to your arrival plans — with every requirement clearly explained.":
       "Un accompagnement clair, de votre sélection d’établissements à votre arrivée, avec chaque exigence expliquée.",
-    "Housing, essentials and trusted services from the Frankedu community.":
-      "Logements, articles essentiels et services de confiance de la communauté Frankedu.",
+    "Housing, essentials and trusted services from the FranklyEdu community.":
+      "Logements, articles essentiels et services de confiance de la communauté FranklyEdu.",
     "Verified student housing options near campus, managed separately from property investments.":
       "Logements étudiants vérifiés près du campus, gérés séparément des investissements immobiliers.",
     "Curated opportunities across North Cyprus, the UK, and selected Dubai/UAE markets. Student accommodation is managed separately.":
       "Possibilités sélectionnées à Chypre du Nord, au Royaume-Uni et sur certains marchés de Dubaï/EAU. Les logements étudiants sont gérés séparément.",
     "A design-refurbished villa prepared for resale in North Cyprus. Complete verified property photography and viewing assistance available.":
       "Villa rénovée avec une approche axée sur le design, proposée à la revente à Chypre du Nord. Photographies vérifiées et aide à la visite disponibles.",
-    "Frankedu Global provides direct assistance for property viewing, map location verification, and purchase coordination in North Cyprus.":
-      "Frankedu Global accompagne directement les visites, la vérification de l’emplacement et la coordination d’achat à Chypre du Nord.",
+    "FranklyEdu Global provides direct assistance for property viewing, map location verification, and purchase coordination in North Cyprus.":
+      "FranklyEdu Global accompagne directement les visites, la vérification de l’emplacement et la coordination d’achat à Chypre du Nord.",
     "Independent conveyancing recommended for all real estate transactions. Contact our team for verified information and assistance.":
       "Un conseil juridique indépendant est recommandé pour toute transaction immobilière. Contactez notre équipe pour obtenir des informations vérifiées.",
     "A beautifully renovated villa finished with a design-led approach and prepared for resale. This property is suitable for buyers looking for a refreshed home or investment opportunity in North Cyprus.":
       "Une villa rénovée avec soin, préparée pour la revente. Ce bien peut intéresser les acheteurs recherchant une maison remise à neuf ou une possibilité d’investissement à Chypre du Nord.",
-    "Full property photographs and the exact map location are available upon request. Contact Frankedu Global for viewing arrangements and dedicated purchasing assistance.":
-      "Les photos complètes et l’emplacement exact sont disponibles sur demande. Contactez Frankedu Global pour organiser une visite et obtenir un accompagnement à l’achat.",
+    "Full property photographs and the exact map location are available upon request. Contact FranklyEdu Global for viewing arrangements and dedicated purchasing assistance.":
+      "Les photos complètes et l’emplacement exact sont disponibles sur demande. Contactez FranklyEdu Global pour organiser une visite et obtenir un accompagnement à l’achat.",
     "Renovated and design-refurbished villa": "Villa rénovée et réaménagée par un designer",
     "North Cyprus location": "Emplacement à Chypre du Nord",
     "Full property photo gallery available": "Galerie complète de photos disponible",
@@ -2284,8 +2284,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Informations sur les voies de travail après les études dans les principales destinations",
     "Professional CV and application profile review":
       "Révision professionnelle du CV et du profil de candidature",
-    "Graphic, web design & branding solutions by Frankedu":
-      "Solutions graphiques, web et de marque par Frankedu",
+    "Graphic, web design & branding solutions by FranklyEdu":
+      "Solutions graphiques, web et de marque par FranklyEdu",
     "Cyprus / North Cyprus": "Chypre / Chypre du Nord",
     "North America": "Amérique du Nord",
     "United Kingdom": "Royaume-Uni",
@@ -2393,8 +2393,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     of: "sur",
     "Complete four short steps, then send your details to our advisor on WhatsApp.":
       "Suivez quatre étapes simples, puis envoyez vos informations à notre conseiller sur WhatsApp.",
-    "Hello Frankedu Global, I'd like guidance with my study application.":
-      "Bonjour Frankedu Global, je souhaite être accompagné dans ma candidature aux études.",
+    "Hello FranklyEdu Global, I'd like guidance with my study application.":
+      "Bonjour FranklyEdu Global, je souhaite être accompagné dans ma candidature aux études.",
     "Continue opens WhatsApp with these details for you to review and send. Documents are not uploaded or sent in this step. FranklyEdu provides application guidance and does not directly submit applications to universities.":
       "Continuer ouvre WhatsApp avec ces informations pour que vous puissiez les vérifier et les envoyer. Aucun document n’est téléversé ni envoyé à cette étape. FranklyEdu accompagne votre candidature et ne la dépose pas directement auprès des universités.",
     Email: "E-mail",
@@ -2409,7 +2409,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "L’accès au compte étudiant sera disponible ici lorsque le système de candidature sera prêt.",
     "Ready for authentication integration": "Prêt pour l’intégration de l’authentification",
     "Log in (integration ready)": "Connexion (intégration prête)",
-    "New to Frankedu?": "Nouveau chez Frankedu ?",
+    "New to FranklyEdu?": "Nouveau chez FranklyEdu ?",
     "Preview student dashboard →": "Aperçu de l’espace étudiant →",
     "Start your global study journey": "Commencez votre parcours d’études international",
     "Create your profile when you’re ready to save opportunities and begin an application.":
@@ -2426,7 +2426,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Contact us": "Contactez-nous",
     "Reach us on WhatsApp for the fastest reply, or prepare an email below.":
       "Écrivez-nous sur WhatsApp pour une réponse rapide ou préparez un e-mail ci-dessous.",
-    "Frankedu Global website enquiry": "Demande depuis le site Frankedu Global",
+    "FranklyEdu Global website enquiry": "Demande depuis le site FranklyEdu Global",
     "This opens your email app with the message ready. You will need to send it there; the website does not submit or store it.":
       "Votre application de messagerie s’ouvrira avec le message préparé. Vous devrez l’envoyer depuis cette application ; le site ne l’envoie ni ne le conserve.",
     "Confirmed recruitment relationship: Final International University (FIU)":
@@ -2504,10 +2504,10 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Furniture: "Mobilier",
     Transport: "Transport",
     "Renovated Villa for Sale in North Cyprus": "Villa rénovée à vendre à Chypre du Nord",
-    "Renovated Villa for Sale in North Cyprus | Frankedu Global":
-      "Villa rénovée à vendre à Chypre du Nord | Frankedu Global",
-    "Explore Sarcon №87, a renovated villa for sale in North Cyprus. View the property gallery and contact Frankedu Global for viewing and purchase assistance.":
-      "Découvrez Sarcon №87, une villa rénovée à vendre à Chypre du Nord. Consultez la galerie et contactez Frankedu Global pour organiser une visite et obtenir de l’aide à l’achat.",
+    "Renovated Villa for Sale in North Cyprus | FranklyEdu Global":
+      "Villa rénovée à vendre à Chypre du Nord | FranklyEdu Global",
+    "Explore Sarcon №87, a renovated villa for sale in North Cyprus. View the property gallery and contact FranklyEdu Global for viewing and purchase assistance.":
+      "Découvrez Sarcon №87, une villa rénovée à vendre à Chypre du Nord. Consultez la galerie et contactez FranklyEdu Global pour organiser une visite et obtenir de l’aide à l’achat.",
     "Sarcon 87 renovated villa in North Cyprus – exterior street view and gated entrance":
       "Villa rénovée Sarcon 87 à Chypre du Nord – vue extérieure depuis la rue et entrée avec portail",
     "Exterior Street View & Gated Entrance": "Vue depuis la rue et entrée avec portail",
@@ -2608,13 +2608,13 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "L’annonce indique que le titre convient aux acheteurs étrangers*",
     "*Buyer/title eligibility information in the listing should be independently confirmed during legal conveyancing.":
       "*Les informations de l’annonce sur l’éligibilité de l’acheteur et du titre doivent être confirmées indépendamment lors de la transaction juridique.",
-    "Frankedu Global provides guidance for students, families, and investors navigating university admissions, scholarships, student accommodation, and overseas property opportunities.":
-      "Frankedu Global accompagne les étudiants, les familles et les investisseurs dans les admissions universitaires, les bourses, le logement étudiant et les possibilités immobilières à l’étranger.",
+    "FranklyEdu Global provides guidance for students, families, and investors navigating university admissions, scholarships, student accommodation, and overseas property opportunities.":
+      "FranklyEdu Global accompagne les étudiants, les familles et les investisseurs dans les admissions universitaires, les bourses, le logement étudiant et les possibilités immobilières à l’étranger.",
     "Clear information": "Des informations claires",
     "We aim to provide clear information about admissions, tuition, and scholarship terms. Contact us for current details.":
       "Nous cherchons à fournir des informations claires sur les admissions, les frais de scolarité et les bourses. Contactez-nous pour obtenir les détails actuels.",
-    "Frankedu Global provides guidance for students and families. Contact us for current admissions, tuition, and scholarship details.":
-      "Frankedu Global accompagne les étudiants et les familles. Contactez-nous pour obtenir les informations actuelles sur les admissions, les frais et les bourses.",
+    "FranklyEdu Global provides guidance for students and families. Contact us for current admissions, tuition, and scholarship details.":
+      "FranklyEdu Global accompagne les étudiants et les familles. Contactez-nous pour obtenir les informations actuelles sur les admissions, les frais et les bourses.",
     "Company & Approach": "Entreprise et approche",
     Brand: "Marque",
     "Customer-facing brand": "Marque destinée aux clients",
@@ -2980,7 +2980,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Application window": "Kipindi cha kutuma maombi",
     "Entry requirements": "Masharti ya kujiunga",
     "Information to confirm": "Taarifa za kuthibitisha",
-    "Frankedu document-sharing deadline": "Tarehe ya mwisho ya kutuma nyaraka kwa Frankedu",
+    "FranklyEdu document-sharing deadline": "Tarehe ya mwisho ya kutuma nyaraka kwa FranklyEdu",
     "Before you apply": "Kabla ya kutuma maombi",
     "Programme details and admission decisions belong to each university and may change. This website does not submit an application. Visa decisions are made by the relevant authorities; admission, visas, professional recognition, employment, and job outcomes are not guaranteed. Confirm current requirements and fees with the university before applying.":
       "Maelezo ya programu na maamuzi ya udahili huamuliwa na kila chuo kikuu na yanaweza kubadilika. Tovuti hii haiwasilishi maombi. Maamuzi ya visa hufanywa na mamlaka husika; udahili, visa, utambuzi wa taaluma, ajira na matokeo ya kazi hayajahakikishwa. Thibitisha masharti na ada za sasa na chuo kabla ya kutuma maombi.",
@@ -2997,8 +2997,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Masharti ya jumla ya lugha ya Hof: programu za Kiingereza zinahitaji TOEFL iBT 90 au IELTS 6.5; programu za Kijerumani zinahitaji B2. Haya hayathibitishi masharti ya programu hii.",
     "The available official programme flyer is dated 2025, and the programme-specific page is currently unavailable. Confirm that the programme and Spring 2027 intake are open directly with Hof.":
       "Kijitabu rasmi cha programu kinachopatikana ni cha mwaka 2025, na ukurasa maalum wa programu haupatikani kwa sasa. Thibitisha moja kwa moja na Hof kuwa programu na kipindi cha Machi 2027 vimefunguliwa.",
-    "Frankedu document-sharing deadline: 15 November 2026. This is a preparation target set by Frankedu, not a confirmed Hof application deadline.":
-      "Tarehe ya mwisho ya kutuma nyaraka kwa Frankedu: 15 Novemba 2026. Hii ni tarehe ya maandalizi iliyowekwa na Frankedu, si tarehe ya mwisho ya maombi iliyothibitishwa na Hof.",
+    "FranklyEdu document-sharing deadline: 15 November 2026. This is a preparation target set by FranklyEdu, not a confirmed Hof application deadline.":
+      "Tarehe ya mwisho ya kutuma nyaraka kwa FranklyEdu: 15 Novemba 2026. Hii ni tarehe ya maandalizi iliyowekwa na FranklyEdu, si tarehe ya mwisho ya maombi iliyothibitishwa na Hof.",
     "3 theoretical study semesters; full-time": "Muhula 3 wa masomo ya nadharia; muda wote",
     "A student-services contribution is payable at OTH; see the current fee schedule for the amount.":
       "Mchango wa huduma za wanafunzi hulipwa kwa OTH; tazama jedwali la ada za sasa kwa kiasi.",
@@ -3076,15 +3076,15 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Taarifa kuhusu chaguo za masomo, matangazo ya mali na huduma za kidijitali.",
     "Ask us to confirm current details before making a decision.":
       "Wasiliana nasi kuthibitisha taarifa za sasa kabla ya kufanya uamuzi.",
-    "Message Frankedu Global to ask about study information, property listings, or digital services.":
-      "Tuma ujumbe kwa Frankedu Global kupitia WhatsApp kuulizia masomo, matangazo ya mali au huduma za kidijitali.",
+    "Message FranklyEdu Global to ask about study information, property listings, or digital services.":
+      "Tuma ujumbe kwa FranklyEdu Global kupitia WhatsApp kuulizia masomo, matangazo ya mali au huduma za kidijitali.",
     "Education • Property • Digital Services": "Elimu • Mali • Huduma za Kidijitali",
     "Clear information for": "Taarifa zilizo wazi kwa",
     "your next decision.": "uamuzi wako unaofuata.",
     "Study options • Property information • Digital services":
       "Chaguo za masomo • Taarifa za mali • Huduma za kidijitali",
-    "Frankedu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.":
-      "Frankedu Global huwasaidia wanafunzi, familia na wateja kuuliza maswali yenye ufahamu kuhusu masomo, mali na huduma za kidijitali.",
+    "FranklyEdu Global helps students, families, and clients ask informed questions about study options, property information, and digital services.":
+      "FranklyEdu Global huwasaidia wanafunzi, familia na wateja kuuliza maswali yenye ufahamu kuhusu masomo, mali na huduma za kidijitali.",
     "Straightforward enquiries": "Maswali ya moja kwa moja",
     "Study options • Property information": "Chaguo za masomo • Taarifa za mali",
     "Study, property, and digital enquiries.":
@@ -3127,11 +3127,11 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Scope, availability, and pricing are discussed per enquiry.":
       "Wigo, upatikanaji na bei hujadiliwa kwa kila ombi.",
     "Sarcon №87 Property Listing": "Tangazo la Mali la Sarcon №87",
-    "Sarcon №87 Property Listing | Frankedu Global":
-      "Tangazo la Mali la Sarcon №87 | Frankedu Global",
+    "Sarcon №87 Property Listing | FranklyEdu Global":
+      "Tangazo la Mali la Sarcon №87 | FranklyEdu Global",
     "Sarcon №87 · Enquiry": "Sarcon №87 · Ulizia",
-    "View photographs associated with the Sarcon №87 property listing and contact Frankedu Global to ask about current details.":
-      "Tazama picha zinazohusiana na tangazo la mali la Sarcon №87 na uwasiliane na Frankedu Global kuulizia maelezo ya sasa.",
+    "View photographs associated with the Sarcon №87 property listing and contact FranklyEdu Global to ask about current details.":
+      "Tazama picha zinazohusiana na tangazo la mali la Sarcon №87 na uwasiliane na FranklyEdu Global kuulizia maelezo ya sasa.",
     "Price details not published": "Taarifa za bei hazijachapishwa",
     "Photograph associated with the Sarcon №87 property listing.":
       "Picha inayohusiana na tangazo la mali la Sarcon №87.",
@@ -3141,8 +3141,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Maelezo ya mali, bei, eneo na upatikanaji vinahitaji kuthibitishwa kabla ya kuendelea.",
     "Photographs available": "Picha zinapatikana",
     "Confirm current availability": "Thibitisha upatikanaji wa sasa",
-    "Frankedu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.":
-      "Frankedu Global hushiriki taarifa kuhusu masomo, mali na huduma za kidijitali. Wasiliana nasi kuulizia kinachopatikana kwa sasa.",
+    "FranklyEdu Global shares information about study options, property, and digital services. Contact us to ask what is currently available.":
+      "FranklyEdu Global hushiriki taarifa kuhusu masomo, mali na huduma za kidijitali. Wasiliana nasi kuulizia kinachopatikana kwa sasa.",
     "Admissions, fees, availability, and other details can change. Ask us to confirm current information before making a decision.":
       "Udahili, ada, upatikanaji na maelezo mengine yanaweza kubadilika. Wasiliana nasi kuthibitisha taarifa za sasa kabla ya kufanya uamuzi.",
     "No assumed details": "Hakuna taarifa zinazodhaniwa",
@@ -3165,8 +3165,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Listing information may change. Confirm current details before making a decision.":
       "Taarifa za tangazo zinaweza kubadilika. Thibitisha maelezo ya sasa kabla ya kufanya uamuzi.",
     "Have a question about your next step?": "Una swali kuhusu hatua yako inayofuata?",
-    "Contact Frankedu Global to discuss study information, a property listing, or digital services.":
-      "Wasiliana na Frankedu Global kujadili taarifa za masomo, tangazo la mali au huduma za kidijitali.",
+    "Contact FranklyEdu Global to discuss study information, a property listing, or digital services.":
+      "Wasiliana na FranklyEdu Global kujadili taarifa za masomo, tangazo la mali au huduma za kidijitali.",
     "University directory": "Orodha ya vyuo vikuu",
     "Browse institutions by destination. Final International University (FIU) is the only confirmed recruitment relationship; contact us about current admissions details.":
       "Vinjari taasisi kulingana na nchi. Final International University (FIU) ndiyo uhusiano pekee wa udahili uliothibitishwa katika muktadha wa mradi; wasiliana nasi kuhusu taarifa za sasa za udahili.",
@@ -3324,7 +3324,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "How we can help": "Jinsi tunavyoweza kusaidia",
     "Ask about study information, property details, or digital services. Scope and availability are confirmed per enquiry.":
       "Ulizia taarifa za masomo, maelezo ya mali au huduma za kidijitali. Wigo na upatikanaji huthibitishwa kwa kila ombi.",
-    "About Frankedu Global": "Kuhusu Frankedu Global",
+    "About FranklyEdu Global": "Kuhusu FranklyEdu Global",
     "Study and property information": "Taarifa za masomo na mali",
     "What we do": "Tunachofanya",
     "Clear information for your next decision.": "Taarifa zilizo wazi kwa uamuzi wako unaofuata.",
@@ -3411,7 +3411,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     Duration: "Muda",
     Tuition: "Ada ya masomo",
     Language: "Lugha",
-    "Talk to Frankedu": "Zungumza na Frankedu",
+    "Talk to FranklyEdu": "Zungumza na FranklyEdu",
     "Not sure where to start?": "Hujui pa kuanzia?",
     "Let’s make a plan.": "Tupange pamoja.",
     "Page not found": "Ukurasa haujapatikana",
@@ -3601,8 +3601,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Seafront Resort Residences": "Makazi ya mapumziko kando ya bahari",
     "Property Acquisition Advisory": "Ushauri wa ununuzi wa mali",
     "UK & Dubai Opportunities": "Fursa Uingereza na Dubai",
-    "Brand development, bespoke websites, student portfolio polish, and creative digital solutions by Frankedu.":
-      "Ukuzaji wa chapa, tovuti maalum, uboreshaji wa jalada la mwanafunzi na suluhisho za kidijitali za Frankedu.",
+    "Brand development, bespoke websites, student portfolio polish, and creative digital solutions by FranklyEdu.":
+      "Ukuzaji wa chapa, tovuti maalum, uboreshaji wa jalada la mwanafunzi na suluhisho za kidijitali za FranklyEdu.",
     "Brand Identity & Logo Design": "Utambulisho wa chapa na usanifu wa nembo",
     "Modern Website Development": "Utengenezaji wa tovuti za kisasa",
     "Academic CV & Portfolio Polish": "Uboreshaji wa CV ya kitaaluma na jalada",
@@ -3619,20 +3619,20 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Chunguza nchi maarufu za masomo na upate mwongozo uliothibitishwa kulingana na malengo yako, bajeti na kipindi unachopendelea.",
     "Straightforward guidance from your shortlist to your arrival plans — with every requirement clearly explained.":
       "Mwongozo wazi kutoka kuchagua vyuo hadi kupanga kuwasili, huku kila sharti likielezwa.",
-    "Housing, essentials and trusted services from the Frankedu community.":
-      "Makazi, mahitaji ya msingi na huduma zinazoaminika kutoka jumuiya ya Frankedu.",
+    "Housing, essentials and trusted services from the FranklyEdu community.":
+      "Makazi, mahitaji ya msingi na huduma zinazoaminika kutoka jumuiya ya FranklyEdu.",
     "Verified student housing options near campus, managed separately from property investments.":
       "Makazi ya wanafunzi yaliyothibitishwa karibu na chuo, yanayosimamiwa tofauti na uwekezaji wa mali.",
     "Curated opportunities across North Cyprus, the UK, and selected Dubai/UAE markets. Student accommodation is managed separately.":
       "Fursa zilizochaguliwa Kaskazini mwa Saiprasi, Uingereza na baadhi ya masoko ya Dubai/UAE. Malazi ya wanafunzi yanasimamiwa kando.",
-    "Frankedu Global provides direct assistance for property viewing, map location verification, and purchase coordination in North Cyprus.":
-      "Frankedu Global husaidia moja kwa moja kutembelea mali, kuthibitisha eneo kwenye ramani na kuratibu ununuzi Kaskazini mwa Saiprasi.",
+    "FranklyEdu Global provides direct assistance for property viewing, map location verification, and purchase coordination in North Cyprus.":
+      "FranklyEdu Global husaidia moja kwa moja kutembelea mali, kuthibitisha eneo kwenye ramani na kuratibu ununuzi Kaskazini mwa Saiprasi.",
     "Independent conveyancing recommended for all real estate transactions. Contact our team for verified information and assistance.":
       "Ushauri huru wa kisheria unapendekezwa kwa miamala yote ya mali. Wasiliana na timu yetu upate taarifa zilizothibitishwa na msaada.",
     "A beautifully renovated villa finished with a design-led approach and prepared for resale. This property is suitable for buyers looking for a refreshed home or investment opportunity in North Cyprus.":
       "Nyumba iliyokarabatiwa kwa umakini na kuandaliwa kuuzwa tena. Mali hii inaweza kuwafaa wanunuzi wanaotafuta nyumba iliyoboreshwa au fursa ya uwekezaji Kaskazini mwa Saiprasi.",
-    "Full property photographs and the exact map location are available upon request. Contact Frankedu Global for viewing arrangements and dedicated purchasing assistance.":
-      "Picha zote na eneo halisi kwenye ramani hutolewa ukiomba. Wasiliana na Frankedu Global kupanga ziara na kupata msaada wa ununuzi.",
+    "Full property photographs and the exact map location are available upon request. Contact FranklyEdu Global for viewing arrangements and dedicated purchasing assistance.":
+      "Picha zote na eneo halisi kwenye ramani hutolewa ukiomba. Wasiliana na FranklyEdu Global kupanga ziara na kupata msaada wa ununuzi.",
     "Renovated and design-refurbished villa": "Nyumba iliyokarabatiwa na kupangwa upya",
     "North Cyprus location": "Eneo la Kaskazini mwa Saiprasi",
     "Full property photo gallery available": "Matunzio kamili ya picha za mali yanapatikana",
@@ -3756,8 +3756,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Programu za shahada kwa Kiingereza zinazoongezeka",
     "Exposure to one of the world's leading economic ecosystems":
       "Fursa ya kufahamu mojawapo ya mifumo mikuu ya uchumi duniani",
-    "Message Frankedu Global to discuss countries, courses, scholarships, tuition, and your application pathway.":
-      "Tuma ujumbe kwa Frankedu Global kujadili nchi, kozi, ufadhili, ada na njia ya maombi yako.",
+    "Message FranklyEdu Global to discuss countries, courses, scholarships, tuition, and your application pathway.":
+      "Tuma ujumbe kwa FranklyEdu Global kujadili nchi, kozi, ufadhili, ada na njia ya maombi yako.",
     "Something went wrong on our end. You can try refreshing or head back home.":
       "Hitilafu imetokea. Jaribu kupakia upya au urudi mwanzo.",
     "Germany, UK, Cyprus…": "Ujerumani, Uingereza, Saiprasi…",
@@ -3789,8 +3789,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     of: "kati ya",
     "Complete four short steps, then send your details to our advisor on WhatsApp.":
       "Kamilisha hatua nne fupi kisha utume taarifa zako kwa mshauri kupitia WhatsApp.",
-    "Hello Frankedu Global, I'd like guidance with my study application.":
-      "Habari Frankedu Global, ningependa kupata mwongozo kuhusu maombi yangu ya masomo.",
+    "Hello FranklyEdu Global, I'd like guidance with my study application.":
+      "Habari FranklyEdu Global, ningependa kupata mwongozo kuhusu maombi yangu ya masomo.",
     "Continue opens WhatsApp with these details for you to review and send. Documents are not uploaded or sent in this step. FranklyEdu provides application guidance and does not directly submit applications to universities.":
       "Ukiendelea, WhatsApp itafunguka na taarifa hizi ili uzikague na kuzituma. Nyaraka hazipakwi wala kutumwa katika hatua hii. FranklyEdu hutoa mwongozo wa maombi na haitumi maombi moja kwa moja kwa vyuo vikuu.",
     Email: "Barua pepe",
@@ -3805,7 +3805,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Ufikiaji wa akaunti ya mwanafunzi utaunganishwa hapa mfumo wa maombi utakapokuwa tayari.",
     "Ready for authentication integration": "Tayari kwa kuunganisha uthibitishaji wa mtumiaji",
     "Log in (integration ready)": "Ingia (tayari kuunganishwa)",
-    "New to Frankedu?": "Je, wewe ni mgeni Frankedu?",
+    "New to FranklyEdu?": "Je, wewe ni mgeni FranklyEdu?",
     "Preview student dashboard →": "Hakiki dashibodi ya mwanafunzi →",
     "Start your global study journey": "Anza safari yako ya masomo ya kimataifa",
     "Create your profile when you’re ready to save opportunities and begin an application.":
@@ -3822,7 +3822,7 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
     "Contact us": "Wasiliana nasi",
     "Reach us on WhatsApp for the fastest reply, or prepare an email below.":
       "Wasiliana nasi WhatsApp upate jibu la haraka, au andaa barua pepe hapa chini.",
-    "Frankedu Global website enquiry": "Ujumbe kutoka tovuti ya Frankedu Global",
+    "FranklyEdu Global website enquiry": "Ujumbe kutoka tovuti ya FranklyEdu Global",
     Office: "Ofisi",
     "This opens your email app with the message ready. You will need to send it there; the website does not submit or store it.":
       "Programu yako ya barua pepe itafunguka na ujumbe ukiwa tayari. Utahitaji kuutuma humo; tovuti haitumi wala kuhifadhi ujumbe.",
@@ -3864,10 +3864,10 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Baiskeli ya mjini ya kuaminika yenye kufuli na taa za usalama kwa safari rahisi kwenda chuoni.",
     "Renovated Villa for Sale in North Cyprus":
       "Nyumba iliyokarabatiwa inauzwa Kaskazini mwa Saiprasi",
-    "Renovated Villa for Sale in North Cyprus | Frankedu Global":
-      "Nyumba iliyokarabatiwa inauzwa Kaskazini mwa Saiprasi | Frankedu Global",
-    "Explore Sarcon №87, a renovated villa for sale in North Cyprus. View the property gallery and contact Frankedu Global for viewing and purchase assistance.":
-      "Chunguza Sarcon №87, nyumba iliyokarabatiwa inayouzwa Kaskazini mwa Saiprasi. Tazama picha na uwasiliane na Frankedu Global kuhusu ziara na msaada wa ununuzi.",
+    "Renovated Villa for Sale in North Cyprus | FranklyEdu Global":
+      "Nyumba iliyokarabatiwa inauzwa Kaskazini mwa Saiprasi | FranklyEdu Global",
+    "Explore Sarcon №87, a renovated villa for sale in North Cyprus. View the property gallery and contact FranklyEdu Global for viewing and purchase assistance.":
+      "Chunguza Sarcon №87, nyumba iliyokarabatiwa inayouzwa Kaskazini mwa Saiprasi. Tazama picha na uwasiliane na FranklyEdu Global kuhusu ziara na msaada wa ununuzi.",
     "Sarcon 87 renovated villa in North Cyprus – exterior street view and gated entrance":
       "Nyumba ya Sarcon 87 iliyokarabatiwa Kaskazini mwa Saiprasi – mwonekano wa nje na lango la kuingia",
     "Exterior Street View & Gated Entrance": "Mwonekano wa nje na lango",
@@ -3972,8 +3972,8 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Taarifa kuhusu njia za kazi baada ya masomo katika nchi kuu",
     "Professional CV and application profile review":
       "Mapitio ya kitaalamu ya CV na wasifu wa maombi",
-    "Graphic, web design & branding solutions by Frankedu":
-      "Suluhisho za michoro, usanifu wa tovuti na chapa kutoka Frankedu",
+    "Graphic, web design & branding solutions by FranklyEdu":
+      "Suluhisho za michoro, usanifu wa tovuti na chapa kutoka FranklyEdu",
     "Kyrenia (Girne)": "Kyrenia (Girne)",
     "Bachelor's, Master's, PhD": "Shahada ya kwanza, uzamili, uzamivu",
     "Programmes available across confirmed faculties (contact advisor)":
@@ -4024,13 +4024,13 @@ const phrases: Partial<Record<Exclude<Locale, "en">, Record<string, string>>> = 
       "Tangazo linasema hati inawafaa wanunuzi wa kigeni*",
     "*Buyer/title eligibility information in the listing should be independently confirmed during legal conveyancing.":
       "*Taarifa za ustahiki wa mnunuzi na hati zilizo kwenye tangazo zinapaswa kuthibitishwa kwa kujitegemea wakati wa uhamisho wa kisheria.",
-    "Frankedu Global provides guidance for students, families, and investors navigating university admissions, scholarships, student accommodation, and overseas property opportunities.":
-      "Frankedu Global hutoa mwongozo kwa wanafunzi, familia na wawekezaji kuhusu udahili wa vyuo, ufadhili, malazi ya wanafunzi na fursa za mali nje ya nchi.",
+    "FranklyEdu Global provides guidance for students, families, and investors navigating university admissions, scholarships, student accommodation, and overseas property opportunities.":
+      "FranklyEdu Global hutoa mwongozo kwa wanafunzi, familia na wawekezaji kuhusu udahili wa vyuo, ufadhili, malazi ya wanafunzi na fursa za mali nje ya nchi.",
     "Clear information": "Taarifa zilizo wazi",
     "We aim to provide clear information about admissions, tuition, and scholarship terms. Contact us for current details.":
       "Tunalenga kutoa taarifa zilizo wazi kuhusu udahili, ada na masharti ya ufadhili. Wasiliana nasi kupata maelezo ya sasa.",
-    "Frankedu Global provides guidance for students and families. Contact us for current admissions, tuition, and scholarship details.":
-      "Frankedu Global hutoa mwongozo kwa wanafunzi na familia. Wasiliana nasi kupata taarifa za sasa kuhusu udahili, ada na ufadhili.",
+    "FranklyEdu Global provides guidance for students and families. Contact us for current admissions, tuition, and scholarship details.":
+      "FranklyEdu Global hutoa mwongozo kwa wanafunzi na familia. Wasiliana nasi kupata taarifa za sasa kuhusu udahili, ada na ufadhili.",
     "Company & Approach": "Kampuni na mtazamo",
     Brand: "Chapa",
     "Customer-facing brand": "Chapa inayotumika kwa wateja",
@@ -4080,10 +4080,10 @@ export function localizeText(locale: Locale, value: string): string {
   const scholarshipEligibility = value.match(/^Hi, I'd like to know if I'm eligible for (.+)\.$/);
   const propertyPhoto = value.match(/^Photo ([1-5])$/);
   const propertyListingEnquiry = value.match(
-    /^Hello Frankedu Global, I'm interested in "(.+)"\. Could you share current information\?$/,
+    /^Hello FranklyEdu Global, I'm interested in "(.+)"\. Could you share current information\?$/,
   );
   const universityEnquiry = value.match(
-    /^Hello Frankedu Global, I'd like to ask about current admissions information at (.+)\.$/,
+    /^Hello FranklyEdu Global, I'd like to ask about current admissions information at (.+)\.$/,
   );
   if (propertyPhoto) {
     const photoLabel = locale === "tr" ? "Fotoğraf" : locale === "fr" ? "Photo" : "Picha";
@@ -4091,64 +4091,64 @@ export function localizeText(locale: Locale, value: string): string {
   }
   if (locale === "tr") {
     if (universityEnquiry)
-      return `Merhaba Frankedu Global, ${universityEnquiry[1]} kurumunun güncel kabul bilgileri hakkında bilgi almak istiyorum.`;
-    if (value === "Hello Frankedu Global, I'd like to learn more about your services.")
-      return "Merhaba Frankedu Global, hizmetleriniz hakkında daha fazla bilgi almak istiyorum.";
+      return `Merhaba FranklyEdu Global, ${universityEnquiry[1]} kurumunun güncel kabul bilgileri hakkında bilgi almak istiyorum.`;
+    if (value === "Hello FranklyEdu Global, I'd like to learn more about your services.")
+      return "Merhaba FranklyEdu Global, hizmetleriniz hakkında daha fazla bilgi almak istiyorum.";
     if (applicationHelp)
       return `Merhaba, başvurumla ilgili yardıma ihtiyacım var.${applicationHelp[1] ? ` ${applicationHelp[1]}` : ""}`;
     if (scholarshipEligibility)
       return `${scholarshipEligibility[1]} için uygun olup olmadığımı öğrenmek istiyorum.`;
     if (propertyListingEnquiry)
-      return `Merhaba Frankedu Global, "${propertyListingEnquiry[1]}" ilanıyla ilgileniyorum. Güncel bilgi alabilir miyim?`;
+      return `Merhaba FranklyEdu Global, "${propertyListingEnquiry[1]}" ilanıyla ilgileniyorum. Güncel bilgi alabilir miyim?`;
   }
   if (locale === "fr") {
     if (universityEnquiry)
-      return `Bonjour Frankedu Global, je souhaite me renseigner sur les admissions actuelles à ${universityEnquiry[1]}.`;
-    if (value === "Hello Frankedu Global, I'd like to learn more about your services.")
-      return "Bonjour Frankedu Global, je souhaiterais en savoir plus sur vos services.";
+      return `Bonjour FranklyEdu Global, je souhaite me renseigner sur les admissions actuelles à ${universityEnquiry[1]}.`;
+    if (value === "Hello FranklyEdu Global, I'd like to learn more about your services.")
+      return "Bonjour FranklyEdu Global, je souhaiterais en savoir plus sur vos services.";
     if (applicationHelp)
       return `Bonjour, j’ai besoin d’aide pour ma candidature.${applicationHelp[1] ? ` ${applicationHelp[1]}` : ""}`;
     if (scholarshipEligibility)
       return `Je souhaiterais savoir si je suis admissible à ${scholarshipEligibility[1]}.`;
     if (propertyListingEnquiry)
-      return `Bonjour Frankedu Global, l’annonce « ${propertyListingEnquiry[1]} » m’intéresse. Pourriez-vous partager les informations actuelles ?`;
-    const course = value.match(/^Hello Frankedu Global, I'd like to ask about (.+) at (.+)\.$/);
+      return `Bonjour FranklyEdu Global, l’annonce « ${propertyListingEnquiry[1]} » m’intéresse. Pourriez-vous partager les informations actuelles ?`;
+    const course = value.match(/^Hello FranklyEdu Global, I'd like to ask about (.+) at (.+)\.$/);
     if (course)
-      return `Bonjour Frankedu Global, je souhaite me renseigner sur ${course[1]} à ${course[2]}.`;
+      return `Bonjour FranklyEdu Global, je souhaite me renseigner sur ${course[1]} à ${course[2]}.`;
     const listing = value.match(
-      /^Hello Frankedu Global, I'm interested in "(.+)" \((.+)\)\. Could you share more information\?$/,
+      /^Hello FranklyEdu Global, I'm interested in "(.+)" \((.+)\)\. Could you share more information\?$/,
     );
     if (listing)
-      return `Bonjour Frankedu Global, le bien « ${listing[1]} » (${listing[2]}) m’intéresse. Pourriez-vous m’en dire plus ?`;
+      return `Bonjour FranklyEdu Global, le bien « ${listing[1]} » (${listing[2]}) m’intéresse. Pourriez-vous m’en dire plus ?`;
     const market = value.match(
-      /^Hello Frankedu Global, I'm interested in "(.+)" on the marketplace\. Could you share more information\?$/,
+      /^Hello FranklyEdu Global, I'm interested in "(.+)" on the marketplace\. Could you share more information\?$/,
     );
     if (market)
-      return `Bonjour Frankedu Global, l’article « ${market[1]} » sur le marché m’intéresse. Pourriez-vous m’en dire plus ?`;
+      return `Bonjour FranklyEdu Global, l’article « ${market[1]} » sur le marché m’intéresse. Pourriez-vous m’en dire plus ?`;
   } else if (locale === "sw") {
     if (universityEnquiry)
-      return `Habari Frankedu Global, ningependa kuuliza kuhusu udahili wa sasa katika ${universityEnquiry[1]}.`;
-    if (value === "Hello Frankedu Global, I'd like to learn more about your services.")
-      return "Habari Frankedu Global, ningependa kupata maelezo zaidi kuhusu huduma zenu.";
+      return `Habari FranklyEdu Global, ningependa kuuliza kuhusu udahili wa sasa katika ${universityEnquiry[1]}.`;
+    if (value === "Hello FranklyEdu Global, I'd like to learn more about your services.")
+      return "Habari FranklyEdu Global, ningependa kupata maelezo zaidi kuhusu huduma zenu.";
     if (applicationHelp)
       return `Habari, ninahitaji msaada kuhusu maombi yangu.${applicationHelp[1] ? ` ${applicationHelp[1]}` : ""}`;
     if (scholarshipEligibility)
       return `Ningependa kujua ikiwa ninastahiki ${scholarshipEligibility[1]}.`;
     if (propertyListingEnquiry)
-      return `Habari Frankedu Global, ninavutiwa na tangazo la "${propertyListingEnquiry[1]}". Tafadhali shiriki taarifa za sasa.`;
-    const course = value.match(/^Hello Frankedu Global, I'd like to ask about (.+) at (.+)\.$/);
+      return `Habari FranklyEdu Global, ninavutiwa na tangazo la "${propertyListingEnquiry[1]}". Tafadhali shiriki taarifa za sasa.`;
+    const course = value.match(/^Hello FranklyEdu Global, I'd like to ask about (.+) at (.+)\.$/);
     if (course)
-      return `Habari Frankedu Global, ningependa kuuliza kuhusu ${course[1]} katika ${course[2]}.`;
+      return `Habari FranklyEdu Global, ningependa kuuliza kuhusu ${course[1]} katika ${course[2]}.`;
     const listing = value.match(
-      /^Hello Frankedu Global, I'm interested in "(.+)" \((.+)\)\. Could you share more information\?$/,
+      /^Hello FranklyEdu Global, I'm interested in "(.+)" \((.+)\)\. Could you share more information\?$/,
     );
     if (listing)
-      return `Habari Frankedu Global, ninavutiwa na "${listing[1]}" (${listing[2]}). Tafadhali nitumie maelezo zaidi.`;
+      return `Habari FranklyEdu Global, ninavutiwa na "${listing[1]}" (${listing[2]}). Tafadhali nitumie maelezo zaidi.`;
     const market = value.match(
-      /^Hello Frankedu Global, I'm interested in "(.+)" on the marketplace\. Could you share more information\?$/,
+      /^Hello FranklyEdu Global, I'm interested in "(.+)" on the marketplace\. Could you share more information\?$/,
     );
     if (market)
-      return `Habari Frankedu Global, ninavutiwa na "${market[1]}" sokoni. Tafadhali nitumie maelezo zaidi.`;
+      return `Habari FranklyEdu Global, ninavutiwa na "${market[1]}" sokoni. Tafadhali nitumie maelezo zaidi.`;
   }
   return value;
 }

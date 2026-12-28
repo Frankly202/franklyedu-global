@@ -22,8 +22,8 @@ import {
 export const Route = createFileRoute("/")({
   head: () =>
     pageMeta(
-      "Frankedu Global | Study, Property, and Digital Services",
-      "Ask Frankedu Global about study information, property listings, and digital services.",
+      "FranklyEdu Global | Study, Property, and Digital Services",
+      "Ask FranklyEdu Global about study information, property listings, and digital services.",
       { path: "/" },
     ),
   component: Index,

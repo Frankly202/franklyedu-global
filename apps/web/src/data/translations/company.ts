@@ -47,7 +47,7 @@ export const companyTranslations: Record<"en" | "tr", CompanyTranslation> = {
   en: {
     about: {
       eyebrow: "About",
-      title: "About Frankedu Global",
+      title: "About FranklyEdu Global",
       getInTouch: "Get in touch",
       trustBadgeTitle: "Study and property information",
       trustBadgeSubtitle: "Ask us to confirm current details before making a decision.",
@@ -69,7 +69,7 @@ export const companyTranslations: Record<"en" | "tr", CompanyTranslation> = {
       eyebrow: "Contact",
       title: "Let’s talk about your next step.",
       subtitle: "Message us on WhatsApp or prepare an email using the form below.",
-      emailSubject: "Frankedu Global website enquiry",
+      emailSubject: "FranklyEdu Global website enquiry",
       whatsappCard: {
         button: "Chat on WhatsApp",
       },
@@ -93,7 +93,7 @@ export const companyTranslations: Record<"en" | "tr", CompanyTranslation> = {
   tr: {
     about: {
       eyebrow: "Hakkında",
-      title: "Frankedu Global hakkında",
+      title: "FranklyEdu Global hakkında",
       getInTouch: "İletişime Geçin",
       trustBadgeTitle: "Eğitim ve gayrimenkul bilgileri",
       trustBadgeSubtitle: "Karar vermeden önce güncel ayrıntıları teyit edin.",
@@ -116,7 +116,7 @@ export const companyTranslations: Record<"en" | "tr", CompanyTranslation> = {
       title: "Geleceğiniz için bir sonraki adımı konuşalım.",
       subtitle:
         "WhatsApp'tan mesaj gönderin veya aşağıdaki formu kullanarak e-posta taslağı oluşturun.",
-      emailSubject: "Frankedu Global web sitesi iletişim talebi",
+      emailSubject: "FranklyEdu Global web sitesi iletişim talebi",
       whatsappCard: {
         button: "WhatsApp'tan Yazın",
       },
